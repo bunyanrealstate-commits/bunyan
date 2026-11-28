@@ -224,7 +224,7 @@ class Store extends ChangeNotifier {
       if (r.statusCode == 401 || r.statusCode == 403) return syncMsg = '✗ الكود مش شغال — اطلب كود جديد من أسامه';
       if (r.statusCode != 200) return syncMsg = '✗ ${r.statusCode}';
       final j = jsonDecode(r.body) as Map; final sha = str(j['sha']);
-      if (sha == cfg['sha'] && !(lst(S['units']).isEmpty)) return syncMsg = '✓ ${_now()}';
+      if (sha == cfg['sha'] && !(lst(S['units']).isEmpty) && cfg['hkv'] == 2) return syncMsg = '✓ ${_now()}';
       Map<String, dynamic> rem;
       if ((j['content'] == null || str(j['content']).isEmpty) && n0(j['size']) > 0) {
         final rr = await http.get(_u(get: true), headers: _h(acc: 'application/vnd.github.raw'));
@@ -237,7 +237,7 @@ class Store extends ChangeNotifier {
       // العقود: عقد حكيم الحالي يفضل عنده، والأرشيف بيتدمج (الأحدث يكسب)
       if (S['ct'] != null) rem['ct'] = S['ct'];
       rem['ctArc'] = mergeArc(S['ctArc'], rem['ctArc']);
-      await _adopt(rem, sha);
+      await _adopt(rem, sha); cfg['hkv'] = 2; // 2 = فلتر «عمرو لوحده بس» — النسخ الأقدم كانت بتشيل «مع عمرو وحكيم» فلازم تنزل تاني
       return syncMsg = '✓ نزلت آخر أرقام من أسامه ${_now()}';
     } catch (_) { return syncMsg = '✗ مفيش نت؟'; }
     finally { syncing = false; await _saveCfg(); notifyListeners(); }
