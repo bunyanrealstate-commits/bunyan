@@ -135,7 +135,10 @@ class Store extends ChangeNotifier {
   }
 
   Map<String, String> _h({String? acc}) => {'Authorization': 'Bearer ${cfg['token']}', 'Accept': acc ?? 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
-  Uri _u({bool get = false}) => Uri.parse('https://api.github.com/repos/${cfg['repo']}/contents/${Uri.encodeFull(str(cfg['path']).isEmpty ? 'book.json' : str(cfg['path']))}${get ? '?t=${DateTime.now().millisecondsSinceEpoch}' : ''}');
+  /// بنيان الجديد ونسخة حكيم الجديدة ملهمش علاقة بالقديم: كل واحد ليه ملفه
+  static const kNewBook = 'bunyan-new.json', kNewHakim = 'hakim-n.json';
+  String get _path { if (kHakim) return kNewHakim; final p = str(cfg['path']); return (p.isEmpty || p == 'book.json') ? kNewBook : p; }
+  Uri _u({bool get = false}) => Uri.parse('https://api.github.com/repos/${cfg['repo']}/contents/${Uri.encodeFull(_path)}${get ? '?t=${DateTime.now().millisecondsSinceEpoch}' : ''}');
 
   Map<String, dynamic>? get _base { try { final b = _p.getString('bny_basesig_${cfg['u'] ?? ''}'); return b == null ? null : jsonDecode(b); } catch (_) { return null; } }
   Future<void> _saveBase(Map<String, dynamic> st) async => _p.setString('bny_basesig_${cfg['u'] ?? ''}', jsonOut(sig(st)));
@@ -314,7 +317,7 @@ class Store extends ChangeNotifier {
       final key = jsonOut([o['units'], o['gp'], o['exp'], o['dep'], o['adj'], [for (final g in gs) [g['id'], g['name'], g['n'], g['share']]], o['gc'], o['cos'], o['ct'], o['ctArc']]);
       final kh = '${key.length}:${key.hashCode}';
       if (_p.getString('bny_hkexp_k') == kh) return;
-      final u = Uri.parse('https://api.github.com/repos/${cfg['repo']}/contents/hakim.json');
+      final u = Uri.parse('https://api.github.com/repos/${cfg['repo']}/contents/$kNewHakim');
       final r = await http.get(Uri.parse('$u?t=${DateTime.now().millisecondsSinceEpoch}'), headers: _h());
       var sha = '';
       if (r.statusCode == 200) {
@@ -334,7 +337,7 @@ class Store extends ChangeNotifier {
   /// كود ربط لنسخة حكيم (أسامه بيبعته لحكيم مرة واحدة)
   String hakimCode() {
     if (!linked) return '';
-    final j = jsonOut({'r': cfg['repo'], 't': cfg['token'], 'p': 'hakim.json', 'g': cfg['g'] ?? '', 'u': 'hakim'});
+    final j = jsonOut({'r': cfg['repo'], 't': cfg['token'], 'p': kNewHakim, 'g': cfg['g'] ?? '', 'u': 'hakim'});
     return 'BNYLINK-${base64Url.encode(utf8.encode(j)).replaceAll('=', '')}';
   }
 

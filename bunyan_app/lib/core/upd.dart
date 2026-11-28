@@ -9,7 +9,7 @@ class Upd {
   static const FL = [['G', 'أرضي', 'G FLOOR'], ['1', 'أول', '1ST FLOOR'], ['2', 'تاني', '2ND FLOOR'], ['3', 'تالت', '3RD FLOOR'], ['R', 'روف', 'ROOF']];
   static const TY = [['st', 'استديو', 'STUDIO'], ['1bk', 'غرفة وصالة', '1 BHK'], ['2bk', 'غرفتين وصالة', '2 BHK'], ['1bk2b', 'غرفة وصالة وحمامين', '1 BHK + 2 BATH'], ['2bk2b', 'غرفتين وصالة وحمامين', '2 BHK + 2 BATH'], ['x', 'نوع تاني (اكتبه)', '']];
   static String lab(List<List<String>> L, dynamic k, int i) => L.where((x) => x[0] == '$k').map((x) => x[i]).firstOrNull ?? '';
-  static String file(String mode) => mode == 'f' ? 'upd_f.json' : 'upd.json';
+  static String file(String mode) => mode == 'f' ? 'upd_f-n.json' : 'upd-n.json'; // بنيان الجديد: ملفات لوحدها بعيد عن القديم
   static Map<String, dynamic> blank() => {'title': 'AL SHAMKHA SOUTH', 'phone': '0528091984', 'fee': 500, 'dep': '1 Month (Cheque)', 'group': '', 'notes': '', 'hideBooked': false, 'at': 0, 'villas': <dynamic>[]};
 
   static Map<String, String> _h() => {'Authorization': 'Bearer ${Store.I.cfg['token']}', 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'};
@@ -27,7 +27,7 @@ class Upd {
       if (r.statusCode == 200) {
         final j = jsonDecode(r.body); final x = jsonDecode(utf8.decode(base64.decode(str(j['content']).replaceAll('\n', '')))) as Map<String, dynamic>;
         if (n0(x['at']) > n0(d['at'])) { d = x; await _keep(mode, d); }
-      }
+      } else if (r.statusCode == 404 && n0(d['at']) > 0) { await save(mode, d); }
     } catch (_) {}
     return d;
   }
