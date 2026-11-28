@@ -3578,7 +3578,7 @@ function dec(b){return JSON.parse(decodeURIComponent(escape(atob(String(b).repla
 function kOf(o,gid){return hsh(JSON.stringify([o.units||[],o.gp||{},o.exp||[],o.dep||[],o.adj||[],(o.groups||[]).map(function(x){return [x.id,x.name,x.n,x.share]}),o.gc||{},o.cos||[],o.ct||null,(o.updx&&o.updx.at)||0]))}
 function hsh(t){var h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return t.length+':'+(h>>>0).toString(36)}
 function lastK(){try{return (JSON.parse(localStorage.getItem('bny_hkexp')||'{}').key)||''}catch(e){return ''}}
-async function exp(){var c=cfg(),g=tg();if(!c||!c.token||!c.repo||!g||busy||navigator.onLine===false)return;var o=pack(g),key=kOf(o,g.id);if(key===last||key===lastK()){last=key;return}busy=true;
+async function exp(){return;/* حكيم بياخد من بنيان الجديد بس — القديم مابيبعتش */var c=cfg(),g=tg();if(!c||!c.token||!c.repo||!g||busy||navigator.onLine===false)return;var o=pack(g),key=kOf(o,g.id);if(key===last||key===lastK()){last=key;return}busy=true;
  try{var u='https://api.github.com/repos/'+c.repo+'/contents/hakim.json',H={'Authorization':'Bearer '+c.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
   var r=await fetch(u+'?t='+Date.now(),{headers:H,cache:'no-store'}),sha='';if(r.ok){var rj=await r.json();sha=rj.sha;try{if(kOf(dec(rj.content),g.id)===key){last=key;hx({key:key,ok:1,err:0});return}}catch(e){}}
   var b={message:'hakim '+new Date().toISOString(),content:enc(o)};if(sha)b.sha=sha;
