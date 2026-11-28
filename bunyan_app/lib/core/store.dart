@@ -239,9 +239,12 @@ class Store extends ChangeNotifier {
   static final _hk = RegExp(r'عبد\s*الحكيم|حكيم');
   static final _amr = RegExp(r'عمرو');
 
-  /// مجموعة عمرو مش بتظهر في نسخة حكيم (بحساباتها كلها)
+  static String _gn(dynamic g) => '${str(g['name'])} ${str(g['pn'])}';
+  /// مجموعة عمرو لوحده (من غير حكيم) — دي بس اللي بتتشال من نسخة حكيم
+  static bool amrOnly(dynamic g) => _amr.hasMatch(_gn(g)) && !_hk.hasMatch(_gn(g));
+  /// مجموعة «مع عمرو» لوحدها مش بتظهر في نسخة حكيم — مجموعة عمرو وحكيم بتظهر عادي
   static void noAmr(Map<String, dynamic> o) {
-    final bad = {for (final g in objs(o['groups'])) if (_amr.hasMatch(str(g['name']))) str(g['id'])};
+    final bad = {for (final g in objs(o['groups'])) if (amrOnly(g)) str(g['id'])};
     if (bad.isEmpty) return;
     final bu = {for (final u in objs(o['units'])) if (bad.contains(str(u['g']))) str(u['id'])};
     o['groups'] = [for (final g in objs(o['groups'])) if (!bad.contains(str(g['id']))) g];
@@ -297,7 +300,7 @@ class Store extends ChangeNotifier {
   /// برنامج أسامه: بيبعت مجموعة حكيم بس لنسخة حكيم (hakim.json) — نفس اللي بنيان القديم بيعمله
   Future<void> exportHakim() async {
     if (kHakim || !linked || _hkBusy) return;
-    final gs = [for (final g in objs(S['groups'])) if (_hk.hasMatch(str(g['name'])) && !_amr.hasMatch(str(g['name']))) g];
+    final gs = [for (final g in objs(S['groups'])) if (_hk.hasMatch(_gn(g)) && !amrOnly(g)) g];
     if (gs.isEmpty) return;
     _hkBusy = true;
     try {
