@@ -158,6 +158,13 @@ class Store extends ChangeNotifier {
     if (syncing) return '…';
     if (kHakim) return _pullHakim();
     await pullHakimCt();
+    final m = await _sync();
+    // نسخة حكيم بتاخد مجموعاتها مع كل مزامنة (مش بس لما يبقى في تعديل يترفع)
+    if (!syncing) exportHakim();
+    return m;
+  }
+
+  Future<String> _sync() async {
     syncing = true; notifyListeners();
     try {
       final r = await http.get(_u(get: true), headers: _h());
