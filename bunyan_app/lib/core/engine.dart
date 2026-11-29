@@ -532,18 +532,18 @@ class Engine {
   List<Map<String, dynamic>> simEv(Map s) {
     final t = addM(today(), n0(s['off']).toInt()); final f = (n0(s['share']) != 0 ? n0(s['share']) : 100) / 100; final ev = <Map<String, dynamic>>[];
     final nn = math.max(1, n0(s['n']).truncate()); final fi = n0(s['fi']), total = n0(s['total']), cm = n0(s['cm']); final rest = math.max(0.0, total - fi);
-    ev.add({'d': t, 'a': -fi * f});
-    for (var i = 1; i < nn; i++) { ev.add({'d': addM(t, (i * cm / nn).round()), 'a': -rest / (nn - 1) * f}); }
+    ev.add({'d': t, 'a': -fi * f, 'l': '🆕 الاستديو الجديد – الدفعة الأولى${truthy(s['furn']) ? '' : ' + العفش'}'});
+    for (var i = 1; i < nn; i++) { ev.add({'d': addM(t, (i * cm / nn).round()), 'a': -rest / (nn - 1) * f, 'l': '🆕 الاستديو الجديد – دفعة الشركة'}); }
     if (truthy(s['furn'])) ev.add({'d': t, 'a': -n0(s['furn']) * f});
     final a0 = truthy(s['adv']) ? 0 : 1; // الإيجار مقدم ⇒ أول إيجار يوم الفتح
-    for (var i = 0; i < n0(s['rm']); i++) { ev.add({'d': addM(t, a0 + i), 'a': n0(s['rent']) * f}); }
+    for (var i = 0; i < n0(s['rm']); i++) { ev.add({'d': addM(t, a0 + i), 'a': n0(s['rent']) * f, 'l': '🆕 الاستديو الجديد – إيجار'}); }
     if (truthy(s['salv'])) ev.add({'d': addM(t, cm), 'a': n0(s['salv']) * f});
     return ev;
   }
   static List<Map<String, dynamic>> _ssort(List<Map<String, dynamic>> l) { final ix = {for (var i = 0; i < l.length; i++) l[i]: i}; l.sort((a, b) { final c = (a['d'] as DateTime).compareTo(b['d'] as DateTime); return c != 0 ? c : ix[a]!.compareTo(ix[b]!); }); return l; }
-  Map<String, dynamic> sim(Map s) {
+  Map<String, dynamic> sim(Map s, {List<Map<String, dynamic>>? extra}) {
     final f = n0(s['share']) / 100, t = today();
-    final sev = _ssort(simEv(s)); final base = _ssort(events());
+    final sev = _ssort(simEv(s)); final base = _ssort([...events(), ...?extra]);
     final fi = n0(s['fi']), furn = n0(s['furn']), total = n0(s['total']), cm = n0(s['cm']), rent = n0(s['rent']), rm = n0(s['rm']), salv = n0(s['salv']);
     final inj = math.min(math.max(0.0, n0(s['me'])), (fi + furn) * f);
     final pw = project(_ssort([...sev, ...base, if (inj != 0) {'d': t, 'a': inj, 'l': 'من أموالي الخاصة'}])); final pb = project(base);
@@ -552,7 +552,24 @@ class Engine {
     final up = (fi + furn) * f, gain = (rent * rm - total - furn + salv) * f, mavg = gain / math.max(1, cm), roi = up > 0 ? gain / up * 100 : 0.0;
     final mr = (total + furn - salv) * (1 + tp / 100) / math.max(1, cm);
     var pay = 0; { var c = 0.0, lo = 0.0, dn = false, done = false; for (final e in sev) { c += e['a'] as double; if (c < lo) lo = c; if (c < 0) dn = true; if (dn && c >= 0) { pay = math.max(0, ((ms(e['d'] as DateTime) - ms(t)) / 2629800000).round()); done = true; break; } } if (!done) pay = lo < 0 ? -1 : 0; }
-    return {'ok': ok, 'has': total > 0 && rent > 0, 'up': up, 'gain': gain, 'mavg': mavg, 'roi': roi, 'mr': mr, 'pay': pay, 'inj': inj, 'res': res, 'tp': tp, 'pw': pw, 'pb': pb, 'low': gain < up * tp / 100};
+    return {'sev': sev, 'base': base, 'ok': ok, 'has': total > 0 && rent > 0, 'up': up, 'gain': gain, 'mavg': mavg, 'roi': roi, 'mr': mr, 'pay': pay, 'inj': inj, 'res': res, 'tp': tp, 'pw': pw, 'pb': pb, 'low': gain < up * tp / 100};
+  }
+
+  /* الزبون اللي عقده بيخلص: بنفترض زبون جديد بنفس السعر على طول لحد آخر عقد الشركة (سنة لقدام بالكتير) */
+  List<Map<String, dynamic>> extRents() {
+    final t = today(), lim = addM(t, 12), old = DateTime(t.year, t.month, t.day - 7); final ev = <Map<String, dynamic>>[];
+    for (final u in SU()) {
+      final ls = objs(u['leases']); if (ls.isEmpty || !truthy(u['start'])) continue;
+      final ce = addM(pd(u['start']), n0(u['cm']).toInt());
+      Obj? L; DateTime? le;
+      for (final x in ls) { final e = truthy(x['exit']) ? pd(x['exit']) : lend(x); if (le == null || e.isAfter(le)) { le = e; L = x; } }
+      if (L == null || le == null || months(L) < 1 || le.isBefore(old)) continue;
+      final base = n0(L['rent']) + n0(L['inet']); final amt = base > 0 ? base : la(L, months(L) - 1);
+      if (amt <= 0) continue;
+      var d = le.isBefore(t) ? t : le;
+      while (d.isBefore(ce) && !d.isAfter(lim)) { ev.add({'d': d, 'a': amt, 'l': '${str(u['name'])} – زبون جديد بنفس السعر'}); d = addM(d, 1); }
+    }
+    return ev;
   }
 
   /* ───── ⚡ أقدر أفتح استديو جديد؟ (سؤال واحد — إجابة واحدة) ─────
@@ -563,12 +580,22 @@ class Engine {
     final q = obj(S['qo']) ?? const {};
     double g(String k) => q[k] == null ? (qoDef[k] as int).toDouble() : n0(q[k]);
     final c0 = g('c0'), c1 = g('c1'), r0 = g('r0'), r1 = g('r1'), ct = g('ct'), f1 = g('f1');
+    final ext = extRents();
     // أسوأ حالة: 3 دفعات (الدفعات أكبر) • أحسن حالة: 4 دفعات
-    Map<String, dynamic> run(double cost, double rent, int nn, int off) => sim({'fi': cost, 'furn': 0, 'total': cost + ct - f1, 'cm': 12, 'n': nn, 'rent': rent, 'rm': 12, 'adv': 1, 'share': 100, 'salv': 0, 'me': 0, 'off': off});
+    Map<String, dynamic> run(double cost, double rent, int nn, int off) => sim({'fi': cost, 'furn': 0, 'total': cost + ct - f1, 'cm': 12, 'n': nn, 'rent': rent, 'rm': 12, 'adv': 1, 'share': 100, 'salv': 0, 'me': 0, 'off': off}, extra: ext);
     final w = run(c1, r0, 3, 0), b = run(c0, r1, 4, 0);
     final wOk = w['ok'] == true, bOk = b['ok'] == true;
+    final res = n0(S['res']);
+    // محتاج كام زيادة على اللي معاك علشان تفتح دلوقتي (الرصيد مينزلش تحت الاحتياطي)
+    double need(Map r) => math.max(0.0, res - ((r['pw'] as Map)['min'] as double));
     int? wait;
     if (!wOk) { for (var o = 1; o <= 12; o++) { if (run(c1, r0, 3, o)['ok'] == true) { wait = o; break; } } }
-    return {'ok': wOk, 'maybe': !wOk && bOk, 'wait': wait, 'w': w, 'b': b, 'c0': c0, 'c1': c1, 'r0': r0, 'r1': r1, 'ct': ct, 'f1': f1, 'cash': cashNow(), 'res': n0(S['res'])};
+    // الحركات بالترتيب (أسوأ حالة) والرصيد بعد كل حركة — سنة لقدام
+    final t = today(), lim = addM(t, 12); var bal = cashNow(); final tl = <Map<String, dynamic>>[];
+    for (final e in _ssort([...(w['sev'] as List).cast<Map<String, dynamic>>(), ...(w['base'] as List).cast<Map<String, dynamic>>()])) {
+      final d = e['d'] as DateTime; if (d.isAfter(lim)) break;
+      bal += e['a'] as double; tl.add({'d': d, 'a': e['a'], 'l': str(e['l']), 'b': bal});
+    }
+    return {'ok': wOk, 'maybe': !wOk && bOk, 'wait': wait, 'w': w, 'b': b, 'needW': need(w), 'needB': need(b), 'tl': tl, 'ext': ext.length, 'c0': c0, 'c1': c1, 'r0': r0, 'r1': r1, 'ct': ct, 'f1': f1, 'cash': cashNow(), 'res': res};
   }
 }

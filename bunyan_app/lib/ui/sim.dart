@@ -103,8 +103,28 @@ class _SimState extends State<SimPage> {
           style: const TextStyle(fontSize: 13.5, height: 1.6, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         Text('${Tr.t('الكاش دلوقتي')}: ${money(q['cash'] as double)}', style: const TextStyle(fontSize: 12.5, color: kMuted, fontWeight: FontWeight.bold)),
+        if (!ok) ...[
+          const SizedBox(height: 8),
+          Text('💰 علشان تفتح دلوقتي محتاج تزوّد حوالي ${money(((q['needW'] as double) / 100).ceil() * 100)} على اللي معاك (أسوأ حالة)${(q['needB'] as double) > 0 ? '، أو ${money(((q['needB'] as double) / 100).ceil() * 100)} في أحسن حالة' : '، وفي أحسن حالة مش محتاج حاجة'}.${q['wait'] != null ? '\nأو من غير فلوس زيادة: استنى لحد ${qoMonth(addM(today(), q['wait'] as int))}.' : ''}',
+            style: TextStyle(fontSize: 14, height: 1.6, fontWeight: FontWeight.w900, color: col)),
+        ],
       ]))),
       Row(children: [sc('😟 أسوأ حالة', q['c1'] as double, q['r0'] as double, w), sc('😊 أحسن حالة', q['c0'] as double, q['r1'] as double, b)]),
+      Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('📋 الحركات بالترتيب لو فتحت النهارده (تكلفة ${money(q['c1'] as double)} • إيجار ${money(q['r0'] as double)})', style: const TextStyle(fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Row(children: [const Expanded(child: Text('الرصيد دلوقتي', style: TextStyle(fontWeight: FontWeight.w800))), Text(money(q['cash'] as double), style: const TextStyle(fontWeight: FontWeight.w900))]),
+        const Divider(height: 10),
+        for (final x in (q['tl'] as List).cast<Map>()) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(width: 74, child: Text('${(x['d'] as DateTime).day}/${(x['d'] as DateTime).month}', style: const TextStyle(fontSize: 12, color: kMuted, fontWeight: FontWeight.bold))),
+          Expanded(child: Text(str(x['l']), style: const TextStyle(fontSize: 12.5))),
+          const SizedBox(width: 6),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('${(x['a'] as double) >= 0 ? '+' : ''}${money(x['a'] as double)}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: (x['a'] as double) >= 0 ? kGreen : kRed)),
+            Text('= ${money(x['b'] as double)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: (x['b'] as double) < res ? kRed : kInk)),
+          ]),
+        ])),
+      ]))),
       Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(Tr.t('الأرقام اللي بحسب عليها'), style: const TextStyle(fontWeight: FontWeight.w900)),
         const SizedBox(height: 6),
@@ -112,7 +132,7 @@ class _SimState extends State<SimPage> {
         Row(children: [fld('r0', 'إيجار من'), fld('r1', 'إيجار لحد')]),
         Row(children: [fld('ct', 'إيجار الشركة في السنة'), fld('f1', 'دفعة الشركة الأولى')]),
         const SizedBox(height: 6),
-        Text('التكلفة = دفعة الشركة الأولى (${money(q['f1'] as double)}) + العفش. والإيجار بيتدفع مقدم من يوم الفتح.\nباقي الشركة ${money((q['ct'] as double) - (q['f1'] as double))} على السنة: أسوأ حالة على دفعتين (3 دفعات)، وأحسن حالة على 3 (4 دفعات).\nالحساب على كاش المجموعة اللي انت فاتحها، ومع كل الأقساط والإيجارات الجاية لسنة.',
+        Text('التكلفة = دفعة الشركة الأولى (${money(q['f1'] as double)}) + العفش. والإيجار بيتدفع مقدم من يوم الفتح.\nالزبون اللي عقده بيخلص بنحسبه كأن زبون جديد دخل مكانه على طول بنفس السعر (لحد آخر عقد الشركة).\nباقي الشركة ${money((q['ct'] as double) - (q['f1'] as double))} على السنة: أسوأ حالة على دفعتين (3 دفعات)، وأحسن حالة على 3 (4 دفعات).\nالحساب على كاش المجموعة اللي انت فاتحها، ومع كل الأقساط والإيجارات الجاية لسنة.',
           style: const TextStyle(fontSize: 12, color: kMuted, height: 1.6)),
       ]))),
     ];

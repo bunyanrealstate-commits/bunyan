@@ -449,8 +449,7 @@ String qoMonth(DateTime d) { const ms = ['يناير', 'فبراير', 'مارس
 String qoVerdict(Map<String, dynamic> q) {
   if (q['ok'] == true) return '✅ أيوه تقدر تفتح استديو جديد';
   if (q['maybe'] == true) return '⚠️ على الحد — تقدر بس لو التكلفة قليلة والإيجار عالي';
-  final w = q['wait'];
-  return w == null ? '❌ لأ — مش قبل سنة على الأقل' : '❌ لأ دلوقتي — استنى لحد ${qoMonth(addM(today(), w as int))}';
+  return '❌ لأ دلوقتي — محتاج حوالي ${money(((q['needW'] as double) / 100).ceil() * 100)} زيادة على اللي معاك';
 }
 class NewStudioCard extends StatelessWidget {
   final Engine e;
@@ -474,7 +473,7 @@ class NewStudioCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(Tr.t(qoVerdict(q)), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: c)),
             const SizedBox(height: 3),
-            Text('${Tr.t('في أسوأ حالة أقل رصيد')} ${money(pw['min'] as double)} • ${Tr.t('اضغط للتفاصيل')}', style: const TextStyle(color: Color(0xFF4A5060), fontSize: 12.5, fontWeight: FontWeight.w600)),
+            Text('${q['wait'] != null && q['ok'] != true ? 'أو استنى لحد ${qoMonth(addM(today(), q['wait'] as int))} • ' : ''}${Tr.t('في أسوأ حالة أقل رصيد')} ${money(pw['min'] as double)} • ${Tr.t('اضغط للتفاصيل')}', style: const TextStyle(color: Color(0xFF4A5060), fontSize: 12.5, fontWeight: FontWeight.w600)),
           ])),
           const Icon(Icons.chevron_left, color: kMuted),
         ]),
