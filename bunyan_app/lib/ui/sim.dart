@@ -24,7 +24,7 @@ class _SimState extends State<SimPage> {
     super.initState();
     final S = Store.I.S;
     s = S['sim'] is Map<String, dynamic> ? S['sim'] as Map<String, dynamic> : (S['sim'] = <String, dynamic>{'total': 0, 'cm': 12, 'n': 4, 'furn': 0, 'share': 50, 'rent': 0, 'rm': 12});
-    s['salv'] ??= 0; if (!truthy(s['fi'])) { s['fi'] = 8000; if (!truthy(s['furn'])) s['furn'] = 7000; } if (!truthy(s['share'])) s['share'] = 100; s['me'] ??= 0;
+    s['salv'] ??= 0; if (!truthy(s['fi'])) { s['fi'] = 8000; if (!truthy(s['furn'])) s['furn'] = 7000; } if (!truthy(s['share'])) s['share'] = 100; s['me'] ??= 0; s['adv'] ??= 1;
     c = {for (final f in F) f[0]: TextEditingController(text: '${s[f[0]] ?? 0}')};
   }
 
@@ -110,8 +110,9 @@ class _SimState extends State<SimPage> {
         const SizedBox(height: 6),
         Row(children: [fld('c0', 'تكلفة من'), fld('c1', 'تكلفة لحد')]),
         Row(children: [fld('r0', 'إيجار من'), fld('r1', 'إيجار لحد')]),
+        Row(children: [fld('ct', 'إيجار الشركة في السنة'), fld('f1', 'دفعة الشركة الأولى')]),
         const SizedBox(height: 6),
-        Text('التكلفة = دفعة الشركة الأولى + العفش. والإيجار بيبدأ يدخل بعد شهر من الفتح.\nباقي أقساط الشركة ${money(q['rest'] as double)} على ${(q['n'] as int) - 1} دفعات خلال ${q['cm']} شهر — ${q['avg'] == true ? 'متوسط استديوهاتك الحالية' : 'تقدير لحد ما تضيف استديوهات'}.\nالحساب على كاش المجموعة اللي انت فاتحها، ومع كل الأقساط والإيجارات الجاية لسنة.',
+        Text('التكلفة = دفعة الشركة الأولى (${money(q['f1'] as double)}) + العفش. والإيجار بيتدفع مقدم من يوم الفتح.\nباقي الشركة ${money((q['ct'] as double) - (q['f1'] as double))} على السنة: أسوأ حالة على دفعتين (3 دفعات)، وأحسن حالة على 3 (4 دفعات).\nالحساب على كاش المجموعة اللي انت فاتحها، ومع كل الأقساط والإيجارات الجاية لسنة.',
           style: const TextStyle(fontSize: 12, color: kMuted, height: 1.6)),
       ]))),
     ];

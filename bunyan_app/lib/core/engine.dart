@@ -535,7 +535,8 @@ class Engine {
     ev.add({'d': t, 'a': -fi * f});
     for (var i = 1; i < nn; i++) { ev.add({'d': addM(t, (i * cm / nn).round()), 'a': -rest / (nn - 1) * f}); }
     if (truthy(s['furn'])) ev.add({'d': t, 'a': -n0(s['furn']) * f});
-    for (var i = 0; i < n0(s['rm']); i++) { ev.add({'d': addM(t, 1 + i), 'a': n0(s['rent']) * f}); }
+    final a0 = truthy(s['adv']) ? 0 : 1; // الإيجار مقدم ⇒ أول إيجار يوم الفتح
+    for (var i = 0; i < n0(s['rm']); i++) { ev.add({'d': addM(t, a0 + i), 'a': n0(s['rent']) * f}); }
     if (truthy(s['salv'])) ev.add({'d': addM(t, cm), 'a': n0(s['salv']) * f});
     return ev;
   }
@@ -555,26 +556,19 @@ class Engine {
   }
 
   /* ───── ⚡ أقدر أفتح استديو جديد؟ (سؤال واحد — إجابة واحدة) ─────
-     الاستديو الجديد بيصرف من c0 لـ c1 أول ما يتفتح (دفعة الشركة الأولى + العفش)
-     وبيجيب إيجار من r0 لـ r1 في الشهر. باقي أقساط الشركة محسوبة على متوسط استديوهاتك. */
-  static const qoDef = {'c0': 13000, 'c1': 16000, 'r0': 3200, 'r1': 3500};
+     أول ما يتفتح بيصرف من c0 لـ c1 (دفعة الشركة الأولى f1 + العفش)
+     الشركة ct في السنة على 3 أو 4 دفعات • الإيجار من r0 لـ r1 بيتدفع مقدم */
+  static const qoDef = {'c0': 13000, 'c1': 16000, 'r0': 3200, 'r1': 3500, 'ct': 25000, 'f1': 8000};
   Map<String, dynamic> quickOpen() {
     final q = obj(S['qo']) ?? const {};
     double g(String k) => q[k] == null ? (qoDef[k] as int).toDouble() : n0(q[k]);
-    final c0 = g('c0'), c1 = g('c1'), r0 = g('r0'), r1 = g('r1');
-    var rs = 0.0, ns = 0.0, cs = 0.0, k = 0;
-    for (final u in units) {
-      final ins = objs(u['inst']); if (ins.length < 2) continue;
-      var a = 0.0; for (var j = 1; j < ins.length; j++) { a += n0(ins[j]['a']); }
-      rs += a; ns += ins.length; cs += n0(u['cm']) > 0 ? n0(u['cm']) : 12; k++;
-    }
-    final avg = k > 0;
-    final rest = avg ? rs / k : 16000.0; final nn = avg ? math.max(2, (ns / k).round()) : 3; final cm = avg ? math.max(1, (cs / k).round()) : 12;
-    Map<String, dynamic> run(double cost, double rent, int off) => sim({'fi': cost, 'furn': 0, 'total': cost + rest, 'cm': cm, 'n': nn, 'rent': rent, 'rm': cm, 'share': 100, 'salv': 0, 'me': 0, 'off': off});
-    final w = run(c1, r0, 0), b = run(c0, r1, 0);
+    final c0 = g('c0'), c1 = g('c1'), r0 = g('r0'), r1 = g('r1'), ct = g('ct'), f1 = g('f1');
+    // أسوأ حالة: 3 دفعات (الدفعات أكبر) • أحسن حالة: 4 دفعات
+    Map<String, dynamic> run(double cost, double rent, int nn, int off) => sim({'fi': cost, 'furn': 0, 'total': cost + ct - f1, 'cm': 12, 'n': nn, 'rent': rent, 'rm': 12, 'adv': 1, 'share': 100, 'salv': 0, 'me': 0, 'off': off});
+    final w = run(c1, r0, 3, 0), b = run(c0, r1, 4, 0);
     final wOk = w['ok'] == true, bOk = b['ok'] == true;
     int? wait;
-    if (!wOk) { for (var o = 1; o <= 12; o++) { if (run(c1, r0, o)['ok'] == true) { wait = o; break; } } }
-    return {'ok': wOk, 'maybe': !wOk && bOk, 'wait': wait, 'w': w, 'b': b, 'rest': rest, 'n': nn, 'cm': cm, 'avg': avg, 'c0': c0, 'c1': c1, 'r0': r0, 'r1': r1, 'cash': cashNow(), 'res': n0(S['res'])};
+    if (!wOk) { for (var o = 1; o <= 12; o++) { if (run(c1, r0, 3, o)['ok'] == true) { wait = o; break; } } }
+    return {'ok': wOk, 'maybe': !wOk && bOk, 'wait': wait, 'w': w, 'b': b, 'c0': c0, 'c1': c1, 'r0': r0, 'r1': r1, 'ct': ct, 'f1': f1, 'cash': cashNow(), 'res': n0(S['res'])};
   }
 }
