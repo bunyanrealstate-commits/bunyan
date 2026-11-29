@@ -1,0 +1,11 @@
+name: ai-stage
+on: { push: { branches: [ai-media] } }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 gen.py
+        env: { G: '${{ secrets.GEMINI_KEY }}' }
+      - uses: actions/upload-artifact@v4
+        with: { name: out, path: out/, retention-days: 1 }

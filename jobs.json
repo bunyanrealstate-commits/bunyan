@@ -1,0 +1,37 @@
+[
+ {
+  "src": "in/roomA.jpg",
+  "out": "a1.png",
+  "p": "Edit this photo of an empty studio room. Keep EXACTLY the same camera angle, framing, perspective, walls, window, doors, ceiling, lights and beige floor tiles — do not change the architecture or crop. ADD ONLY: a modern queen bed with a light-grey upholstered headboard against the left wall, white bedding, and a small light-oak nightstand with a warm lamp. Photorealistic."
+ },
+ {
+  "src": "a1.png",
+  "out": "a2.png",
+  "p": "Edit this photo. Keep EXACTLY the same camera angle, framing, perspective, walls, window, doors, ceiling, lights and beige floor tiles — do not change the architecture or crop. Keep the bed and nightstand exactly as they are. ADD ONLY: a tall modern wardrobe with light-oak doors standing against the back wall in the right corner, clearly visible. Photorealistic."
+ },
+ {
+  "src": "a2.png",
+  "out": "a3.png",
+  "p": "Edit this photo. Keep EXACTLY the same camera angle, framing, perspective, walls, window, doors, ceiling, lights and beige floor tiles — do not change the architecture or crop. Keep all furniture as it is. ADD ONLY finishing touches: sheer beige curtains on the window, a soft cream rug under the bed, a framed abstract art piece above the headboard, a small plant, and warm cozy evening lighting. Photorealistic luxury real estate photo."
+ },
+ {
+  "src": "in/roomB.jpg",
+  "out": "b1.png",
+  "p": "Edit this photo of an empty studio room. Keep EXACTLY the same camera angle, framing, perspective, walls, window, doors, ceiling, lights and beige floor tiles — do not change the architecture or crop. ADD ONLY: a 55-inch flat TV mounted on the large white wall in the middle with a low floating light-oak TV unit under it. Photorealistic."
+ },
+ {
+  "src": "b1.png",
+  "out": "b2.png",
+  "p": "Edit this photo. Keep EXACTLY the same camera angle, framing, perspective, walls, window, doors, ceiling, lights and beige floor tiles — do not change the architecture or crop. Keep the TV and TV unit exactly as they are. ADD ONLY: a compact light-grey two-seater sofa in the foreground facing the TV, with a small round coffee table. Photorealistic."
+ },
+ {
+  "src": "b2.png",
+  "out": "b3.png",
+  "p": "Edit this photo. Keep EXACTLY the same camera angle, framing, perspective, walls, window, doors, ceiling, lights and beige floor tiles — do not change the architecture or crop. Keep all furniture as it is. ADD ONLY: a small modern dressing table with a round mirror and a stool against the wall, a cream rug, a plant and warm cozy lighting. Photorealistic luxury real estate photo."
+ },
+ {
+  "src": "in/kit.jpg",
+  "out": "k1.png",
+  "p": "Edit this kitchen photo. Keep EXACTLY the same camera angle, framing, wooden cabinets, backsplash tiles, granite counter, sink, walls and floor. ADD ONLY appliances: a stainless steel full-size fridge, a black glass 4-burner hob on the counter, a microwave, a kettle and a front-loading washing machine. Photorealistic."
+ }
+]
