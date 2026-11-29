@@ -79,7 +79,7 @@ class Store extends ChangeNotifier {
   void Function(String)? onMsg;
   int _roT = 0;
   /// نسخة حكيم: الحسابات للعرض بس — دول المفاتيح الممنوع تتغير (العقود والأبديت مسموحين)
-  static const _hkLocked = ['units', 'groups', 'exp', 'dep', 'gp', 'gc', 'adj', 'cash', 'debts', 'recv', 'tx', 'cos', 'res', 'tp', 'pmode', 'trash', 'locks', 'lockSnap'];
+  static const _hkLocked = ['units', 'groups', 'exp', 'dep', 'gp', 'gc', 'adj', 'cash', 'debts', 'recv', 'tx', 'cos', 'res', 'tp', 'pmode', 'trash', 'locks', 'lockSnap', 'car'];
 
   Future<void> save({String? log}) async {
     if (kHakim && _prev != null) {
@@ -323,8 +323,10 @@ class Store extends ChangeNotifier {
         'gp': gp, 'gc': gc, 'cos': S['cos'] ?? [], 'cash': 0, 'res': S['res'] ?? 0, 'tp': S['tp'], 'pmode': S['pmode'], 'debts': [], 'recv': [], 'tx': [],
         'adj': [for (final a in objs(S['adj'])) if (gid.contains(str(a['g']))) a],
         'ct': S['ct'], 'ctArc': S['ctArc'] ?? [],
+        // 🚗 مصاريف العربية (أسامه وحكيم شركا فيها) — لحكيم للعرض بس
+        'car': S['car'] ?? [],
       };
-      final key = jsonOut([o['units'], o['gp'], o['exp'], o['dep'], o['adj'], [for (final g in gs) [g['id'], g['name'], g['n'], g['share']]], o['gc'], o['cos'], o['ct'], o['ctArc']]);
+      final key = jsonOut([o['units'], o['gp'], o['exp'], o['dep'], o['adj'], [for (final g in gs) [g['id'], g['name'], g['n'], g['share']]], o['gc'], o['cos'], o['ct'], o['ctArc'], o['car']]);
       final kh = '${key.length}:${key.hashCode}';
       if (_p.getString('bny_hkexp_k') == kh) return;
       final u = Uri.parse('https://api.github.com/repos/${cfg['repo']}/contents/$kNewHakim');

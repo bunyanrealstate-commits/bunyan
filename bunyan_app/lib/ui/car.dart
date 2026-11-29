@@ -5,9 +5,11 @@ import '../core/js.dart';
 import 'theme.dart';
 import 'dialogs.dart';
 import 'dash.dart';
+import '../core/build.dart';
 
 /// 🚗 مصاريف السيارة — حاجة خاصة بأسامه، منفصلة تماماً عن حسابات البرنامج:
-/// مخزنة في S['car'] بس — المحرك (الكاش/الربح/الدفتر) مابيقراهاش، ومابتروحش لنسخة حكيم.
+/// مخزنة في S['car'] بس — المحرك (الكاش/الربح/الدفتر) مابيقراهاش.
+/// العربية شراكة مع حكيم: بتتبعتله في hakim-n.json وبتظهر في نسخته للعرض بس.
 class CarPage extends StatefulWidget {
   const CarPage({super.key});
   @override
@@ -66,12 +68,12 @@ class _CarState extends State<CarPage> {
 
       return Directionality(textDirection: Tr.dir, child: Scaffold(
         appBar: AppBar(title: const Text('🚗 مصاريف السيارة')),
-        floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(context, null), icon: const Icon(Icons.add), label: const Text('مصروف جديد')),
+        floatingActionButton: kHakim ? null : FloatingActionButton.extended(onPressed: () => _edit(context, null), icon: const Icon(Icons.add), label: const Text('مصروف جديد')),
         body: ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 100), children: [
           Container(
             padding: const EdgeInsets.all(10), margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(color: const Color(0xFFFFF7E6), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFF4D9A6))),
-            child: const Text('🔒 حاجة خاصة بيك — منفصلة عن حسابات البرنامج: مابتأثرش على الكاش ولا الربح ولا الدفتر، ومابتظهرش لحكيم.', style: TextStyle(fontSize: 12.5, height: 1.5)),
+            child: Text(kHakim ? '👁 مصاريف العربية اللي أسامه بيسجّلها — للعرض بس، ومنفصلة عن حسابات البرنامج.' : '🔒 منفصلة عن حسابات البرنامج: مابتأثرش على الكاش ولا الربح ولا الدفتر. حكيم بيشوفها في نسخته للعرض بس (شريكك في العربية).', style: TextStyle(fontSize: 12.5, height: 1.5)),
           ),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: BStat('آخر 30 يوم', _sum(last30), c: const Color(0xFFE11D48), sub: '${last30.length} مصروف • من ${from30.substring(5).split('-').reversed.join('/')}')),
@@ -84,6 +86,13 @@ class _CarState extends State<CarPage> {
             const SizedBox(width: 10),
             Expanded(child: BStat('متوسط الشهر', avgMo, c: const Color(0xFF0F766E), sub: days < 30 ? 'تقريبي (أقل من شهر داتا)' : 'على ${(days / 30).toStringAsFixed(1)} شهر')),
           ]),
+          if (L.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: BCard(c: const Color(0xFF0284C7), title: '🤝 القسمة بالنص (أسامه وحكيم)', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [const Expanded(child: Text('نصيب كل واحد — آخر 30 يوم')), ptxt(money(_sum(last30) / 2), style: const TextStyle(fontWeight: FontWeight.w800))]),
+            const SizedBox(height: 4),
+            Row(children: [const Expanded(child: Text('نصيب كل واحد — الشهر ده')), ptxt(money(_sum(thisMo) / 2), style: const TextStyle(fontWeight: FontWeight.w800))]),
+            const SizedBox(height: 4),
+            Row(children: [const Expanded(child: Text('نصيب كل واحد — الإجمالي')), ptxt(money(tot / 2), style: const TextStyle(fontWeight: FontWeight.w800))]),
+          ]))),
           if (kK.isNotEmpty) ...[
             const SecHead('📊 حسب النوع'),
             BCard(c: const Color(0xFF4F46E5), child: Column(children: [
@@ -118,7 +127,7 @@ class _CarState extends State<CarPage> {
                   title: Text(str(x['n']).isEmpty ? carKind(str(x['k']))[2] : '${carKind(str(x['k']))[2]} — ${str(x['n'])}', maxLines: 2, overflow: TextOverflow.ellipsis),
                   subtitle: Text(str(x['d']).split('-').reversed.join('/')),
                   trailing: ptxt(money(n0(x['a'])), style: const TextStyle(fontWeight: FontWeight.w800)),
-                  onTap: () => _edit(context, x),
+                  onTap: kHakim ? null : () => _edit(context, x),
                 ),
               ],
             ]),
