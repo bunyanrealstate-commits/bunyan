@@ -20,6 +20,7 @@ import 'contract.dart';
 import 'ai.dart';
 import 'monitor.dart';
 import 'upd.dart';
+import 'car.dart';
 import '../core/build.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -42,6 +43,7 @@ class MorePage extends StatelessWidget {
       Card(color: const Color(0xFFE6F4F1), child: ListTile(leading: const Text('🎨', style: TextStyle(fontSize: 18)), title: const Text('شكل البرنامج', style: TextStyle(fontWeight: FontWeight.w800)), subtitle: Text('دلوقتي: ${Skin.all.firstWhere((x) => x[0] == Skin.id)[1]} — جرّب الأشكال كلها'), trailing: const Icon(Icons.chevron_left), onTap: () => skinPicker(context))),
       Card(child: ListTile(leading: const Text('🤖', style: TextStyle(fontSize: 18)), title: const Text('نموذج بنيان (الذكاء الاصطناعي)'), subtitle: const Text('بيجاوب، يكتب واتساب، ينصح، وينفّذ بعد موافقتك'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())))),
       Card(child: ListTile(leading: const Text('📒', style: TextStyle(fontSize: 18)), title: Text(Tr.t('الحسابات')), subtitle: Text(Tr.t('الرصيد، التأمينات، قفل الشهور، الدفتر')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountsPage())))),
+      if (!kHakim) Card(color: const Color(0xFFFFF7E6), child: ListTile(leading: const Text('🚗', style: TextStyle(fontSize: 18)), title: const Text('مصاريف السيارة (خاص)', style: TextStyle(fontWeight: FontWeight.w800)), subtitle: const Text('بنزين وغيره — إجمالي آخر 30 يوم والكل • منفصلة عن الحسابات'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CarPage())))),
       Card(child: ListTile(leading: const Text('📑', style: TextStyle(fontSize: 18)), title: Text(Tr.t('الشيكات اللي معايا')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChequesPage())))),
       Card(child: ListTile(leading: const Text('⏰', style: TextStyle(fontSize: 18)), title: Text(Tr.t('تذكيراتي')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RemindersPage())))),
       Card(child: ListTile(leading: const Text('📂', style: TextStyle(fontSize: 18)), title: Text(Tr.t('المجموعات والشراكة')), subtitle: Text(Tr.t('فلوس الشراكة، الشركاء، طريقة الحساب')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GroupsPage())))),
