@@ -310,8 +310,10 @@ String _ini(String n) {
 
 class GroupPill extends StatelessWidget {
   const GroupPill({super.key});
+  // بيسمع للبيانات والمجموعة بنفسه — كان const فمكانش بيتحدث لما اسم المجموعة يتغير
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: Listenable.merge([Store.I, Ws.I]), builder: (context, _) => _b(context));
+  Widget _b(BuildContext context) {
     final S = Store.I.S; final gs = objs(S['groups']);
     final noG = objs(S['units']).any((u) => !truthy(u['g']));
     if (gs.isEmpty && !noG) return const SizedBox();
@@ -326,7 +328,7 @@ class GroupPill extends StatelessWidget {
           const PulseDot(),
           const SizedBox(width: 6),
           // الاسم بيصغر لوحده لو المكان ضيق (بدل ما يتقطع)
-          Expanded(child: Ticker(Priv.on ? '••••' : name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5))),
+          Expanded(child: Ticker(Priv.on ? '••••' : name, key: ValueKey(name), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5))),
           const SizedBox(width: 4),
         ]),
       ),
