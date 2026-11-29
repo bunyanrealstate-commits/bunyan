@@ -24,7 +24,7 @@ class _RemindersPageState extends State<RemindersPage> {
 
   @override
   Widget build(BuildContext context) {
-    final rs = objs(L)..sort((a, b) => Rem.nextAt(a).compareTo(Rem.nextAt(b)));
+    final rs = Rem.my()..sort((a, b) => Rem.nextAt(a).compareTo(Rem.nextAt(b)));
     final now = DateTime.now().millisecondsSinceEpoch;
     return Directionality(textDirection: Tr.dir, child: Scaffold(
       appBar: AppBar(title: Text(Tr.t('⏰ تذكيراتي')), actions: [IconButton(tooltip: Tr.t('جرّب إشعار'), onPressed: () => Rem.test(), icon: const Icon(Icons.notifications_active))]),
@@ -43,7 +43,7 @@ class _RemindersPageState extends State<RemindersPage> {
             onLongPress: () async { if (await confirmDlg(context, 'مسح التذكير «${str(r['t'])}»؟', ok: Tr.t('مسح'))) { L.remove(r); await _save('🗑 مسحت تذكير: ${str(r['t'])}'); } },
           ));
         }),
-        if (rs.any((r) => r['rp'] == 'once' && Rem.nextAt(r) <= now)) TextButton(onPressed: () async { L.removeWhere((r) => r is Map && r['rp'] == 'once' && Rem.nextAt(r.cast<String, dynamic>()) <= DateTime.now().millisecondsSinceEpoch); await _save(Tr.t('🧹 مسحت التذكيرات اللي فاتت')); }, child: Text(Tr.t('🧹 امسح اللي فات'))),
+        if (rs.any((r) => r['rp'] == 'once' && Rem.nextAt(r) <= now)) TextButton(onPressed: () async { L.removeWhere((r) => r is Map && Rem.mine(r.cast<String, dynamic>()) && r['rp'] == 'once' && Rem.nextAt(r.cast<String, dynamic>()) <= DateTime.now().millisecondsSinceEpoch); await _save(Tr.t('🧹 مسحت التذكيرات اللي فاتت')); }, child: Text(Tr.t('🧹 امسح اللي فات'))),
       ]),
     ));
   }
@@ -59,7 +59,7 @@ class _RemindersPageState extends State<RemindersPage> {
     if (o == null || !mounted) return;
     final p = await pickDlg(context, Tr.t('بيتكرر؟'), [for (final e in Rem.rpl.entries) [e.key, e.value]], rp);
     if (p != null) rp = p;
-    final x = r ?? <String, dynamic>{'id': Act.uid(), 'on': true};
+    final x = r ?? <String, dynamic>{'id': Act.uid(), 'on': true, 'by': Rem.me};
     x['t'] = (o['t'] ?? '').trim(); x['n'] = (o['n'] ?? '').trim(); x['d'] = o['d']; x['tm'] = RegExp(r'^\d{1,2}:\d{2}$').hasMatch(o['tm'] ?? '') ? o['tm'] : '09:00'; x['rp'] = rp; x['last'] = 0;
     x['nx'] = Rem.nextAt(x);
     if (r == null) L.add(x);

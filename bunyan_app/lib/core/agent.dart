@@ -126,7 +126,7 @@ ${Ai.context(ws)}''';
         const rl = {'once': 'مرة واحدة', 'daily': 'كل يوم', 'weekly': 'كل أسبوع', 'monthly': 'كل شهر'};
         return AgentAct(name, a, '⏰ تذكير: ${str(a['text'])} • ${Ct.dm(d)} $tm • ${rl[rp]}', () async {
           final L = (S['rem'] is List) ? S['rem'] as List : (S['rem'] = <dynamic>[]);
-          L.add({'id': Act.uid(), 'on': true, 't': str(a['text']), 'n': str(a['note']), 'd': d, 'tm': tm, 'rp': rp, 'last': 0});
+          L.add({'id': Act.uid(), 'on': true, 'by': Rem.me, 't': str(a['text']), 'n': str(a['note']), 'd': d, 'tm': tm, 'rp': const {'daily': 'day', 'weekly': 'week', 'monthly': 'month'}[rp] ?? rp, 'last': 0});
           await Store.I.save(log: '⏰ تذكير جديد (نموذج بنيان): ${str(a['text'])}'); Rem.schedule();
           return 'اتعمل';
         });

@@ -8,10 +8,16 @@ import 'package:timezone/timezone.dart' as tz;
 import 'js.dart';
 import 'store.dart';
 import 'engine.dart';
+import 'build.dart';
 
 class Rem {
   static final _n = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
+  /// تذكيراتي خاصة بصاحب التطبيق: أسامه مبيشوفش تذكيرات حكيم وحكيم مبيشوفش تذكيرات أسامه
+  static String get me => kHakim ? 'hakim' : 'osama';
+  /// القديم من غير صاحب: في برنامج أسامه بتاعه — في نسخة حكيم بيتخبى (كان جاي من أسامه)
+  static bool mine(Obj r) { final b = str(r['by']); return b.isEmpty ? !kHakim : b == me; }
+  static List<Obj> my() => [for (final r in objs(Store.I.S['rem'])) if (mine(r)) r];
   static const rpl = {'once': 'مرة واحدة', 'day': 'كل يوم', 'week': 'كل أسبوع', 'month': 'كل شهر', 'year': 'كل سنة'};
 
   /// زي nextAt في القديم
@@ -55,7 +61,7 @@ class Rem {
     // بنيان الجديد بياناته منفصلة عن القديم — فبيرن لوحده دايماً (الأساسي ونسخة حكيم)
     final now = DateTime.now().millisecondsSinceEpoch; var k = 0;
     const det = NotificationDetails(android: AndroidNotificationDetails('bny_rem', 'تذكيراتي', channelDescription: 'تذكيرات بنيان', importance: Importance.max, priority: Priority.high, playSound: true, enableVibration: true));
-    for (final r in objs(Store.I.S['rem'])) {
+    for (final r in my()) {
       if (r['on'] == false) continue;
       var at = nextAt(r);
       for (var rep = 0; rep < (r['rp'] == 'once' ? 1 : 3) && k < 60; rep++) {

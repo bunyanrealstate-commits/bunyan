@@ -232,7 +232,9 @@ class Store extends ChangeNotifier {
         rem = jsonDecode(utf8.decode(rr.bodyBytes));
       } else { rem = jsonDecode(utf8.decode(base64.decode(str(j['content']).replaceAll(RegExp(r'\s'), '')))); }
       // اللي حكيم ضافه عنده (تذكيرات، إعدادات) يفضل — الأرقام بتيجي من أسامه
-      for (final k in ['rem', 'set', 'lang', 'flutLinked', 'sigs']) { if (S[k] != null && rem[k] == null) rem[k] = S[k]; }
+      for (final k in ['set', 'lang', 'flutLinked', 'sigs']) { if (S[k] != null && rem[k] == null) rem[k] = S[k]; }
+      // ⏰ تذكيرات حكيم بتاعته هو بس — عمرها ما بتيجي من أسامه
+      rem['rem'] = [for (final r in objs(S['rem'])) if (str(r['by']) != 'osama') r];
       noAmr(rem);
       // العقود: عقد حكيم الحالي يفضل عنده، والأرشيف بيتدمج (الأحدث يكسب)
       if (S['ct'] != null) rem['ct'] = S['ct'];
