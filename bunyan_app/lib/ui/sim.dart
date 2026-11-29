@@ -5,6 +5,7 @@ import '../core/engine.dart';
 import '../core/js.dart';
 import 'theme.dart';
 import 'shell.dart';
+import 'dash.dart' show qoVerdict, qoMonth;
 
 /// 🧮 المحاكي: أفتح استديو جديد؟ — نفس sim() في القديم
 class SimPage extends StatefulWidget {
@@ -42,6 +43,10 @@ class _SimState extends State<SimPage> {
     return Directionality(textDirection: Tr.dir, child: Scaffold(
       appBar: AppBar(title: Text(Tr.t('🧮 أفتح استديو جديد؟'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
+        ..._quick(e),
+        const SizedBox(height: 14),
+        Text(Tr.t('🔧 حساب مفصل لاستديو معين'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+        const SizedBox(height: 6),
         Card(color: r['has'] != true ? kSand : (r['ok'] == true ? const Color(0xFFE6F4EC) : const Color(0xFFFDECEA)), child: Padding(padding: const EdgeInsets.all(14), child: Text(
           r['has'] != true ? Tr.t('اكتب إجمالي إيجار الشركة والإيجار الشهري المتوقع علشان تشوف النتيجة.')
               : '${r['ok'] == true ? '✅ تقدر تفتحه. الرصيد مش هينزل تحت الاحتياطي حتى مع الدفعات الجاية.' : '⚠️ مش مناسب دلوقتي. الرصيد هينزل ${money(res - (pw['min'] as double))} تحت الاحتياطي في ${mn(pw['minD'] as DateTime)}.'}${r['low'] == true ? ' وربح الاستديو أقل من هدفك.' : ''}',
@@ -68,6 +73,48 @@ class _SimState extends State<SimPage> {
         for (final x in F) Padding(padding: const EdgeInsets.only(bottom: 8), child: TextField(controller: c[x[0]], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: x[1], border: const OutlineInputBorder(), isDense: true), onChanged: (v) => _ch(x[0], v))),
       ]),
     ));
+  }
+
+  /* ⚡ الإجابة السريعة: تكلفة 13–16 ألف وإيجار 3200–3500 (تتعدل) */
+  late final Map<String, dynamic> qo = Store.I.S['qo'] is Map<String, dynamic> ? Store.I.S['qo'] as Map<String, dynamic> : (Store.I.S['qo'] = <String, dynamic>{...Engine.qoDef});
+  late final Map<String, TextEditingController> qc = {for (final k in Engine.qoDef.keys) k: TextEditingController(text: '${qo[k] ?? Engine.qoDef[k]}')};
+  List<Widget> _quick(Engine e) {
+    final q = e.quickOpen(); final ok = q['ok'] == true, mb = q['maybe'] == true;
+    final col = ok ? kGreen : (mb ? const Color(0xFFD08A1E) : kRed);
+    final w = q['w'] as Map, b = q['b'] as Map; final pww = w['pw'] as Map, pwb = b['pw'] as Map;
+    final res = q['res'] as double;
+    Widget sc(String t, double cost, double rent, Map r) { final p = r['pw'] as Map; final good = r['ok'] == true; return Expanded(child: Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900)),
+      Text('${Tr.t('تكلفة')} ${money(cost)} • ${Tr.t('إيجار')} ${money(rent)}', style: const TextStyle(fontSize: 11.5, color: kMuted)),
+      const SizedBox(height: 6),
+      Text(Tr.t('أقل رصيد هتوصله'), style: const TextStyle(fontSize: 11.5, color: kMuted, fontWeight: FontWeight.bold)),
+      Text(money(p['min'] as double), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: good ? kGreen : kRed)),
+      Text(qoMonth(p['minD'] as DateTime), style: const TextStyle(fontSize: 11.5, color: kMuted)),
+    ])))); }
+    Widget fld(String k, String l) => Expanded(child: Padding(padding: const EdgeInsets.all(3), child: TextField(controller: qc[k], keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l, border: const OutlineInputBorder(), isDense: true),
+      onChanged: (v) { qo[k] = double.tryParse(v)?.round() ?? 0; setState(() {}); })));
+    return [
+      Card(color: col.withOpacity(.09), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(Tr.t(qoVerdict(q)), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: col)),
+        const SizedBox(height: 6),
+        Text(ok ? 'حتى لو الاستديو كلّف ${money(q['c1'] as double)} واتأجر بـ ${money(q['r0'] as double)} بس، رصيدك مش هينزل تحت ${res > 0 ? 'الاحتياطي (${money(res)})' : 'الصفر'} مع كل الأقساط اللي عليك.'
+            : mb ? 'لو كلّف ${money(q['c0'] as double)} واتأجر بـ ${money(q['r1'] as double)} يعدّي، بس لو كلّف ${money(q['c1'] as double)} واتأجر بـ ${money(q['r0'] as double)} رصيدك هينزل لـ ${money(pww['min'] as double)} في ${qoMonth(pww['minD'] as DateTime)}.'
+            : 'لو فتحته دلوقتي رصيدك هينزل لـ ${money(pww['min'] as double)} في ${qoMonth(pww['minD'] as DateTime)} — حتى في أحسن حالة هينزل لـ ${money(pwb['min'] as double)}.',
+          style: const TextStyle(fontSize: 13.5, height: 1.6, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Text('${Tr.t('الكاش دلوقتي')}: ${money(q['cash'] as double)}', style: const TextStyle(fontSize: 12.5, color: kMuted, fontWeight: FontWeight.bold)),
+      ]))),
+      Row(children: [sc('😟 أسوأ حالة', q['c1'] as double, q['r0'] as double, w), sc('😊 أحسن حالة', q['c0'] as double, q['r1'] as double, b)]),
+      Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(Tr.t('الأرقام اللي بحسب عليها'), style: const TextStyle(fontWeight: FontWeight.w900)),
+        const SizedBox(height: 6),
+        Row(children: [fld('c0', 'تكلفة من'), fld('c1', 'تكلفة لحد')]),
+        Row(children: [fld('r0', 'إيجار من'), fld('r1', 'إيجار لحد')]),
+        const SizedBox(height: 6),
+        Text('التكلفة = دفعة الشركة الأولى + العفش. والإيجار بيبدأ يدخل بعد شهر من الفتح.\nباقي أقساط الشركة ${money(q['rest'] as double)} على ${(q['n'] as int) - 1} دفعات خلال ${q['cm']} شهر — ${q['avg'] == true ? 'متوسط استديوهاتك الحالية' : 'تقدير لحد ما تضيف استديوهات'}.\nالحساب على كاش المجموعة اللي انت فاتحها، ومع كل الأقساط والإيجارات الجاية لسنة.',
+          style: const TextStyle(fontSize: 12, color: kMuted, height: 1.6)),
+      ]))),
+    ];
   }
 
   Widget _st(String l, String v, String sub, {double? cv}) => SizedBox(width: 170, child: Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

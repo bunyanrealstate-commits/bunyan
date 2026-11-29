@@ -530,7 +530,7 @@ class Engine {
 
   /* ───── المحاكي: أفتح استديو جديد؟ (sim/simEv) ───── */
   List<Map<String, dynamic>> simEv(Map s) {
-    final t = today(); final f = (n0(s['share']) != 0 ? n0(s['share']) : 100) / 100; final ev = <Map<String, dynamic>>[];
+    final t = addM(today(), n0(s['off']).toInt()); final f = (n0(s['share']) != 0 ? n0(s['share']) : 100) / 100; final ev = <Map<String, dynamic>>[];
     final nn = math.max(1, n0(s['n']).truncate()); final fi = n0(s['fi']), total = n0(s['total']), cm = n0(s['cm']); final rest = math.max(0.0, total - fi);
     ev.add({'d': t, 'a': -fi * f});
     for (var i = 1; i < nn; i++) { ev.add({'d': addM(t, (i * cm / nn).round()), 'a': -rest / (nn - 1) * f}); }
@@ -552,5 +552,29 @@ class Engine {
     final mr = (total + furn - salv) * (1 + tp / 100) / math.max(1, cm);
     var pay = 0; { var c = 0.0, lo = 0.0, dn = false, done = false; for (final e in sev) { c += e['a'] as double; if (c < lo) lo = c; if (c < 0) dn = true; if (dn && c >= 0) { pay = math.max(0, ((ms(e['d'] as DateTime) - ms(t)) / 2629800000).round()); done = true; break; } } if (!done) pay = lo < 0 ? -1 : 0; }
     return {'ok': ok, 'has': total > 0 && rent > 0, 'up': up, 'gain': gain, 'mavg': mavg, 'roi': roi, 'mr': mr, 'pay': pay, 'inj': inj, 'res': res, 'tp': tp, 'pw': pw, 'pb': pb, 'low': gain < up * tp / 100};
+  }
+
+  /* ───── ⚡ أقدر أفتح استديو جديد؟ (سؤال واحد — إجابة واحدة) ─────
+     الاستديو الجديد بيصرف من c0 لـ c1 أول ما يتفتح (دفعة الشركة الأولى + العفش)
+     وبيجيب إيجار من r0 لـ r1 في الشهر. باقي أقساط الشركة محسوبة على متوسط استديوهاتك. */
+  static const qoDef = {'c0': 13000, 'c1': 16000, 'r0': 3200, 'r1': 3500};
+  Map<String, dynamic> quickOpen() {
+    final q = obj(S['qo']) ?? const {};
+    double g(String k) => q[k] == null ? (qoDef[k] as int).toDouble() : n0(q[k]);
+    final c0 = g('c0'), c1 = g('c1'), r0 = g('r0'), r1 = g('r1');
+    var rs = 0.0, ns = 0.0, cs = 0.0, k = 0;
+    for (final u in units) {
+      final ins = objs(u['inst']); if (ins.length < 2) continue;
+      var a = 0.0; for (var j = 1; j < ins.length; j++) { a += n0(ins[j]['a']); }
+      rs += a; ns += ins.length; cs += n0(u['cm']) > 0 ? n0(u['cm']) : 12; k++;
+    }
+    final avg = k > 0;
+    final rest = avg ? rs / k : 16000.0; final nn = avg ? math.max(2, (ns / k).round()) : 3; final cm = avg ? math.max(1, (cs / k).round()) : 12;
+    Map<String, dynamic> run(double cost, double rent, int off) => sim({'fi': cost, 'furn': 0, 'total': cost + rest, 'cm': cm, 'n': nn, 'rent': rent, 'rm': cm, 'share': 100, 'salv': 0, 'me': 0, 'off': off});
+    final w = run(c1, r0, 0), b = run(c0, r1, 0);
+    final wOk = w['ok'] == true, bOk = b['ok'] == true;
+    int? wait;
+    if (!wOk) { for (var o = 1; o <= 12; o++) { if (run(c1, r0, o)['ok'] == true) { wait = o; break; } } }
+    return {'ok': wOk, 'maybe': !wOk && bOk, 'wait': wait, 'w': w, 'b': b, 'rest': rest, 'n': nn, 'cm': cm, 'avg': avg, 'c0': c0, 'c1': c1, 'r0': r0, 'r1': r1, 'cash': cashNow(), 'res': n0(S['res'])};
   }
 }

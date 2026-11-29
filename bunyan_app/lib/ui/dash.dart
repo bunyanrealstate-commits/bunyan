@@ -13,6 +13,7 @@ import 'shell.dart';
 import 'units.dart';
 import 'forecast.dart';
 import 'notif.dart';
+import 'sim.dart';
 
 /* ───────── عنوان قسم (اللمسة التنظيمية: الداشبورد متقسم أقسام واضحة) ───────── */
 class SecHead extends StatelessWidget {
@@ -440,4 +441,44 @@ class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin
           Container(width: 7, height: 7, decoration: BoxDecoration(color: const Color(0xFFE6FFF6), shape: BoxShape.circle, boxShadow: [BoxShadow(color: Colors.white.withOpacity(.8), blurRadius: 4)])),
         ]);
       }));
+}
+
+
+/* ───────── ⚡ أقدر أفتح استديو جديد؟ — إجابة واحدة على الداشبورد ───────── */
+String qoMonth(DateTime d) { const ms = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']; return '${ms[d.month - 1]} ${d.year}'; }
+String qoVerdict(Map<String, dynamic> q) {
+  if (q['ok'] == true) return '✅ أيوه تقدر تفتح استديو جديد';
+  if (q['maybe'] == true) return '⚠️ على الحد — تقدر بس لو التكلفة قليلة والإيجار عالي';
+  final w = q['wait'];
+  return w == null ? '❌ لأ — مش قبل سنة على الأقل' : '❌ لأ دلوقتي — استنى لحد ${qoMonth(addM(today(), w as int))}';
+}
+class NewStudioCard extends StatelessWidget {
+  final Engine e;
+  const NewStudioCard(this.e, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (e.SU().isEmpty) return const SizedBox.shrink();
+    final q = e.quickOpen(); final ok = q['ok'] == true, mb = q['maybe'] == true;
+    final c = ok ? kGreen : (mb ? const Color(0xFFD08A1E) : kRed);
+    final w = q['w'] as Map; final pw = w['pw'] as Map;
+    return Padding(padding: const EdgeInsets.only(top: 12), child: InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SimPage())),
+      child: Container(
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: c.withOpacity(.07), border: Border.all(color: c.withOpacity(.35))),
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        child: Row(children: [
+          const Text('🏗️', style: TextStyle(fontSize: 26)), const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(Tr.t('أقدر أفتح استديو جديد؟'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: kMuted)),
+            const SizedBox(height: 2),
+            Text(Tr.t(qoVerdict(q)), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: c)),
+            const SizedBox(height: 3),
+            Text('${Tr.t('في أسوأ حالة أقل رصيد')} ${money(pw['min'] as double)} • ${Tr.t('اضغط للتفاصيل')}', style: const TextStyle(color: Color(0xFF4A5060), fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ])),
+          const Icon(Icons.chevron_left, color: kMuted),
+        ]),
+      ),
+    ));
+  }
 }

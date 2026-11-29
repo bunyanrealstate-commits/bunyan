@@ -58,6 +58,7 @@ class HomePage extends StatelessWidget {
       ]),
       const SizedBox(height: 12),
       WithdrawCard(e),
+      NewStudioCard(e),
     ];
     final rest = <Widget>[
       // 🎨 تجربة الأشكال: زرار سريع في أول الداشبورد
