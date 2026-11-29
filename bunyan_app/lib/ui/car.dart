@@ -106,8 +106,8 @@ class _CarState extends State<CarPage> {
           ],
           SecHead('🗓 شهر بشهر', sub: kf.isEmpty ? null : '${carKind(kf)[1]} ${carKind(kf)[2]} بس'),
           SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-            Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: ChoiceChip(label: const Text('الكل'), selected: kf.isEmpty, onSelected: (_) => setState(() => kf = ''))),
-            for (final k in carKinds) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: ChoiceChip(label: Text('${k[1]} ${k[2]}'), selected: kf == k[0], onSelected: (_) => setState(() => kf = kf == k[0] ? '' : k[0]))),
+            Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: ChoiceChip(label: const Text('الكل'), selected: kf.isEmpty, labelStyle: TextStyle(color: kf.isEmpty ? Colors.white : kInk, fontWeight: FontWeight.w700), onSelected: (_) => setState(() => kf = ''))),
+            for (final k in carKinds) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: ChoiceChip(label: Text('${k[1]} ${k[2]}'), selected: kf == k[0], labelStyle: TextStyle(color: kf == k[0] ? Colors.white : kInk, fontWeight: FontWeight.w700), onSelected: (_) => setState(() => kf = kf == k[0] ? '' : k[0]))),
           ])),
           const SizedBox(height: 8),
           if (months.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('لسه مفيش مصاريف — دوس «مصروف جديد» تحت', textAlign: TextAlign.center, style: TextStyle(color: kMuted))),
@@ -148,7 +148,7 @@ class _CarState extends State<CarPage> {
         Text(x == null ? '🚗 مصروف سيارة جديد' : '✏️ تعديل المصروف', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
         const SizedBox(height: 12),
         Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final c in carKinds) ChoiceChip(label: Text('${c[1]} ${c[2]}'), selected: k == c[0], onSelected: (_) => set(() => k = c[0])),
+          for (final c in carKinds) ChoiceChip(label: Text('${c[1]} ${c[2]}'), selected: k == c[0], labelStyle: TextStyle(color: k == c[0] ? Colors.white : kInk, fontWeight: FontWeight.w700), onSelected: (_) => set(() => k = c[0])),
         ]),
         const SizedBox(height: 12),
         TextField(controller: a, autofocus: x == null, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800), decoration: const InputDecoration(labelText: 'المبلغ (درهم)', border: OutlineInputBorder())),
