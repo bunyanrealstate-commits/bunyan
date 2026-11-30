@@ -105,8 +105,6 @@ class _ShellState extends State<Shell> {
       child: Stack(children: [Scaffold(
         backgroundColor: Skin.dark && tab == 0 ? Skin.bg : (Skin.classic ? null : (tab == 0 ? Skin.bg : kBg)),
         bottomNavigationBar: Skin.classic ? null : SkinNav(tab, (i) => setState(() { _dir = 0; tab = i; })),
-        // 🤖 المساعد الشخصي: زرار عائم في كل الصفحات
-        floatingActionButton: kHakim || Skin.id == 'ps' ? null : FloatingActionButton.small(heroTag: 'ai', tooltip: 'المساعد الشخصي', backgroundColor: kNavy, foregroundColor: Colors.white, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())), child: const Text('🤖', style: TextStyle(fontSize: 18))),
         appBar: AppBar(
           backgroundColor: Skin.bar, surfaceTintColor: Skin.bar,
           toolbarHeight: 62,
@@ -170,7 +168,10 @@ class _ShellState extends State<Shell> {
             ))),
           ]);
         })),
-      ), const HadithOverlay()]),
+      ),
+        // 🤖 المساعد الشخصي: أيقونة عائمة في كل الصفحات — اسحبها وحطها في أي حتة في الشاشة (مكانها بيتحفظ)
+        if (!kHakim && Skin.id != 'ps') const AiBubble(),
+        const HadithOverlay()]),
     );
   }
 }
@@ -200,4 +201,64 @@ class _UpdBar extends StatelessWidget {
           ])),
         ));
       });
+}
+
+
+/// 🤖 أيقونة المساعد الشخصي العائمة — بتتسحب بصباعك لأي مكان، ولما تسيبها بتلزق في أقرب جنب، ومكانها بيتحفظ على الموبايل
+class AiBubble extends StatefulWidget {
+  const AiBubble({super.key});
+  @override
+  State<AiBubble> createState() => _AiBubbleState();
+}
+
+class _AiBubbleState extends State<AiBubble> {
+  static const sz = 48.0;
+  double? fx, fy; // مكانها كنسبة من الشاشة (0..1) عشان يفضل صح لو الشاشة لفّت
+  bool drag = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = obj(Store.I.cfg['aiPos']);
+    if (p != null) { fx = n0(p['x']).toDouble().clamp(0.0, 1.0); fy = n0(p['y']).toDouble().clamp(0.0, 1.0); }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return LayoutBuilder(builder: (ctx, bc) {
+      final W = bc.maxWidth, H = bc.maxHeight;
+      final top = mq.padding.top + 66, bot = H - mq.padding.bottom - (Skin.classic ? 16 : 84) - sz; // تحت الهيدر وفوق الشريط اللي تحت
+      final minX = 8.0, maxX = W - sz - 8;
+      fx ??= Tr.dir == TextDirection.rtl ? 0.0 : 1.0; fy ??= 1.0;
+      final x = minX + fx! * (maxX - minX), y = top + fy! * (bot > top ? bot - top : 0);
+      void put(double nx, double ny) { fx = ((nx - minX) / (maxX - minX)).clamp(0.0, 1.0); fy = bot > top ? ((ny - top) / (bot - top)).clamp(0.0, 1.0) : 0; }
+      return Stack(children: [
+        AnimatedPositioned(
+          duration: drag ? Duration.zero : const Duration(milliseconds: 220), curve: Curves.easeOut,
+          left: x, top: y,
+          child: GestureDetector(
+            onPanStart: (_) => setState(() => drag = true),
+            onPanUpdate: (d) => setState(() => put(x + d.delta.dx, y + d.delta.dy)),
+            onPanEnd: (_) {
+              // بتلزق في أقرب جنب (يمين أو شمال)
+              setState(() { drag = false; fx = fx! < .5 ? 0 : 1; });
+              Store.I.cfg['aiPos'] = {'x': fx, 'y': fy}; Store.I.saveCfg();
+            },
+            child: AnimatedScale(
+              scale: drag ? 1.15 : 1, duration: const Duration(milliseconds: 120),
+              child: Material(
+                color: kNavy, shape: const CircleBorder(), elevation: drag ? 10 : 6, shadowColor: Colors.black54,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())),
+                  child: const SizedBox(width: sz, height: sz, child: Center(child: Text('🤖', style: TextStyle(fontSize: 22)))),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]);
+    });
+  }
 }
