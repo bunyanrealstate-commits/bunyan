@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/engine.dart';
 import '../core/actions.dart';
@@ -111,7 +112,9 @@ class SkinHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cash = e.cashNow(); final rp = e.rcvP(); final ev = e.events(); final p = ev.isEmpty ? null : e.project(ev);
-    final wd = p == null ? 0.0 : p['min'] as double;
+    // «تقدر تسحب» = أقل رصيد جاي ناقص الاحتياطي — ولو بالسالب يبقى مفيش سحب وفيه عجز جاي
+    final low = p == null ? 0.0 : (p['min'] as double) - n0(Store.I.S['res']); final wd = math.max(0.0, low);
+    final wdL = low < 0 ? 'عجز جاي' : 'تقدر تسحب'; final wdV = low < 0 ? -low : wd;
     final gs = objs(Store.I.S['groups']); final cur = Ws.I.resolve();
     switch (Skin.id) {
       case 'fb':
@@ -128,7 +131,7 @@ class SkinHero extends StatelessWidget {
             const Text('الرصيد النقدي', style: TextStyle(color: Color(0xFFCCFBF1), fontSize: 12.5)),
             ptxt('${_m(cash)} درهم', style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
             const SizedBox(height: 6),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [ptxt('ربح ${_m(rp['profit']!)}', style: const TextStyle(color: Color(0xFFCCFBF1), fontSize: 12)), ptxt('تقدر تسحب ${_m(wd)}', style: const TextStyle(color: Color(0xFFCCFBF1), fontSize: 12))]),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [ptxt('ربح ${_m(rp['profit']!)}', style: const TextStyle(color: Color(0xFFCCFBF1), fontSize: 12)), ptxt('$wdL ${_m(wdV)}', style: const TextStyle(color: Color(0xFFCCFBF1), fontSize: 12))]),
           ])),
           const SizedBox(height: 10),
           _quick(context, const Color(0xFF0F766E)),
@@ -149,7 +152,7 @@ class SkinHero extends StatelessWidget {
           ])),
           const SizedBox(height: 8),
           Row(children: [
-            for (final x in [['ربح حتى اليوم', rp['profit']!, const Color(0xFF5EEAD4)], ['تقدر تسحب', wd, const Color(0xFFFBBF24)]]) Expanded(child: Container(margin: const EdgeInsets.symmetric(horizontal: 3), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFF111C2E), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF1E293B))),
+            for (final x in [['ربح حتى اليوم', rp['profit']!, const Color(0xFF5EEAD4)], [wdL, wdV, low < 0 ? const Color(0xFFFCA5A5) : const Color(0xFFFBBF24)]]) Expanded(child: Container(margin: const EdgeInsets.symmetric(horizontal: 3), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFF111C2E), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF1E293B))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(x[0] as String, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12)), ptxt(_m(x[1] as num), style: TextStyle(color: x[2] as Color, fontSize: 20, fontWeight: FontWeight.w900))]))),
           ]),
         ]);
@@ -160,7 +163,7 @@ class SkinHero extends StatelessWidget {
             ptxt('AED ${_m(cash)}', style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900)),
             const SizedBox(height: 10),
             Row(children: [
-              for (final x in [['ربح', rp['profit']!, const Color(0xFF6EE7B7)], ['تقدر تسحب', wd, const Color(0xFFFCD34D)]]) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white.withOpacity(.22))),
+              for (final x in [['ربح', rp['profit']!, const Color(0xFF6EE7B7)], [wdL, wdV, low < 0 ? const Color(0xFFFCA5A5) : const Color(0xFFFCD34D)]]) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white.withOpacity(.22))),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [Container(width: 8, height: 8, decoration: BoxDecoration(color: x[2] as Color, shape: BoxShape.circle)), const SizedBox(width: 6), Text(Tr.t(x[0] as String), style: const TextStyle(color: Color(0xFFE2F3F1), fontSize: 12)), const SizedBox(width: 5), ptxt(_m(x[1] as num), style: TextStyle(color: x[2] as Color, fontSize: 14, fontWeight: FontWeight.w900))]))),
             ]),
           ])),
@@ -173,7 +176,7 @@ class SkinHero extends StatelessWidget {
           InkWell(borderRadius: BorderRadius.circular(99), onTap: () => Shell.go(1), child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: kBd), boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 3))]),
             child: const Row(children: [Icon(Icons.search, size: 20), SizedBox(width: 8), Text('دوّر على استديو أو مستأجر', style: TextStyle(color: kMuted))]))),
           const SizedBox(height: 12),
-          Row(children: [ptxt('💵 ${_m(cash)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), const Spacer(), ptxt('ربح ${_m(rp['profit']!)} • سحب ${_m(wd)}', style: const TextStyle(color: kMuted, fontSize: 12))]),
+          Row(children: [ptxt('💵 ${_m(cash)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), const Spacer(), ptxt('ربح ${_m(rp['profit']!)} • ${low < 0 ? 'عجز جاي' : 'سحب'} ${_m(wdV)}', style: const TextStyle(color: kMuted, fontSize: 12))]),
           const SizedBox(height: 10),
           for (final u in us) _bnbCard(context, u),
         ]);
@@ -191,7 +194,7 @@ class SkinHero extends StatelessWidget {
                   const Spacer(),
                   const Text('الرصيد', style: TextStyle(color: Colors.white70, fontSize: 12)),
                   ptxt(_m(cash), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
-                  ptxt('ربح ${_m(rp['profit']!)} • سحب ${_m(wd)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  ptxt('ربح ${_m(rp['profit']!)} • ${low < 0 ? 'عجز جاي' : 'سحب'} ${_m(wdV)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
                 ],
               ])),
           )),
