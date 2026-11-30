@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths: ['bunyan_app/**','.github/workflows/flutter.yml']
 permissions: { contents: write }
+# آخر دفعة بس هي اللي تتنشر — بناء أقدم مايغطيش على الأحدث
+concurrency: { group: flutter-build, cancel-in-progress: true }
 jobs:
   apk:
     runs-on: ubuntu-latest
