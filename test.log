@@ -1,0 +1,24 @@
+
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_pdf_test.dart: contract pdf renders
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_tpl_test.dart: contract templates → PDF
+lib/ui/shell.dart:298:64: Error: The getter 'DragStartBehavior' isn't defined for the class '_AiBubbleState'.
+ - '_AiBubbleState' is from 'package:bunyan/ui/shell.dart' ('lib/ui/shell.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'DragStartBehavior'.
+          behavior: HitTestBehavior.opaque, dragStartBehavior: DragStartBehavior.down,
+                                                               ^^^^^^^^^^^^^^^^^
+::group::❌ loading /home/runner/work/bunyan/bunyan/bunyan_app/test/pages_test.dart (failed)
+Failed to load "/home/runner/work/bunyan/bunyan/bunyan_app/test/pages_test.dart": Compilation failed for testPath=/home/runner/work/bunyan/bunyan/bunyan_app/test/pages_test.dart
+
+::endgroup::
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/sig_test.dart: توقيع من صورة: بيشيل الورقة ويقصّ
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/hakim_groups_test.dart: نسخة حكيم: مجموعة عمرو وحكيم بتفضل
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: كاش كتير ⇒ أيوه
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: كاش 10 آلاف: 10000 − 15000 + 3200 = −1800 ⇒ ناقصك 1800
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: من جيبك: كاش 10 آلاف + أقدر أحط 2000 ⇒ تقدر (هتحط 1800)
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: مفيش كاش ⇒ لأ وناقصك 11800
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: الزبون اللي بيخرج: زبون جديد بنفس السعر، والشركة بتتجدد ⇒ الإيجار مكمّل
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: الاستديو الفاضي: نفترض اتأجر من النهارده بنفس السعر
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: تجديد الشركة بنفس الدفعات
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/hold_test.dart: الحجز بيتشال ومكانه دفعات الاستديو الفعلية
+
+::error::12 tests passed, 1 failed.
