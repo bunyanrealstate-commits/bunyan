@@ -575,12 +575,13 @@ class Engine {
   /* ───── ⚡ أقدر أفتح استديو جديد؟ (سؤال واحد — إجابة واحدة) ─────
      c = تكلفة الفتح (دفعة الشركة الأولى f1 + العفش) • r = الإيجار الشهري (مقدم من يوم الفتح)
      ct = إيجار الشركة في السنة على n دفعات • الرصيد بيتحسب آخر كل يوم (الداخل والخارج في نفس اليوم بيتقاصّوا) */
-  static const qoDef = {'c': 15000, 'r': 3200, 'ct': 25000, 'f1': 8000, 'n': 3};
+  static const qoDef = {'c': 15000, 'r': 3200, 'ct': 25000, 'f1': 8000, 'n': 3, 'h': 4, 'my': 0};
   Map<String, dynamic> quickOpen() {
     final q = obj(S['qo']) ?? const {};
-    double g(String k) => q[k] == null || n0(q[k]) <= 0 ? (qoDef[k] as int).toDouble() : n0(q[k]);
+    double g(String k) => q[k] == null || (n0(q[k]) <= 0 && k != 'my') ? (qoDef[k] as int).toDouble() : n0(q[k]);
+    final h = g('h').round().clamp(1, 12).toInt(), my = math.max(0.0, g('my')); // كام شهر لقدام • قد إيه أقدر أحط من جيبي
     final c = g('c'), r = g('r'), ct = g('ct'), f1 = math.min(g('f1'), g('c')); final nn = math.max(1, g('n').round());
-    final t = today(), lim = addM(t, 12), cash = cashNow(), res = n0(S['res']);
+    final t = today(), lim = addM(t, h), cash = cashNow(), res = n0(S['res']);
     final base = [...events(), ...extRents()];
     Map<String, dynamic> walk(DateTime t0) {
       final nev = simEv({'fi': c, 'furn': 0, 'total': c + ct - f1, 'cm': 12, 'n': nn, 'rent': r, 'rm': 12, 'adv': 1, 'share': 100, 't0': t0});
@@ -591,9 +592,9 @@ class Engine {
         if (days.isEmpty || !same(iso(days.last['d'] as DateTime), iso(dd))) days.add({'d': dd, 'it': <Map<String, dynamic>>[], 'b': bal});
         bal += e['a'] as double; (days.last['it'] as List).add({'l': str(e['l']), 'a': e['a'], 'new': str(e['l']).startsWith('🆕')}); days.last['b'] = bal;
       }
-      for (final x in days) { final b = x['b'] as double; if (b < mn) { mn = b; mnD = x['d'] as DateTime; } }
+      DateTime? neg; for (final x in days) { final b = x['b'] as double; if (b < mn) { mn = b; mnD = x['d'] as DateTime; } if (neg == null && b < res) neg = x['d'] as DateTime; }
       if (days.isEmpty) { mn = cash; mnD = t; }
-      return {'days': days, 'min': mn, 'minD': mnD, 'ok': mn >= res};
+      return {'days': days, 'min': mn, 'minD': mnD, 'neg': neg, 'ok': mn >= res};
     }
     final now = walk(t);
     double up100(double v) => (v / 100).ceil() * 100.0;
@@ -602,10 +603,13 @@ class Engine {
     DateTime? wait;
     if (now['ok'] != true) {
       final cand = <String>{}; final ds = <DateTime>[];
-      for (final e in _ssort([...base])) { final d = e['d'] as DateTime; if ((e['a'] as double) > 0 && d.isAfter(t) && !d.isAfter(lim) && cand.add(iso(d))) ds.add(d); }
+      final l12 = addM(t, 12);
+      for (final e in _ssort([...base])) { final d = e['d'] as DateTime; if ((e['a'] as double) > 0 && d.isAfter(t) && !d.isAfter(l12) && cand.add(iso(d))) ds.add(d); }
       for (final d in ds.take(40)) { if (walk(d)['ok'] == true) { wait = d; break; } }
     }
-    return {'ok': now['ok'], 'need': need, 'wait': wait, 'days': now['days'], 'min': now['min'], 'minD': now['minD'],
+    // فلوس من جيبك: لو العجز أقل من اللي تقدر تحطه ⇒ تقدر تفتح وتحط الفرق يوم ما الرصيد يقع
+    final okMy = now['ok'] != true && need <= my;
+    return {'ok': now['ok'], 'okMy': okMy, 'my': my, 'h': h, 'neg': now['neg'], 'left': math.max(0.0, need - my), 'need': need, 'wait': wait, 'days': now['days'], 'min': now['min'], 'minD': now['minD'],
       'cash': cash, 'res': res, 'after': cash - c + r, 'c': c, 'r': r, 'ct': ct, 'f1': f1, 'n': nn};
   }
 }

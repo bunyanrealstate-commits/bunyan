@@ -80,8 +80,8 @@ class _SimState extends State<SimPage> {
   bool qAll = false;
   static String dm(DateTime d) { const ms = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']; return '${d.day} ${ms[d.month - 1]}'; }
   List<Widget> _quick(Engine e) {
-    final q = e.quickOpen(); final ok = q['ok'] == true;
-    final col = ok ? kGreen : kRed;
+    final q = e.quickOpen(); final ok = q['ok'] == true, okMy = q['okMy'] == true;
+    final col = ok ? kGreen : (okMy ? const Color(0xFFB7791F) : kRed);
     final res = q['res'] as double, cash = q['cash'] as double, c = q['c'] as double, r = q['r'] as double, after = q['after'] as double;
     final days = (q['days'] as List).cast<Map<String, dynamic>>(); final mnD = q['minD'] as DateTime?;
     Widget line(String l, double v, {bool bold = false, Color? cl, String sign = ''}) => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
@@ -94,11 +94,12 @@ class _SimState extends State<SimPage> {
     return [
       // ① الإجابة
       Card(color: col.withOpacity(.09), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(ok ? '✅ أيوه، تقدر تفتح استديو النهارده' : '❌ لأ، مش النهارده', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: col)),
+        Text(ok ? '✅ أيوه، تقدر تفتح استديو النهارده' : okMy ? '✅ تقدر تفتح النهارده — بفلوس من جيبك' : '❌ لأ، مش النهارده', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: col)),
         const SizedBox(height: 10),
-        if (ok) Text('وأقل رصيد هتوصله خلال السنة: ${money(q['min'] as double)}${mnD != null ? ' (${dm(mnD)})' : ''}', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.5))
+        if (ok) Text('من غير ما تحط حاجة من جيبك. وأقل رصيد هتوصله في الـ ${q['h']} شهور الجايين: ${money(q['min'] as double)}${mnD != null ? ' (${dm(mnD)})' : ''}', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.5))
+        else if (okMy) Text('💰 هتحط حوالي ${money(q['need'] as double)} من جيبك${q['neg'] != null ? ' يوم ${dm(q['neg'] as DateTime)}' : ''} (أول يوم الرصيد يقع فيه)، ودا جوه اللي قلت تقدر تحطه (${money(q['my'] as double)}).', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, height: 1.6))
         else ...[
-          Text('💰 ناقصك ${money(q['need'] as double)} علشان تفتح النهارده', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, height: 1.5)),
+          Text((q['my'] as double) > 0 ? '💰 العجز ${money(q['need'] as double)} — حتى بعد ${money(q['my'] as double)} من جيبك ناقصك ${money(q['left'] as double)}' : '💰 ناقصك ${money(q['need'] as double)} علشان تفتح النهارده', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, height: 1.5)),
           const SizedBox(height: 4),
           Text(q['wait'] != null ? '📅 أو من غير فلوس زيادة: تقدر تفتح يوم ${dm(q['wait'] as DateTime)}' : '📅 ومن غير فلوس زيادة مش هتقدر خلال السنة الجاية', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, height: 1.5)),
         ],
@@ -116,7 +117,7 @@ class _SimState extends State<SimPage> {
       ]))),
       // ③ الحركات يوم بيوم
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('📅 الرصيد يوم بيوم لو فتحت النهارده', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        Text('📅 الرصيد يوم بيوم لو فتحت النهارده (${q['h']} شهور لقدام)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         const Text('الأخضر داخل • الأحمر خارج • الرقم الكبير = الرصيد آخر اليوم', style: TextStyle(fontSize: 12, color: kMuted)),
         const SizedBox(height: 8),
         for (final dy in shown) Builder(builder: (_) {
@@ -144,7 +145,7 @@ class _SimState extends State<SimPage> {
       // ④ الأرقام
       Card(child: ExpansionTile(
         title: const Text('⚙️ الأرقام اللي بحسب عليها', style: TextStyle(fontWeight: FontWeight.w900)),
-        subtitle: Text('تكلفة ${money(c)} • إيجار ${money(r)} • الشركة ${money(q['ct'] as double)} على ${q['n']} دفعات', style: const TextStyle(fontSize: 12)),
+        subtitle: Text('تكلفة ${money(c)} • إيجار ${money(r)} • الشركة ${money(q['ct'] as double)} على ${q['n']} دفعات • ${q['h']} شهور لقدام • من جيبك لحد ${money(q['my'] as double)}', style: const TextStyle(fontSize: 12)),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         children: [
           fld('c', 'تكلفة فتح الاستديو (دفعة الشركة الأولى + العفش)'),
@@ -152,7 +153,9 @@ class _SimState extends State<SimPage> {
           fld('ct', 'إيجار الشركة في السنة'),
           fld('f1', 'دفعة الشركة الأولى (من ضمن التكلفة)'),
           fld('n', 'عدد دفعات الشركة في السنة'),
-          const Text('• الزبون اللي عقده بيخلص بيتحسب كأن زبون جديد دخل مكانه على طول بنفس السعر (لحد آخر عقد الشركة).\n• الحساب على رصيد المجموعة اللي فاتحها، ومع كل الأقساط والإيجارات المسجلة لسنة لقدام.\n• لو فيه تجديد عقد شركة، سجّله في البرنامج عشان دفعته تدخل في الحساب.', style: TextStyle(fontSize: 12, color: kMuted, height: 1.6)),
+          fld('h', 'يبص لقدام كام شهر'),
+          fld('my', 'أقدر أحط من جيبي لحد (لو حصل عجز)'),
+          const Text('• الزبون اللي عقده بيخلص بيتحسب كأن زبون جديد دخل مكانه على طول بنفس السعر (لحد آخر عقد الشركة).\n• الحساب على رصيد المجموعة اللي فاتحها، ومع كل الأقساط والإيجارات المسجلة في الشهور اللي انت محددها.\n• لو فيه تجديد عقد شركة، سجّله في البرنامج عشان دفعته تدخل في الحساب.', style: TextStyle(fontSize: 12, color: kMuted, height: 1.6)),
         ],
       )),
     ];

@@ -446,14 +446,14 @@ class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin
 
 /* ───────── ⚡ أقدر أفتح استديو جديد؟ — إجابة واحدة على الداشبورد ───────── */
 String qoMonth(DateTime d) { const ms = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']; return '${ms[d.month - 1]} ${d.year}'; }
-String qoVerdict(Map<String, dynamic> q) => q['ok'] == true ? '✅ أيوه تقدر تفتح النهارده' : '❌ لأ — ناقصك ${money(q['need'] as double)}';
+String qoVerdict(Map<String, dynamic> q) => q['ok'] == true ? '✅ أيوه تقدر تفتح النهارده' : q['okMy'] == true ? '✅ تقدر — بس هتحط ${money(q['need'] as double)} من جيبك' : '❌ لأ — ناقصك ${money(q['need'] as double)}';
 class NewStudioCard extends StatelessWidget {
   final Engine e;
   const NewStudioCard(this.e, {super.key});
   @override
   Widget build(BuildContext context) {
     if (e.SU().isEmpty) return const SizedBox.shrink();
-    final q = e.quickOpen(); final ok = q['ok'] == true, mb = false;
+    final q = e.quickOpen(); final ok = q['ok'] == true, mb = q['okMy'] == true;
     final c = ok ? kGreen : (mb ? const Color(0xFFD08A1E) : kRed);
     return Padding(padding: const EdgeInsets.only(top: 12), child: InkWell(
       borderRadius: BorderRadius.circular(20),

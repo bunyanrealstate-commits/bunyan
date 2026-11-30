@@ -17,6 +17,17 @@ void main() {
     expect((q['need'] as double).round(), 1800);
     expect((q['days'] as List).isNotEmpty, true);
   });
+  test('من جيبك: كاش 10 آلاف + أقدر أحط 2000 ⇒ تقدر (هتحط 1800)', () {
+    final b = book(10000); b['qo'] = {'my': 2000};
+    final q = Engine(b).quickOpen();
+    expect(q['ok'], false);
+    expect(q['okMy'], true);
+    expect(q['neg'] != null, true);
+    final b2 = book(10000); b2['qo'] = {'my': 1000};
+    final q2 = Engine(b2).quickOpen();
+    expect(q2['okMy'], false);
+    expect((q2['left'] as double).round(), 800);
+  });
   test('مفيش كاش ⇒ لأ وناقصك 11800', () {
     final q = Engine(book(0)).quickOpen();
     expect(q['ok'], false);
