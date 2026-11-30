@@ -215,22 +215,24 @@ class NtBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final al = alertsNow(e); final od = overdueN(e);
     if (al.isEmpty && od == 0) return const SizedBox.shrink();
-    Widget pill(String t) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: Colors.white.withOpacity(.22), borderRadius: BorderRadius.circular(99)), child: Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)));
-    return InkWell(
-      borderRadius: BorderRadius.circular(16), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotifPage())),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-        decoration: BoxDecoration(color: od > 0 ? const Color(0xFFE5393F) : kAc, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: (od > 0 ? kRed : kAc).withOpacity(.35), blurRadius: 14, offset: const Offset(0, 6))]),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final c = od > 0 ? kRed : kAc;
+    Widget pill(String t) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: c.withOpacity(.10), borderRadius: BorderRadius.circular(99)), child: Text(t, style: TextStyle(color: deep(c), fontWeight: FontWeight.w800, fontSize: 12)));
+    return Padding(padding: const EdgeInsets.only(bottom: 12), child: Surf(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotifPage())),
+      color: Color.alphaBlend(c.withOpacity(.04), Colors.white), border: c.withOpacity(.30),
+      pad: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        IcoBox(emoji: '🔔', c: c, size: 40), const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Wrap(spacing: 6, runSpacing: 4, children: [
-            const Text('🔔', style: TextStyle(fontSize: 15)),
             if (al.isNotEmpty) pill('${al.length} ${al.length > 2 ? 'تنبيهات' : al.length == 2 ? 'تنبيهين' : 'تنبيه'}'),
-            if (od > 0) pill('🔴 $od متأخر'),
+            if (od > 0) pill('$od متأخر'),
           ]),
-          for (final a in al.take(2)) Padding(padding: const EdgeInsets.only(top: 6), child: Text.rich(TextSpan(children: [TextSpan(text: '${whenTxt(a['n'] as int)}: ', style: const TextStyle(fontWeight: FontWeight.w900)), TextSpan(text: Priv.txt(str(a['label'])))]), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14, height: 1.4))),
-          if (al.length > 2) Padding(padding: const EdgeInsets.only(top: 4), child: Text('+${al.length - 2} أخرى', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
-        ]),
-      ),
-    );
+          for (final a in al.take(2)) Padding(padding: const EdgeInsets.only(top: 7), child: Text.rich(TextSpan(children: [TextSpan(text: '${whenTxt(a['n'] as int)}: ', style: TextStyle(fontWeight: FontWeight.w800, color: deep(c))), TextSpan(text: Priv.txt(str(a['label'])))]), style: const TextStyle(color: kInk, fontSize: 13.5, height: 1.45))),
+          if (al.length > 2) Padding(padding: const EdgeInsets.only(top: 5), child: Text('+${al.length - 2} أخرى', style: TextStyle(color: deep(c), fontWeight: FontWeight.w700, fontSize: 12.5))),
+        ])),
+        const Icon(Icons.chevron_left_rounded, color: Color(0xFFA3ADBB)),
+      ]),
+    ));
   }
 }

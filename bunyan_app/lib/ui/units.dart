@@ -49,7 +49,7 @@ class _UnitsState extends State<UnitsPage> {
           label: Text('$l $n', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: f == k ? Colors.white : kInk)), selected: f == k, showCheckmark: false,
           avatar: k == 'all' ? null : CircleAvatar(radius: 5, backgroundColor: c), selectedColor: kAc, backgroundColor: Colors.white, onSelected: (_) => setState(() => f = k)));
     return Stack(children: [
-      ListView(padding: const EdgeInsets.fromLTRB(10, 10, 14, 90), children: [
+      ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 96), children: [
         TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: Tr.t('ابحث: استديو، شركة، مستأجر'), isDense: true), onChanged: (v) => setState(() => q = v.trim())),
         const SizedBox(height: 10),
         Wrap(children: [
@@ -59,20 +59,17 @@ class _UnitsState extends State<UnitsPage> {
           chip('l', Tr.t('متأخر'), all.where((u) => st[u['id']]!.late).length, kRed),
           chip('e', Tr.t('ينتهي قريب'), all.where((u) => st[u['id']]!.ending).length, Colors.orange),
         ]),
-        Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text('${us.length} ${Tr.t('استديو')}', style: const TextStyle(color: kMuted, fontWeight: FontWeight.w700))),
+        Padding(padding: const EdgeInsets.fromLTRB(4, 4, 4, 8), child: Text('${us.length} ${Tr.t('استديو')}', style: const TextStyle(color: kMuted, fontWeight: FontWeight.w700, fontSize: 13))),
         if (us.isEmpty) Padding(padding: const EdgeInsets.all(40), child: Text(Tr.t('مفيش وحدات في المجموعة دي'), textAlign: TextAlign.center)),
-        if (us.isNotEmpty) Container(
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFBFD3F5), width: 1.2), boxShadow: const [BoxShadow(color: Color(0x332563EB), blurRadius: 22, offset: Offset(0, 8), spreadRadius: -8)]),
-          child: ClipRRect(borderRadius: BorderRadius.circular(16), child: Column(children: [
-            Container(height: 6, color: const Color(0xFF2563EB)),
-            for (final (i, u) in us.indexed) ...[if (i > 0) const Divider(height: 1), _UnitCard(u, st[u['id']]!)],
-          ])),
-        ),
+        for (final u in us) Padding(padding: const EdgeInsets.only(bottom: 10), child: _UnitCard(u, st[u['id']]!)),
       ]),
       PositionedDirectional(end: 16, bottom: 16, child: FloatingActionButton.extended(heroTag: 'nu', onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UnitEdit(null))), icon: const Icon(Icons.add), label: Text(Tr.t('استديو')))),
     ]);
   }
 }
+
+/// حرف/رقم مميز للاستديو في المربع (لو الاسم فيه رقم ناخد الرقم)
+String _ini(String nm) { if (nm.trim().isEmpty || nm.startsWith('•')) return '•'; final d = RegExp(r'\d+').firstMatch(nm)?.group(0); return d != null && d.length <= 3 ? d : nm.trim().characters.first; }
 
 class _UnitCard extends StatelessWidget {
   final Obj u; final _St s;
@@ -80,20 +77,34 @@ class _UnitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final L = s.L;
-    final dot = s.late ? kRed : (s.rented ? kOk : Colors.grey);
-    return InkWell(
+    final c = s.late ? kRed : (s.rented ? kOk : const Color(0xFF94A3B8));
+    final badge = s.late ? '${s.od} ${Tr.t('متأخر')}' : (s.rented ? Tr.t('مؤجر') : Tr.t('شاغر'));
+    final nm = Priv.un(u['name']);
+    return Surf(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => UnitDetail(u))),
-      child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 12), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsets.only(top: 6), child: CircleAvatar(radius: 5, backgroundColor: dot)),
-        const SizedBox(width: 10),
+      pad: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+      child: Row(children: [
+        Container(width: 46, height: 46, alignment: Alignment.center, decoration: BoxDecoration(color: c.withOpacity(.12), borderRadius: BorderRadius.circular(14)),
+          child: Text(_ini(nm),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: deep(c)))),
+        const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(Priv.un(u['name']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: kNavy)),
-          Text([if (L != null && truthy(L['tenant'])) str(L['tenant']), str(u['company'])].where((x) => x.isNotEmpty).join(' • '), style: const TextStyle(color: kMuted, fontSize: 12.5, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text('${s.soon ? '⏳ ' : ''}${Tr.t('عقد الشركة لحد')} ${iso(s.e)}${s.late ? ' • ${s.od} ${Tr.t('متأخر')}' : ''}', style: TextStyle(color: s.late ? kRed : (s.soon ? kTerra : kMuted), fontSize: 11.5)),
+          Row(children: [
+            Flexible(child: Text(nm, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: kInk))),
+            const SizedBox(width: 8),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: c.withOpacity(.12), borderRadius: BorderRadius.circular(99)), child: Text(badge, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: deep(c)))),
+          ]),
+          const SizedBox(height: 3),
+          Text([if (L != null && truthy(L['tenant'])) str(L['tenant']), str(u['company'])].where((x) => x.isNotEmpty).join(' • '), style: const TextStyle(color: Color(0xFF475569), fontSize: 12.5, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
+          Text('${s.soon ? '⏳ ' : ''}${Tr.t('عقد الشركة لحد')} ${iso(s.e)}', style: TextStyle(color: s.soon ? kTerra : kMuted, fontSize: 11.5, fontWeight: s.soon ? FontWeight.w700 : FontWeight.w500)),
           if (L == null) Text(Tr.t('فاضية — مفيش مستأجر'), style: const TextStyle(color: kTerra, fontSize: 12, fontWeight: FontWeight.w700)),
         ])),
-        if (L != null) ptxt(moneyRaw(n0(L['rent'])), style: const TextStyle(color: kGreen, fontWeight: FontWeight.w800, fontSize: 16)),
-      ])),
+        if (L != null) Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          ptxt(moneyRaw(n0(L['rent'])), style: const TextStyle(color: kInk, fontWeight: FontWeight.w800, fontSize: 17)),
+          Text(Tr.t('شهرياً'), style: const TextStyle(color: kMuted, fontSize: 11)),
+        ]),
+      ]),
     );
   }
 }

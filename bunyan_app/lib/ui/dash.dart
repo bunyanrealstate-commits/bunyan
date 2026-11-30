@@ -21,13 +21,10 @@ class SecHead extends StatelessWidget {
   const SecHead(this.t, {super.key, this.sub});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
-        child: Row(children: [
-          Container(width: 4, height: 18, margin: const EdgeInsetsDirectional.only(end: 7), decoration: BoxDecoration(color: kAc, borderRadius: BorderRadius.circular(9))),
-          Text(t, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: kNavy)),
-          if (sub != null) Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: Text(sub!, style: const TextStyle(fontSize: 12, color: kMuted, fontWeight: FontWeight.w600))),
-          const SizedBox(width: 10),
-          Expanded(child: Container(height: 1.4, decoration: BoxDecoration(gradient: LinearGradient(colors: [kNavy.withOpacity(.28), kNavy.withOpacity(0)])))),
+        padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(t, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: kInk, height: 1.2)),
+          if (sub != null) Padding(padding: const EdgeInsetsDirectional.only(start: 8, bottom: 1), child: Text(sub!, style: const TextStyle(fontSize: 12.5, color: kMuted, fontWeight: FontWeight.w600))),
         ]),
       );
 }
@@ -132,17 +129,16 @@ class StatusTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final us = e.SU(); final sts = us.map(unitStatus).toList();
-    Widget tile(String ic, String l, int n, Color c) => Expanded(child: InkWell(
-          borderRadius: BorderRadius.circular(18), onTap: () => Shell.go(1),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFD5E8E2)), boxShadow: const [BoxShadow(color: Color(0x1214213D), blurRadius: 12, offset: Offset(0, 4))]),
-            child: Column(children: [
-              Text(Priv.on ? '•' : '$n', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: c, height: 1.1)),
-              const SizedBox(height: 4),
-              Text('$ic $l', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF3B4250))),
+    Widget tile(String ic, String l, int n, Color c) => Expanded(child: Surf(
+          onTap: () => Shell.go(1), r: 16, pad: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+          child: Column(children: [
+            Text(Priv.on ? '•' : '$n', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: n == 0 ? const Color(0xFFA3ADBB) : deep(c), height: 1.1)),
+            const SizedBox(height: 6),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)), const SizedBox(width: 6),
+              Text(l, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
             ]),
-          ),
+          ]),
         ));
     return Row(children: [
       tile('🟢', Tr.t('مؤجر'), sts.where((s) => s == 'rent').length, kGreen), const SizedBox(width: 10),
@@ -163,27 +159,20 @@ class WithdrawCard extends StatelessWidget {
     final res = n0(Store.I.S['res']); final now = math.max(0.0, min - res);
     const ms = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     final ok = now > 0;
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
+    return Surf(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ForecastPage())),
-      child: Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: const Color(0xFFF3F6FD), border: Border.all(color: const Color(0xFFC9D6F2)), boxShadow: const [BoxShadow(color: Color(0x1A2563EB), blurRadius: 16, offset: Offset(0, 6), spreadRadius: -6)]),
-        child: ClipRRect(borderRadius: BorderRadius.circular(20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(height: 5, color: const Color(0xFF2563EB)),
-          Padding(padding: const EdgeInsets.fromLTRB(14, 12, 10, 14), child: Row(children: [
-            const Text('🧭', style: TextStyle(fontSize: 26)), const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text.rich(TextSpan(children: [
-                TextSpan(text: Tr.t('تقدر تسحب دلوقتي من غير عجز: '), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: kInk)),
-                TextSpan(text: money(now), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: ok ? kGreen : kRed)),
-              ])),
-              const SizedBox(height: 4),
-              Text('${Tr.t('أقل رصيد هيوصله')} ${money(min)} ${Tr.t('يوم')} ${minD.day} ${ms[minD.month - 1]} ${minD.year} • ${Tr.t('اضغط لخطة السحب')}', style: const TextStyle(color: Color(0xFF4A5060), fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.5)),
-            ])),
-            const Icon(Icons.chevron_left, color: kMuted),
-          ])),
+      pad: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+      child: Row(children: [
+        IcoBox(emoji: '🧭', c: ok ? kOk : kRed, size: 44), const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(Tr.t('تقدر تسحب دلوقتي من غير عجز'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: kMuted)),
+          const SizedBox(height: 2),
+          ptxt(money(now), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22, color: deep(ok ? kGreen : kRed), height: 1.15)),
+          const SizedBox(height: 4),
+          Text('${Tr.t('أقل رصيد هيوصله')} ${money(min)} ${Tr.t('يوم')} ${minD.day} ${ms[minD.month - 1]} ${minD.year}', style: const TextStyle(color: kMuted, fontSize: 12, fontWeight: FontWeight.w600, height: 1.45)),
         ])),
-      ),
+        const Icon(Icons.chevron_left_rounded, color: Color(0xFFA3ADBB)),
+      ]),
     );
   }
 }
@@ -455,24 +444,19 @@ class NewStudioCard extends StatelessWidget {
     if (e.SU().isEmpty) return const SizedBox.shrink();
     final q = e.quickOpen(); final ok = q['ok'] == true, mb = q['okMy'] == true;
     final c = ok ? kGreen : (mb ? const Color(0xFFD08A1E) : kRed);
-    return Padding(padding: const EdgeInsets.only(top: 12), child: InkWell(
-      borderRadius: BorderRadius.circular(20),
+    return Padding(padding: const EdgeInsets.only(top: 10), child: Surf(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SimPage())),
-      child: Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: c.withOpacity(.07), border: Border.all(color: c.withOpacity(.35))),
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-        child: Row(children: [
-          const Text('🏗️', style: TextStyle(fontSize: 26)), const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(Tr.t('أقدر أفتح استديو جديد؟'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: kMuted)),
-            const SizedBox(height: 2),
-            Text(Tr.t(qoVerdict(q)), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: c)),
-            const SizedBox(height: 3),
-            Text('${q['ok'] != true && q['wait'] != null ? 'أو استنى لحد ${(q['wait'] as DateTime).day}/${(q['wait'] as DateTime).month} • ' : ''}${Tr.t('اضغط للتفاصيل')}', style: const TextStyle(color: Color(0xFF4A5060), fontSize: 12.5, fontWeight: FontWeight.w600)),
-          ])),
-          const Icon(Icons.chevron_left, color: kMuted),
-        ]),
-      ),
+      pad: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+      child: Row(children: [
+        IcoBox(emoji: '🏗️', c: c, size: 44), const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(Tr.t('أقدر أفتح استديو جديد؟'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: kMuted)),
+          const SizedBox(height: 2),
+          Text(Tr.t(qoVerdict(q)), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: deep(c))),
+          if (q['ok'] != true && q['wait'] != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text('أو استنى لحد ${(q['wait'] as DateTime).day}/${(q['wait'] as DateTime).month}', style: const TextStyle(color: kMuted, fontSize: 12, fontWeight: FontWeight.w600))),
+        ])),
+        const Icon(Icons.chevron_left_rounded, color: Color(0xFFA3ADBB)),
+      ]),
     ));
   }
 }

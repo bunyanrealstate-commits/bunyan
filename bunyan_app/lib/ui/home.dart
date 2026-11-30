@@ -133,14 +133,14 @@ class HomePage extends StatelessWidget {
     }
     if (!Skin.classic) {
       // الأشكال الجديدة: الصفحة قصيرة — الأرقام فوق في الكارت، والباقي في «كل التفاصيل»
-      return ListView(padding: const EdgeInsets.fromLTRB(10, 10, 14, 90), children: [
+      return ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 96), children: [
         SkinHero(e),
         const SizedBox(height: 10),
         MoreDetails(children: [...money, ...rest.skip(1)]),
         rest.first,
       ]);
     }
-    return ListView(padding: const EdgeInsets.fromLTRB(10, 10, 14, 90), children: [
+    return ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 96), children: [
       const HeroScene(),
       const SizedBox(height: 12),
       rest.first,

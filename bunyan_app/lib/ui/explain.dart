@@ -417,33 +417,24 @@ class TCard extends StatelessWidget {
   final String ic, t; final String? sub; final Color c; final VoidCallback onTap;
   const TCard(this.ic, this.t, {super.key, this.sub, this.c = const Color(0xFF3B82F6), required this.onTap});
   @override
-  Widget build(BuildContext context) => Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16), onTap: onTap,
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: [Color.lerp(Colors.white, c, .10)!, Colors.white]),
-              borderRadius: BorderRadius.circular(16), border: Border.all(color: Color.lerp(Colors.white, c, .28)!),
-              boxShadow: const [BoxShadow(color: Color(0x0F14213D), blurRadius: 10, offset: Offset(0, 3))]),
-            child: Padding(padding: const EdgeInsets.fromLTRB(10, 10, 10, 10), child: Row(children: [
-              Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: Color.lerp(Colors.white, c, .18), borderRadius: BorderRadius.circular(12)), child: Text(ic, style: const TextStyle(fontSize: 20))),
-              const SizedBox(width: 9),
-              Expanded(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t, maxLines: 2, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, height: 1.25, color: Color.lerp(kInk, c, .25))),
-                if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(Priv.txt(sub!), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: kMuted, fontWeight: FontWeight.w600, height: 1.3))),
-              ])),
-              Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right, size: 18, color: c.withOpacity(.7)),
-            ])),
-          ),
-        ),
+  Widget build(BuildContext context) => Surf(
+        onTap: onTap, r: 16, pad: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+        child: Row(children: [
+          IcoBox(emoji: ic, c: c, size: 40),
+          const SizedBox(width: 10),
+          Expanded(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t, maxLines: 2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, height: 1.25, color: kInk)),
+            if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(Priv.txt(sub!), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: kMuted, fontWeight: FontWeight.w600, height: 1.3))),
+          ])),
+          Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, size: 18, color: const Color(0xFFA3ADBB)),
+        ]),
       );
 }
 
 /// صف كارتين جنب بعض
-Widget tRow(List<Widget> a) => Padding(padding: const EdgeInsets.only(bottom: 8), child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (var i = 0; i < a.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: a[i])],
-      if (a.length == 1) ...[const SizedBox(width: 8), const Expanded(child: SizedBox())],
+Widget tRow(List<Widget> a) => Padding(padding: const EdgeInsets.only(bottom: 10), child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (var i = 0; i < a.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: a[i])],
+      if (a.length == 1) ...[const SizedBox(width: 10), const Expanded(child: SizedBox())],
     ])));
 
 /* ───────── ⏰ المتأخرات ───────── */
