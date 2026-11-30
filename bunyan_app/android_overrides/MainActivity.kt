@@ -66,3 +66,22 @@ class UpdRx : BroadcastReceiver() {
         }
     }
 }
+
+/** أندرويد بيقفل التطبيق وهو بيسطّب النسخة الجديدة — بعد ما يخلص بنفتحه تاني لوحده،
+ *  ولو الموبايل منع الفتح من الخلفية بيطلع إشعار «بنيان اتحدّث — دوس تفتحه» */
+class Reopen : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        val li = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: return
+        li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        try { ctx.startActivity(li) } catch (_: Exception) {}
+        try {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(android.app.NotificationChannel("bny_upd", "تحديث بنيان", android.app.NotificationManager.IMPORTANCE_HIGH))
+            val pi = PendingIntent.getActivity(ctx, 78, li, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            @Suppress("DEPRECATION") val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(ctx, "bny_upd") else android.app.Notification.Builder(ctx)
+            val n = b.setSmallIcon(ctx.applicationInfo.icon).setContentTitle("✅ بنيان اتحدّث").setContentText("دوس هنا تفتحه").setContentIntent(pi).setAutoCancel(true).build()
+            nm.notify(78, n)
+        } catch (_: Exception) {}
+    }
+}
