@@ -592,8 +592,7 @@ class Engine {
         vac = le.isBefore(t); from = vac ? t : le;
       }
       if (amt <= 0) continue;
-      var d = from;
-      while (d.isBefore(end) && !d.isAfter(lim)) { ev.add({'d': d, 'a': amt, 'l': vac ? '$nm – فاضي: نفترض اتأجر بنفس السعر' : '$nm – زبون جديد بنفس السعر'}); d = addM(d, 1); }
+      for (var k = 0; k < 400; k++) { final d = addM(from, k); if (!d.isBefore(end) || d.isAfter(lim)) break; ev.add({'d': d, 'a': amt, 'l': vac ? '$nm – فاضي: نفترض اتأجر بنفس السعر' : '$nm – زبون جديد بنفس السعر'}); }
     }
     return ev;
   }
