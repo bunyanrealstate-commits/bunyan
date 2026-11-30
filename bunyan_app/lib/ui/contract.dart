@@ -483,22 +483,84 @@ class _CtState extends State<ContractPage> {
       );
   /// قسم بيتطوي: سطر واحد فيه ملخصه، ويتفتح لما تدوس عليه
   final Set<String> _open = {};
+  /// لون وحالة كل قسم
+  static const _fc = {'ll': Color(0xFF2563EB), 'tn': Color(0xFF0EA5E9), 'rent': Color(0xFF0F766E), 'pay': Color(0xFFD97706), 'chq': Color(0xFF9333EA), 'dep': Color(0xFFDB2777), 'ed': Color(0xFF7C3AED), 'sig': Color(0xFF16A34A)};
+  bool? _ok(String id) {
+    bool has(List<String> ks) => ks.every((k) => str(f[k]).trim().isNotEmpty);
+    switch (id) {
+      case 'll': return has(['ll']);
+      case 'tn': return has(['tn', 'tid', 'ph']);
+      case 'rent': return has(['sub', 'st', 'en', 'mo']);
+      case 'pay': return Ct.rm(S) == 'm' ? has(['rent']) : lst(f['pays']).isNotEmpty;
+      case 'chq': return n0(f['cq']) > 0 || str(f['chq']).trim().isNotEmpty;
+    }
+    return null;
+  }
   Widget _fold(String id, String title, String sum, List<Widget> kids) {
-    final on = _open.contains(id);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(color: on ? Colors.white : const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(14), border: Border.all(color: on ? kAc.withOpacity(.45) : kBd)),
+    final on = _open.contains(id); final col = _fc[id] ?? kAc; final ok = _ok(id);
+    final m = RegExp(r'^(\S+)\s+(.*)$').firstMatch(title); final ic = m?.group(1) ?? '•', tt = m?.group(2) ?? title;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: on ? col.withOpacity(.55) : const Color(0xFFE6EAF0), width: on ? 1.6 : 1),
+          boxShadow: [BoxShadow(color: (on ? col : kNavy).withOpacity(on ? .12 : .05), blurRadius: on ? 16 : 10, offset: const Offset(0, 4), spreadRadius: -4)]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        InkWell(borderRadius: BorderRadius.circular(14), onTap: () => setState(() => on ? _open.remove(id) : _open.add(id)), child: Padding(padding: const EdgeInsets.fromLTRB(12, 10, 8, 10), child: Row(children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: kNavy)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(on ? '' : sum, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 12.5, fontWeight: FontWeight.w600))),
-          AnimatedRotation(turns: on ? .5 : 0, duration: const Duration(milliseconds: 180), child: const Icon(Icons.expand_more, size: 20, color: kMuted)),
+        InkWell(borderRadius: BorderRadius.circular(18), onTap: () => setState(() => on ? _open.remove(id) : _open.add(id)), child: Padding(padding: const EdgeInsets.fromLTRB(12, 11, 10, 11), child: Row(children: [
+          Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: col.withOpacity(.12), borderRadius: BorderRadius.circular(12)), child: Text(ic, style: const TextStyle(fontSize: 19))),
+          const SizedBox(width: 11),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Flexible(child: Text(tt, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: kNavy))),
+              if (ok != null) ...[const SizedBox(width: 6), Icon(ok ? Icons.check_circle : Icons.error_outline, size: 16, color: ok ? const Color(0xFF16A34A) : const Color(0xFFF59E0B))],
+            ]),
+            if (!on && sum.trim().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sum, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF5B6B7F), fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.4))),
+            if (!on && sum.trim().isEmpty && ok == false) const Padding(padding: EdgeInsets.only(top: 2), child: Text('دوس واملا البيانات', style: TextStyle(color: Color(0xFFB45309), fontSize: 12, fontWeight: FontWeight.w700))),
+          ])),
+          AnimatedRotation(turns: on ? .5 : 0, duration: const Duration(milliseconds: 180), child: Container(padding: const EdgeInsets.all(3), decoration: BoxDecoration(color: on ? col.withOpacity(.12) : const Color(0xFFF1F4F8), shape: BoxShape.circle), child: Icon(Icons.expand_more, size: 20, color: on ? col : kMuted))),
         ]))),
-        if (on) Padding(padding: const EdgeInsets.fromLTRB(10, 0, 10, 4), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kids)),
+        if (on) ...[
+          Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 12), color: const Color(0xFFEEF1F5)),
+          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 6), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kids)),
+        ],
       ]),
     );
   }
+
+  /// عنوان خطوة مرقّم
+  Widget _step(int n, String t, Color col, [String? sub]) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+        child: Row(children: [
+          Container(width: 26, height: 26, alignment: Alignment.center, decoration: BoxDecoration(gradient: LinearGradient(colors: [col, Color.lerp(col, Colors.white, .25)!]), shape: BoxShape.circle, boxShadow: [BoxShadow(color: col.withOpacity(.35), blurRadius: 8, offset: const Offset(0, 3))]),
+              child: Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13))),
+          const SizedBox(width: 9),
+          Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: kNavy)),
+          if (sub != null) ...[const SizedBox(width: 8), Flexible(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 12, fontWeight: FontWeight.w600)))],
+        ]),
+      );
+
+  /// كارت أبيض بسيط لمجموعة خيارات
+  Widget _panel(List<Widget> kids) => Container(
+        margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE6EAF0)), boxShadow: [BoxShadow(color: kNavy.withOpacity(.05), blurRadius: 10, offset: const Offset(0, 4), spreadRadius: -4)]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kids),
+      );
+  Widget _quick(IconData ic, String t, String sub, Color col, VoidCallback on) => Material(
+        color: Colors.white, borderRadius: BorderRadius.circular(16),
+        child: InkWell(borderRadius: BorderRadius.circular(16), onTap: on, child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: col.withOpacity(.25))),
+          child: Row(children: [
+            Container(width: 34, height: 34, decoration: BoxDecoration(color: col.withOpacity(.12), borderRadius: BorderRadius.circular(10)), child: Icon(ic, color: col, size: 19)),
+            const SizedBox(width: 8),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: kNavy)),
+              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 11.5, fontWeight: FontWeight.w600)),
+            ])),
+          ]),
+        )),
+      );
+  Widget _lbl(String t) => Padding(padding: const EdgeInsets.only(bottom: 7), child: Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF3D5568))));
+
   Widget _pair(Widget a, Widget b) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: a), const SizedBox(width: 8), Expanded(child: b)]);
   String _j(List<String> l) => l.where((x) => x.trim().isNotEmpty).join(' • ');
 
@@ -586,34 +648,63 @@ class _CtState extends State<ContractPage> {
   Widget build(BuildContext context) {
     final t = Ct.tpl(S);
     final miss = Ct.missing(S), iss = Ct.issues(S); final sigs = Ct.sigs(S); final cur = str(c['sig']); final W = obj(c['wsig']) ?? {};
-    final body = ListView(padding: const EdgeInsets.fromLTRB(10, 10, 10, 40), children: [
-      // ───── 1) البيانات ─────
-      BCard(c: const Color(0xFF2563EB), title: '📝 عقد إيجار للعميل', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _seg([['a', '🛋️ عقد مفروش'], ['b', '🏠 عقد فاضي']], t, (x) async { Ct.switchTpl(S, x); tc.clear(); await _save(); if (mounted) toast(context, x == 'b' ? '🏠 عقد فاضي' : '🛋️ عقد مفروش'); }),
-        const SizedBox(height: 10),
-        const Text('املأ بيانات العميل، والعقد بيتحدّث لوحده. التعديلات تتحفظ تلقائياً.', style: TextStyle(height: 1.6, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFF2F5FA), borderRadius: BorderRadius.circular(18)),
-          child: Column(children: [
-            const Align(alignment: AlignmentDirectional.centerStart, child: Text('🌐 لغة العقد:', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF3D5568)))),
-            const SizedBox(height: 6),
-            _seg([['ar', 'عربي'], ['en', 'English'], ['bi', 'عربي + English']], Ct.cl(S), _lang),
-            const SizedBox(height: 10),
-            const Text('📷 املا البيانات من صورة (اختياري) — دوس وصوّر:', style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF3D5568))),
-            const SizedBox(height: 8),
-            Row(children: [_chip('🪪 هوية المؤجر', const Color(0xFF2563EB), () => _readId(true)), const SizedBox(width: 6), _chip('🪪 هوية المستأجر', kGreen, () => _readId(false)), const SizedBox(width: 6), _chip('📱 موبايل المستأجر', kTerra, _readPhone)]),
-            if (busy) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
-            _idThumbs(),
+    final body = ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 40), children: [
+      // ───── الهيدر: حالة العقد ─────
+      Builder(builder: (_) {
+        const need = 9; final done = (need - miss.length).clamp(0, need); final pc = done / need;
+        final nm = str(f['tn']).trim();
+        return Container(
+          margin: const EdgeInsets.only(bottom: 4), padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+          decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF14213D), Color(0xFF1E3A5F), Color(0xFF0F766E)]), borderRadius: BorderRadius.circular(22),
+              boxShadow: [BoxShadow(color: const Color(0xFF14213D).withOpacity(.25), blurRadius: 20, offset: const Offset(0, 8), spreadRadius: -6)]),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('📝 عقد إيجار للعميل', style: TextStyle(color: Color(0xFF99F6E4), fontWeight: FontWeight.w800, fontSize: 12.5)),
+              const SizedBox(height: 4),
+              Text(nm.isEmpty ? 'عقد جديد' : nm, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19)),
+              if (str(f['sub']).trim().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(str(f['sub']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12.5, fontWeight: FontWeight.w600))),
+              const SizedBox(height: 10),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final x in [t == 'b' ? '🏠 فاضي' : '🛋️ مفروش', const {'ar': '🌐 عربي', 'en': '🌐 English', 'bi': '🌐 عربي + English'}[Ct.cl(S)]!, if (truthy(f['rent'])) '💰 ${f['rent']} درهم', if (truthy(f['mo'])) '📅 ${f['mo']} شهر'])
+                  Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: Colors.white.withOpacity(.12), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white.withOpacity(.18))), child: Text(x, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700))),
+              ]),
+            ])),
+            const SizedBox(width: 12),
+            SizedBox(width: 74, height: 74, child: Stack(alignment: Alignment.center, children: [
+              SizedBox(width: 74, height: 74, child: CircularProgressIndicator(value: pc, strokeWidth: 7, backgroundColor: Colors.white.withOpacity(.15), valueColor: AlwaysStoppedAnimation(pc >= 1 ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24)), strokeCap: StrokeCap.round)),
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('${(pc * 100).round()}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+                Text(pc >= 1 ? 'جاهز' : 'مكتمل', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 10.5, fontWeight: FontWeight.w700)),
+              ]),
+            ])),
           ]),
-        ),
-        const SizedBox(height: 8),
-        FilledButton.tonalIcon(onPressed: _arcPage, icon: const Icon(Icons.folder_open), label: Text('📁 العقود المحفوظة (${CtArc.all(S).length})', style: const TextStyle(fontWeight: FontWeight.w800)), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(42))),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(onPressed: _fill, icon: const Icon(Icons.person_search), label: const Text('— تعبئة من عقد مستأجر قائم (اختياري) —'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(40))),
-        const SizedBox(height: 8),
+        );
+      }),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: _quick(Icons.folder_open_rounded, 'العقود المحفوظة', '${CtArc.all(S).length}', const Color(0xFF0F766E), _arcPage)),
+        const SizedBox(width: 8),
+        Expanded(child: _quick(Icons.person_search_rounded, 'من عقد مستأجر', 'تعبئة سريعة', const Color(0xFF2563EB), _fill)),
+      ]),
+      // ───── 0) إعدادات العقد ─────
+      _step(1, 'نوع العقد ولغته', const Color(0xFF14213D)),
+      _panel([
+        _seg([['a', '🛋️ مفروش'], ['b', '🏠 فاضي']], t, (x) async { Ct.switchTpl(S, x); tc.clear(); await _save(); if (mounted) toast(context, x == 'b' ? '🏠 عقد فاضي' : '🛋️ عقد مفروش'); }),
+        const SizedBox(height: 12),
+        _lbl('🌐 لغة العقد'),
+        _seg([['ar', 'عربي'], ['en', 'English'], ['bi', 'عربي + EN']], Ct.cl(S), _lang),
+      ]),
+      // ───── 1) الأطراف ─────
+      _step(2, 'الأطراف', const Color(0xFF2563EB), 'املاها بالكاميرا أو بإيدك'),
+      _panel([
+        _lbl('📷 صوّر وأنا أملا البيانات لوحدي'),
+        Row(children: [_chip('🪪 هوية المؤجر', const Color(0xFF2563EB), () => _readId(true)), const SizedBox(width: 6), _chip('🪪 هوية المستأجر', kGreen, () => _readId(false)), const SizedBox(width: 6), _chip('📱 الموبايل', kTerra, _readPhone)]),
+        if (busy) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
+        _idThumbs(),
+      ]),
         _fold('ll', '👤 المؤجر', _j([str(f['ll']), str(f['lid'])]), [_fld('ll'), _fld('lid')]),
-        _fold('tn', '🧑 المستأجر', _j([str(f['tn']), str(f['nat']), str(f['ph'])]), [_fld('tn'), _pair(_fld('tid'), _fld('nat')), _fld('ph', hint: 'مثال: 0501234567')]),
+        _fold('tn', '🧑 المستأجر', _j([str(f['tn']), str(f['nat']), str(f['ph'])]), [_fld('tn'), _fld('tid'), _fld('nat'), _fld('ph', hint: 'مثال: 0501234567')]),
+        _step(3, 'الإيجار والدفع', const Color(0xFFD97706)),
         _fold('rent', '🏠 الإيجار', _j([str(f['sub']), '${Ct.dm(str(f['st']))} ← ${Ct.dm(str(f['en']))}', str(f['mo']).isEmpty ? '' : '${f['mo']} شهر']), [_fld('sub'), _pair(_fld('st'), _fld('en')), _fld('mo', num: true)]),
         // ───── طريقة الإيجار: شهري ولا دفعات ─────
         _fold('pay', '💰 طريقة الإيجار', Ct.rm(S) == 'm' ? _j(['شهري', str(f['rent']).isEmpty ? '' : '${f['rent']} درهم', str(f['due']).isEmpty ? '' : 'يوم ${f['due']}']) : _j(['دفعات', '${lst(f['pays']).length} دفعة', str(f['tot']).isEmpty ? '' : 'إجمالي ${f['tot']}']), [
@@ -660,9 +751,8 @@ class _CtState extends State<ContractPage> {
           Row(children: [Expanded(child: _fld('dep', label: 'التأمين (مبلغ)', num: true)), const SizedBox(width: 8), Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 8), child: _seg([['chq', 'شيك'], ['cash', 'كاش']], f['depT'] == 'cash' ? 'cash' : 'chq', (x) async { f['depT'] = x; await _save(); })))]),
         ]),
 
-      ])),
-      const SizedBox(height: 12),
-      // ───── 2) التوقيعات ─────
+      // ───── 4) شكل العقد والتوقيعات ─────
+      _step(4, 'شكل العقد والتوقيعات', const Color(0xFF7C3AED)),
       _editCard(),
       _fold('sig', '✍️ التوقيعات', _j(['المؤجر ${Ct.landlordSig(S) != null ? '✓' : '✗'}', 'المستأجر ${truthy(c['tsig']) ? '✓' : '✗'}', 'الشهود ${[for (final w in ['1', '2']) if (truthy(obj(c['wsig'])?[w])) w].length}/2']), [
         const Text('📂 التوقيعات المحفوظة — دوس على توقيع يتحط كتوقيع المؤجر. توقيع المستأجر والشهود: يوقّعوا أو اختار من المحفوظين، وبعدها تقدر تحفظه.', style: TextStyle(color: kMuted, fontSize: 12.5)),
@@ -686,7 +776,8 @@ class _CtState extends State<ContractPage> {
       ]),
       const SizedBox(height: 12),
       // ───── 3) العقد نفسه ─────
-      FilledButton.icon(onPressed: _write, icon: const Icon(Icons.edit_note), label: const Text('✍️ اكتب وعدّل في العقد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: const Color(0xFF7C3AED))),
+      _step(5, 'العقد والإرسال', const Color(0xFF16A34A)),
+      FilledButton.icon(onPressed: _write, icon: const Icon(Icons.edit_note), label: const Text('اكتب وعدّل في العقد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: const Color(0xFF7C3AED), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)))),
       const SizedBox(height: 10),
       CtPaper(key: ValueKey('paper$v'), build: () => _bytes(), onEdit: _write),
       const SizedBox(height: 12),
@@ -703,12 +794,12 @@ class _CtState extends State<ContractPage> {
       ),
       const SizedBox(height: 12),
       // ───── 5) الأزرار ─────
-      FilledButton(onPressed: _send, style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)), child: const Text('📤 ابعت العقد للعميل على واتساب', style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w700))),
+      FilledButton.icon(onPressed: _send, icon: const Icon(Icons.send_rounded), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: const Color(0xFF16A34A), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))), label: const Text('ابعت العقد للعميل على واتساب', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900))),
       const SizedBox(height: 10),
       Row(children: [
-        Expanded(child: OutlinedButton(onPressed: _pdf, style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)), child: const Text('📄 تنزيل PDF'))),
+        Expanded(child: OutlinedButton.icon(onPressed: _pdf, icon: const Icon(Icons.picture_as_pdf_outlined, color: Color(0xFFDC2626)), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)), label: const Text('تنزيل PDF'))),
         const SizedBox(width: 10),
-        Expanded(child: OutlinedButton(onPressed: _print, style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)), child: const Text('🖨 طباعة'))),
+        Expanded(child: OutlinedButton.icon(onPressed: _print, icon: const Icon(Icons.print_outlined, color: Color(0xFF2563EB)), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)), label: const Text('طباعة'))),
       ]),
       const SizedBox(height: 10),
       Row(children: [
@@ -720,7 +811,7 @@ class _CtState extends State<ContractPage> {
       OutlinedButton(onPressed: _toLease, style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)), child: const Text('🏠 سجّله عقد مستأجر في الاستديوهات')),
     ]);
     if (widget.inTab) return body;
-    return Directionality(textDirection: Tr.dir, child: Scaffold(appBar: AppBar(title: Text(Tr.t('📝 عقد العميل'))), body: body));
+    return Directionality(textDirection: Tr.dir, child: Scaffold(backgroundColor: const Color(0xFFF1F4F9), appBar: AppBar(title: Text(Tr.t('📝 عقد العميل'))), body: body));
   }
 }
 
