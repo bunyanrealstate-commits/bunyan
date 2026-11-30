@@ -55,12 +55,14 @@ class Ai {
     b.writeln('الرصيد النقدي: ${_r(e.cashNow())} • صافي الحقوق: ${_r(f['eq'] ?? 0)} • الربح المتوقع على مدة العقود: ${_r(an['p'] as double)} • الإشغال: ${((an['occ'] as double) * 100).round()}%');
     for (final u in e.SU()) {
       final o = e.occ(u);
-      b.writeln('\n🏠 ${str(u['name'])} — شركة: ${str(u['company'])} • من ${str(u['start'])} لمدة ${str(u['cm'])} شهر • إجمالي ${_r(truthy(u['total']) ? n(u['total']) : Engine.isumOf(u))} • أثاث ${_r(n0(u['furn']))} • أيام فاضية ${o['vac']}');
+      final ce = str(u['start']).isEmpty ? '' : iso(addM(pd(u['start']), n0(u['cm'])));
+      b.writeln('\n🏠 استديو ${str(u['name'])} • أثاث ${_r(n0(u['furn']))} • أيام فاضية ${o['vac']}');
+      b.writeln('  🏢 عقد أسامه مع الشركة (${str(u['company']).isEmpty ? 'صاحب الاستديو' : str(u['company'])}): من ${str(u['start'])} لمدة ${str(u['cm'])} شهر${ce.isEmpty ? '' : ' • بيخلص $ce'} • إجمالي ${_r(truthy(u['total']) ? n(u['total']) : Engine.isumOf(u))}');
       final un = objs(u['inst']).where((i) => !truthy(i['p'])).take(3).map((i) => '${i['d']}: ${_r(n0(i['a']))}').join('، ');
-      if (un.isNotEmpty) b.writeln('  دفعات شركة جاية: $un');
+      if (un.isNotEmpty) b.writeln('  💳 دفعات الشركة الجاية (أسامه بيدفعها): $un');
       for (final L in objs(u['leases'])) {
         final late = <String>[]; for (var i = 0; i < Engine.months(L); i++) { if (!Engine.rcv(L).contains(i) && !Engine.payD(L, i).isAfter(today())) late.add(iso(Engine.payD(L, i))); }
-        b.writeln('  👤 ${str(L['tenant'])} ${str(L['phone'])} • إيجار ${_r(n0(L['rent']))} • من ${str(L['start'])} لـ ${iso(Engine.lend(L))}${truthy(L['exit']) ? ' • خرج ${L['exit']}' : ''} • استلم ${Engine.rcv(L).length} من ${Engine.months(L)}${late.isNotEmpty ? ' • متأخر: ${late.join('، ')}' : ''}');
+        b.writeln('  👤 عقد عميل (مستأجر عند أسامه): ${str(L['tenant'])} ${str(L['phone'])} • إيجار ${_r(n0(L['rent']))} • من ${str(L['start'])} لـ ${iso(Engine.lend(L))}${truthy(L['exit']) ? ' • خرج ${L['exit']}' : ''} • استلم ${Engine.rcv(L).length} من ${Engine.months(L)}${late.isNotEmpty ? ' • متأخر: ${late.join('، ')}' : ''}');
       }
     }
     // 📅 عقود بتخلص قريب + استديوهات فاضية
@@ -70,7 +72,10 @@ class Ai {
       if (act.isEmpty) vac.add(str(u['name']));
       for (final L in act) { final d = Engine.lend(L); if (d.isBefore(addM(today(), 2))) soon.add('${str(L['tenant'])} (${str(u['name'])}) ${iso(d)}'); }
     }
-    if (soon.isNotEmpty) b.writeln('\nعقود مستأجرين بتخلص خلال شهرين: ${soon.join(' | ')}');
+    if (soon.isNotEmpty) b.writeln('\n👤 عقود العملاء (المستأجرين عند أسامه) اللي بتخلص خلال شهرين: ${soon.join(' | ')}');
+    final cs = <String>[];
+    for (final u in e.SU()) { if (str(u['start']).isEmpty || n0(u['cm']) <= 0) continue; final ce = addM(pd(u['start']), n0(u['cm'])); if (!ce.isBefore(today()) && ce.isBefore(addM(today(), 3))) cs.add('${str(u['name'])} مع ${str(u['company']).isEmpty ? 'الشركة' : str(u['company'])} ${iso(ce)}'); }
+    if (cs.isNotEmpty) b.writeln('🏢 عقود أسامه مع الشركات (اللي مأجّر منها الاستديوهات) اللي بتخلص خلال 3 شهور: ${cs.join(' | ')}');
     if (vac.isNotEmpty) b.writeln('استديوهات فاضية دلوقتي (مفيش مستأجر ساري): ${vac.join('، ')}');
     // 🧾 المصاريف شهر بشهر (آخر 3 شهور)
     final byM = <String, double>{};

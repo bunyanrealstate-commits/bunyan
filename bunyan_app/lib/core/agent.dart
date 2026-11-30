@@ -77,6 +77,7 @@ class Agent {
 - لو صحّحك أو قالك «افتكر» أو قاعدة جديدة في شغله: استخدم remember.
 - النصيحة (تسحب إمتى، تفتح استديو جديد، تجدد ولا لأ، تسعير): قول رأيك بصراحة كخبير، بالسبب من الأرقام، ولو أسامه غلطان قوله الصح. ونبّهه من نفسك لو شفت حاجة مهمة (متأخرات، عقد بيخلص، رصيد هيقل عن دفعة جاية).
 - خلّي الرد قصير ومنظم (نقط) إلا لو طلب تفاصيل. من غير نجوم ** ولا جداول ماركداون.
+- فيه نوعين عقود ومتخلطش بينهم أبداً: «عقد عميل» = مستأجر ساكن عند أسامه وبيدفعله إيجار، و«عقد الشركة» = عقد أسامه نفسه مع الشركة اللي مأجّر منها الاستديو وبيدفعلها دفعات. لما تذكر أي عقد قول نوعه صراحة، ولو فيه الاتنين اعرضهم في قسمين منفصلين بعناوين («👤 عقود العملاء» و«🏢 عقودك مع الشركات»).
 - الأسماء: «حكيم» (مش عبد الحكيم).
 ${m.isEmpty ? '' : '\nقواعد وتصحيحات أسامه (لازم تمشي عليها):\n$m\n'}
 الأرقام دلوقتي:
@@ -94,7 +95,7 @@ ${Ai.context(ws)}''';
         'months': [for (var i = 0; i < Engine.months(L); i++) {'n': i + 1, 'due': iso(Engine.payD(L, i)), 'amount': Engine.la(L, i), 'paid': Engine.rcv(L).contains(i)}],
         'raw': _slim(L),
       }];
-      return {'unit': _slim({for (final e in u.entries) if (e.key != 'leases') e.key: e.value}), 'leases': ls};
+      return {'company_contract_of_osama': {'company': str(u['company']), 'start': str(u['start']), 'months': n0(u['cm']), 'end': str(u['start']).isEmpty ? '' : iso(addM(pd(u['start']), n0(u['cm'])))}, 'unit': _slim({for (final e in u.entries) if (e.key != 'leases') e.key: e.value}), 'client_leases_tenants': ls};
     }
     if (name == 'search_expenses') {
       final fr = str(a['from']), to = str(a['to']), t = _nz(str(a['text']));
