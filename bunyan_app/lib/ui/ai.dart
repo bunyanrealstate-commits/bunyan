@@ -193,7 +193,7 @@ class _AiState extends State<AiPage> {
           if (h.isNotEmpty) IconButton(tooltip: 'محادثة جديدة', onPressed: busy ? null : A.clear, icon: const Icon(Icons.refresh)),
         ]),
         body: Column(children: [
-          if (!Ai.on) const Card(color: Color(0xFFFFF7E6), child: Padding(padding: EdgeInsets.all(12), child: Text('مفتاح Gemini المجاني مش متنقل لسه. افتح بنيان القديم مرة وهيتنقل لوحده مع الربط.'))),
+          if (!Ai.on) const Card(color: Color(0xFFFFF7E6), child: Padding(padding: EdgeInsets.all(12), child: Text('مفتاح Gemini المجاني مش موجود على الجهاز ده. قول لـ Claude ينقله لبنيان الجديد.'))),
           Expanded(child: ListView(controller: sc, padding: const EdgeInsets.all(12), children: [
             if (h.isEmpty) ...[
               Container(

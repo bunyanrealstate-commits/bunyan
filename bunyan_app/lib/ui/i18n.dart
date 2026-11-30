@@ -9,6 +9,7 @@ class Tr {
   static String t(String s) => en ? (_en[s] ?? _en[s.trim()] ?? s) : s;
   static Future<void> set(String l) async { Store.I.cfg['lang'] = l; await Store.I.saveCfg(); Store.I.notify(); }
   static const Map<String, String> _en = {
+    'الأدوات': 'Tools', 'المحتوى': 'Reading', 'الإعدادات والأمان': 'Settings & security', 'سجّل أي مصروف (صيانة، كهرباء، عمولة…) من زرار «مصروف» تحت': 'Record any expense (maintenance, power, commission…) with the «Expense» button below',
     'شهرياً': '/month', 'تقدر تسحب دلوقتي من غير عجز': 'You can withdraw now without a shortfall',
   '(بتتصلح بإيدك)': '(fix it manually)',
   '+ دفعة': '+ Payment',

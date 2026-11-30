@@ -147,12 +147,11 @@ class NotifPage extends StatelessWidget {
           ({double i, double o}) tot(List<Map<String, dynamic>> l) => (i: l.where((x) => _nin.contains(x['ty'])).fold(0.0, (s, x) => s + n0(x['amt'])), o: l.where((x) => !_nin.contains(x['ty'])).fold(0.0, (s, x) => s + n0(x['amt'])));
           Widget sm(String t, List<Map<String, dynamic>> l, Color c) {
             final a = tot(l);
-            return Container(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: Color.alphaBlend(c.withOpacity(.07), Colors.white), border: Border(right: BorderSide(color: c, width: 5))),
+            return Surf(
+              r: 16, pad: const EdgeInsets.fromLTRB(12, 11, 12, 11),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t, style: const TextStyle(color: kMuted, fontWeight: FontWeight.w700, fontSize: 13)),
-                Text('${l.length}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: l.isNotEmpty && t == 'متأخر' ? kRed : kInk)),
+                Row(children: [Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)), const SizedBox(width: 6), Text(t, style: const TextStyle(color: kMuted, fontWeight: FontWeight.w700, fontSize: 13))]),
+                Text('${l.length}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 26, color: l.isNotEmpty && t == 'متأخر' ? deep(kRed) : kInk)),
                 if (a.i != 0) Text.rich(TextSpan(children: [const TextSpan(text: 'ستستلم '), TextSpan(text: money(a.i), style: const TextStyle(color: kGreen, fontWeight: FontWeight.w900))]), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                 if (a.o != 0) Text.rich(TextSpan(children: [const TextSpan(text: 'ستدفع '), TextSpan(text: money(a.o), style: const TextStyle(color: kRed, fontWeight: FontWeight.w900))]), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                 if (a.i == 0 && a.o == 0) const Text('—', style: TextStyle(color: kMuted)),
@@ -166,9 +165,9 @@ class NotifPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(18), onTap: () => openAlx(ctx),
               child: Container(
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0x12E5484D), border: Border.all(color: const Color(0xFFE5484D), width: 1.5)),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0xFFFFF7F7), border: Border.all(color: const Color(0xFFF5C2C2)), boxShadow: kShadow),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('🔔 تنبيه شامل لكل العملاء', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: kAc)),
+                  const Text('🔔 تنبيه شامل لكل العملاء', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: kInk)),
                   const SizedBox(height: 6),
                   Text('${aod.isNotEmpty ? '🔴 ${aod.length} متأخر (${money(s(aod))})  ' : ''}${asn.isNotEmpty ? '🟠 ${asn.length} مستحق خلال 7 أيام (${money(s(asn))})' : ''}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
                   const Text('اضغط لعرض الكل وإرسال تذكير لكل عميل', style: TextStyle(color: kMuted, fontSize: 12.5)),
@@ -176,7 +175,7 @@ class NotifPage extends StatelessWidget {
               ),
             )),
             GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.35, children: [
-              sm('متأخر', od, kOk), sm('اليوم', all.where((x) => x['n'] == 0 && _money(x)).toList(), kAc),
+              sm('متأخر', od, kRed), sm('اليوم', all.where((x) => x['n'] == 0 && _money(x)).toList(), kAc),
               sm('خلال الأسبوع', all.where((x) => (x['n'] as int) >= 0 && (x['n'] as int) <= 7 && _money(x)).toList(), kTerra),
               sm('خلال 35 يوم', all.where((x) => (x['n'] as int) >= 0 && (x['n'] as int) <= 35 && _money(x)).toList(), const Color(0xFF7C3AED)),
             ]),
@@ -217,7 +216,7 @@ class NtBar extends StatelessWidget {
     if (al.isEmpty && od == 0) return const SizedBox.shrink();
     final c = od > 0 ? kRed : kAc;
     Widget pill(String t) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: c.withOpacity(.10), borderRadius: BorderRadius.circular(99)), child: Text(t, style: TextStyle(color: deep(c), fontWeight: FontWeight.w800, fontSize: 12)));
-    return Padding(padding: const EdgeInsets.only(bottom: 12), child: Surf(
+    return Padding(padding: const EdgeInsets.only(top: 12, bottom: 4), child: Surf(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotifPage())),
       color: Color.alphaBlend(c.withOpacity(.04), Colors.white), border: c.withOpacity(.30),
       pad: const EdgeInsets.fromLTRB(14, 12, 12, 12),

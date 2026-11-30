@@ -33,13 +33,14 @@ class MorePage extends StatelessWidget {
     final h = objs(st.S['hist']).take(60).toList();
     return ListView(padding: const EdgeInsets.all(14), children: [
       Card(child: ListTile(
-        leading: const Icon(Icons.cloud_done, color: kGreen),
+        leading: IcoBox(icon: st.linked ? Icons.cloud_done_rounded : Icons.cloud_off_rounded, c: st.linked ? kGreen : kTerra),
         title: Text(st.linked ? Tr.t('متزامن مع حسابك') : Tr.t('مش مربوط')),
         subtitle: Text('${st.cfg['repo'] ?? ''}\n${st.syncMsg}'),
         isThreeLine: true,
       )),
       if (kHakim) Card(child: ListTile(leading: const IcoBox(emoji: '🤝'), title: const Text('نسخة حكيم', style: TextStyle(fontWeight: FontWeight.w800)), subtitle: const Text('الأرقام بتيجي لوحدها من برنامج أسامه — مجموعتكم بس')))
       else if (st.linked) Card(child: ListTile(leading: const IcoBox(emoji: '🤝'), title: const Text('نسخة حكيم (بنيان الجديد)'), subtitle: const Text('ابعتله التطبيق وكود الربط مرة واحدة'), trailing: const Icon(Icons.chevron_left), onTap: () => _hakim(context))),
+      Padding(padding: const EdgeInsets.fromLTRB(6, 16, 6, 6), child: Text(Tr.t('الأدوات'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: kMuted))),
       Card(child: ListTile(leading: const IcoBox(emoji: '🎨'), title: const Text('شكل البرنامج', style: TextStyle(fontWeight: FontWeight.w800)), subtitle: Text('دلوقتي: ${Skin.all.firstWhere((x) => x[0] == Skin.id)[1]} — جرّب الأشكال كلها'), trailing: const Icon(Icons.chevron_left), onTap: () => skinPicker(context))),
       Card(child: ListTile(leading: const IcoBox(emoji: '🤖'), title: const Text('المساعد الشخصي (الذكاء الاصطناعي)'), subtitle: const Text('بيجاوب، يكتب واتساب، ينصح، وينفّذ بعد موافقتك'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())))),
       Card(child: ListTile(leading: const IcoBox(emoji: '📒'), title: Text(Tr.t('الحسابات')), subtitle: Text(Tr.t('الرصيد، التأمينات، قفل الشهور، الدفتر')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountsPage())))),
@@ -51,15 +52,17 @@ class MorePage extends StatelessWidget {
       Card(child: ListTile(leading: const IcoBox(emoji: '📢'), title: Text(Tr.t('الأبديت (صورة الإعلان)')), subtitle: Text(Tr.t('نفس قايمة القديم — بتتزامن معاه')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UpdPage())))),
       Card(child: ListTile(leading: const IcoBox(emoji: '📝'), title: Text(Tr.t('عقد العميل (PDF)')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ContractPage())))),
       Card(child: ListTile(leading: const IcoBox(emoji: '🧮'), title: Text(Tr.t('المحاكي — أفتح استديو جديد؟')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SimPage())))),
+      Padding(padding: const EdgeInsets.fromLTRB(6, 16, 6, 6), child: Text(Tr.t('المحتوى'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: kMuted))),
       Card(child: ListTile(leading: const IcoBox(emoji: '📖'), title: Text(Tr.t('حديث أو قول دلوقتي')), subtitle: Text(Tr.t('بيظهر لوحده مرة كل ساعة')), trailing: const Icon(Icons.chevron_left), onTap: () => HQ.maybeShow(force: true))),
       Card(child: ListTile(leading: const IcoBox(emoji: '📜'), title: Text(Tr.t('طبقات الصوفية')), subtitle: Text(Tr.t('للسلمي — تراجمهم وأقوالهم وأخبارهم')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SalafPage())))),
+      Padding(padding: const EdgeInsets.fromLTRB(6, 16, 6, 6), child: Text(Tr.t('الإعدادات والأمان'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: kMuted))),
       Card(child: ListTile(leading: const IcoBox(emoji: '🛡'), title: Text(Tr.t('المراقب والشكاوى')), subtitle: Text(Tr.t('فحص البيانات + «مش عاجبني»')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MonitorPage())))),
       Card(child: ListTile(leading: const IcoBox(emoji: '🗑'), title: Text(Tr.t('سلة المحذوفات')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TrashPage())))),
       Card(child: ListTile(leading: const IcoBox(emoji: '🔒'), title: Text(Tr.t('قفل التطبيق (بصمة / رقم سري)')), subtitle: Text(AppLock.on ? [if (AppLock.bio) Tr.t('👆 بالبصمة'), if (AppLock.pin) Tr.t('🔢 برقم سري')].join(' + ') : Tr.t('مش مفعّل')), trailing: const Icon(Icons.chevron_left), onTap: () => lockSettings(context))),
       Card(child: ListTile(leading: const IcoBox(emoji: '⬆️'), title: Text(Tr.t('تحديث التطبيق')), subtitle: Text('${Tr.t('النسخة')} ${Updater.mine}${Updater.latest > Updater.mine ? ' • ${Tr.t('فيه')} ${Updater.latest}' : ''}'), trailing: const Icon(Icons.chevron_left), onTap: () async { final m = await Updater.check(force: true); if (context.mounted) toast(context, m ?? (Updater.needPerm ? Tr.t('وافق على «السماح من هذا المصدر» من الشريط اللي فوق') : Tr.t('⏳ بيتحقق…'))); })),
       Card(child: ListTile(leading: const IcoBox(emoji: '🌐'), title: Text(Tr.t('اللغة / Language')), trailing: SegmentedButton<String>(segments: [ButtonSegment(value: 'ar', label: Text(Tr.t('عربي'))), ButtonSegment(value: 'en', label: Text('EN'))], selected: {Tr.lang}, onSelectionChanged: (x) => Tr.set(x.first)))),
       const SizedBox(height: 8),
-      Text(Tr.t('🕘 سجل النشاط'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+      Padding(padding: const EdgeInsets.fromLTRB(6, 10, 6, 6), child: Text(Tr.t('🕘 سجل النشاط'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: kInk))),
       for (final e in h) Card(child: ListTile(
         dense: true,
         title: Text(str(e['d']).split('\n').first, maxLines: 2, overflow: TextOverflow.ellipsis),
