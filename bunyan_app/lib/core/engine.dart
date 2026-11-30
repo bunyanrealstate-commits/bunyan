@@ -530,7 +530,7 @@ class Engine {
 
   /* ───── المحاكي: أفتح استديو جديد؟ (sim/simEv) ───── */
   List<Map<String, dynamic>> simEv(Map s) {
-    final t = addM(today(), n0(s['off']).toInt()); final f = (n0(s['share']) != 0 ? n0(s['share']) : 100) / 100; final ev = <Map<String, dynamic>>[];
+    final t = s['t0'] is DateTime ? s['t0'] as DateTime : addM(today(), n0(s['off']).toInt()); final f = (n0(s['share']) != 0 ? n0(s['share']) : 100) / 100; final ev = <Map<String, dynamic>>[];
     final nn = math.max(1, n0(s['n']).truncate()); final fi = n0(s['fi']), total = n0(s['total']), cm = n0(s['cm']); final rest = math.max(0.0, total - fi);
     ev.add({'d': t, 'a': -fi * f, 'l': '🆕 الاستديو الجديد – الدفعة الأولى${truthy(s['furn']) ? '' : ' + العفش'}'});
     for (var i = 1; i < nn; i++) { ev.add({'d': addM(t, (i * cm / nn).round()), 'a': -rest / (nn - 1) * f, 'l': '🆕 الاستديو الجديد – دفعة الشركة'}); }
@@ -573,29 +573,39 @@ class Engine {
   }
 
   /* ───── ⚡ أقدر أفتح استديو جديد؟ (سؤال واحد — إجابة واحدة) ─────
-     أول ما يتفتح بيصرف من c0 لـ c1 (دفعة الشركة الأولى f1 + العفش)
-     الشركة ct في السنة على 3 أو 4 دفعات • الإيجار من r0 لـ r1 بيتدفع مقدم */
-  static const qoDef = {'c0': 13000, 'c1': 16000, 'r0': 3200, 'r1': 3500, 'ct': 25000, 'f1': 8000};
+     c = تكلفة الفتح (دفعة الشركة الأولى f1 + العفش) • r = الإيجار الشهري (مقدم من يوم الفتح)
+     ct = إيجار الشركة في السنة على n دفعات • الرصيد بيتحسب آخر كل يوم (الداخل والخارج في نفس اليوم بيتقاصّوا) */
+  static const qoDef = {'c': 15000, 'r': 3200, 'ct': 25000, 'f1': 8000, 'n': 3};
   Map<String, dynamic> quickOpen() {
     final q = obj(S['qo']) ?? const {};
-    double g(String k) => q[k] == null ? (qoDef[k] as int).toDouble() : n0(q[k]);
-    final c0 = g('c0'), c1 = g('c1'), r0 = g('r0'), r1 = g('r1'), ct = g('ct'), f1 = g('f1');
-    final ext = extRents();
-    // أسوأ حالة: 3 دفعات (الدفعات أكبر) • أحسن حالة: 4 دفعات
-    Map<String, dynamic> run(double cost, double rent, int nn, int off) => sim({'fi': cost, 'furn': 0, 'total': cost + ct - f1, 'cm': 12, 'n': nn, 'rent': rent, 'rm': 12, 'adv': 1, 'share': 100, 'salv': 0, 'me': 0, 'off': off}, extra: ext);
-    final w = run(c1, r0, 3, 0), b = run(c0, r1, 4, 0);
-    final wOk = w['ok'] == true, bOk = b['ok'] == true;
-    final res = n0(S['res']);
-    // محتاج كام زيادة على اللي معاك علشان تفتح دلوقتي (الرصيد مينزلش تحت الاحتياطي)
-    double need(Map r) => math.max(0.0, res - ((r['pw'] as Map)['min'] as double));
-    int? wait;
-    if (!wOk) { for (var o = 1; o <= 12; o++) { if (run(c1, r0, 3, o)['ok'] == true) { wait = o; break; } } }
-    // الحركات بالترتيب (أسوأ حالة) والرصيد بعد كل حركة — سنة لقدام
-    final t = today(), lim = addM(t, 12); var bal = cashNow(); final tl = <Map<String, dynamic>>[];
-    for (final e in _ssort([...(w['sev'] as List).cast<Map<String, dynamic>>(), ...(w['base'] as List).cast<Map<String, dynamic>>()])) {
-      final d = e['d'] as DateTime; if (d.isAfter(lim)) break;
-      bal += e['a'] as double; tl.add({'d': d, 'a': e['a'], 'l': str(e['l']), 'b': bal});
+    double g(String k) => q[k] == null || n0(q[k]) <= 0 ? (qoDef[k] as int).toDouble() : n0(q[k]);
+    final c = g('c'), r = g('r'), ct = g('ct'), f1 = math.min(g('f1'), g('c')); final nn = math.max(1, g('n').round());
+    final t = today(), lim = addM(t, 12), cash = cashNow(), res = n0(S['res']);
+    final base = [...events(), ...extRents()];
+    Map<String, dynamic> walk(DateTime t0) {
+      final nev = simEv({'fi': c, 'furn': 0, 'total': c + ct - f1, 'cm': 12, 'n': nn, 'rent': r, 'rm': 12, 'adv': 1, 'share': 100, 't0': t0});
+      final ev = _ssort([for (final e in [...nev, ...base]) if (!(e['d'] as DateTime).isAfter(lim)) e]);
+      var bal = cash, mn = double.infinity; DateTime? mnD; final days = <Map<String, dynamic>>[];
+      for (final e in ev) {
+        final d = e['d'] as DateTime; final dd = d.isBefore(t) ? t : d;
+        if (days.isEmpty || !same(iso(days.last['d'] as DateTime), iso(dd))) days.add({'d': dd, 'it': <Map<String, dynamic>>[], 'b': bal});
+        bal += e['a'] as double; (days.last['it'] as List).add({'l': str(e['l']), 'a': e['a'], 'new': str(e['l']).startsWith('🆕')}); days.last['b'] = bal;
+      }
+      for (final x in days) { final b = x['b'] as double; if (b < mn) { mn = b; mnD = x['d'] as DateTime; } }
+      if (days.isEmpty) { mn = cash; mnD = t; }
+      return {'days': days, 'min': mn, 'minD': mnD, 'ok': mn >= res};
     }
-    return {'ok': wOk, 'maybe': !wOk && bOk, 'wait': wait, 'w': w, 'b': b, 'needW': need(w), 'needB': need(b), 'tl': tl, 'ext': ext.length, 'c0': c0, 'c1': c1, 'r0': r0, 'r1': r1, 'ct': ct, 'f1': f1, 'cash': cashNow(), 'res': res};
+    final now = walk(t);
+    double up100(double v) => (v / 100).ceil() * 100.0;
+    final need = now['ok'] == true ? 0.0 : up100(res - (now['min'] as double));
+    // إمتى تقدر تفتح من غير فلوس زيادة: بنجرب أيام دخول الفلوس الجاية
+    DateTime? wait;
+    if (now['ok'] != true) {
+      final cand = <String>{}; final ds = <DateTime>[];
+      for (final e in _ssort([...base])) { final d = e['d'] as DateTime; if ((e['a'] as double) > 0 && d.isAfter(t) && !d.isAfter(lim) && cand.add(iso(d))) ds.add(d); }
+      for (final d in ds.take(40)) { if (walk(d)['ok'] == true) { wait = d; break; } }
+    }
+    return {'ok': now['ok'], 'need': need, 'wait': wait, 'days': now['days'], 'min': now['min'], 'minD': now['minD'],
+      'cash': cash, 'res': res, 'after': cash - c + r, 'c': c, 'r': r, 'ct': ct, 'f1': f1, 'n': nn};
   }
 }

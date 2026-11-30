@@ -5,7 +5,6 @@ import '../core/engine.dart';
 import '../core/js.dart';
 import 'theme.dart';
 import 'shell.dart';
-import 'dash.dart' show qoVerdict, qoMonth;
 
 /// 🧮 المحاكي: أفتح استديو جديد؟ — نفس sim() في القديم
 class SimPage extends StatefulWidget {
@@ -75,66 +74,87 @@ class _SimState extends State<SimPage> {
     ));
   }
 
-  /* ⚡ الإجابة السريعة: تكلفة 13–16 ألف وإيجار 3200–3500 (تتعدل) */
-  late final Map<String, dynamic> qo = Store.I.S['qo'] is Map<String, dynamic> ? Store.I.S['qo'] as Map<String, dynamic> : (Store.I.S['qo'] = <String, dynamic>{...Engine.qoDef});
-  late final Map<String, TextEditingController> qc = {for (final k in Engine.qoDef.keys) k: TextEditingController(text: '${qo[k] ?? Engine.qoDef[k]}')};
+  /* ⚡ الإجابة السريعة: «أقدر أفتح استديو جديد النهارده؟» */
+  late final Map<String, dynamic> qo = Store.I.S['qo'] is Map<String, dynamic> ? Store.I.S['qo'] as Map<String, dynamic> : (Store.I.S['qo'] = <String, dynamic>{});
+  late final Map<String, TextEditingController> qc = {for (final k in Engine.qoDef.keys) k: TextEditingController(text: '${n0(qo[k]) > 0 ? qo[k] : Engine.qoDef[k]}')};
+  bool qAll = false;
+  static String dm(DateTime d) { const ms = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']; return '${d.day} ${ms[d.month - 1]}'; }
   List<Widget> _quick(Engine e) {
-    final q = e.quickOpen(); final ok = q['ok'] == true, mb = q['maybe'] == true;
-    final col = ok ? kGreen : (mb ? const Color(0xFFD08A1E) : kRed);
-    final w = q['w'] as Map, b = q['b'] as Map; final pww = w['pw'] as Map, pwb = b['pw'] as Map;
-    final res = q['res'] as double;
-    Widget sc(String t, double cost, double rent, Map r) { final p = r['pw'] as Map; final good = r['ok'] == true; return Expanded(child: Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(t, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900)),
-      Text('${Tr.t('تكلفة')} ${money(cost)} • ${Tr.t('إيجار')} ${money(rent)}', style: const TextStyle(fontSize: 11.5, color: kMuted)),
-      const SizedBox(height: 6),
-      Text(Tr.t('أقل رصيد هتوصله'), style: const TextStyle(fontSize: 11.5, color: kMuted, fontWeight: FontWeight.bold)),
-      Text(money(p['min'] as double), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: good ? kGreen : kRed)),
-      Text(qoMonth(p['minD'] as DateTime), style: const TextStyle(fontSize: 11.5, color: kMuted)),
-    ])))); }
-    Widget fld(String k, String l) => Expanded(child: Padding(padding: const EdgeInsets.all(3), child: TextField(controller: qc[k], keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l, border: const OutlineInputBorder(), isDense: true),
-      onChanged: (v) { qo[k] = double.tryParse(v)?.round() ?? 0; setState(() {}); })));
+    final q = e.quickOpen(); final ok = q['ok'] == true;
+    final col = ok ? kGreen : kRed;
+    final res = q['res'] as double, cash = q['cash'] as double, c = q['c'] as double, r = q['r'] as double, after = q['after'] as double;
+    final days = (q['days'] as List).cast<Map<String, dynamic>>(); final mnD = q['minD'] as DateTime?;
+    Widget line(String l, double v, {bool bold = false, Color? cl, String sign = ''}) => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
+      Expanded(child: Text(l, style: TextStyle(fontSize: bold ? 15 : 14, fontWeight: bold ? FontWeight.w900 : FontWeight.w600))),
+      ptxt('$sign${moneyRaw(v.abs())}', style: TextStyle(fontSize: bold ? 17 : 15, fontWeight: FontWeight.w900, color: cl ?? kInk)),
+    ]));
+    Widget fld(String k, String l) => Padding(padding: const EdgeInsets.only(bottom: 8), child: TextField(controller: qc[k], keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l, border: const OutlineInputBorder(), isDense: true),
+      onChanged: (v) { qo[k] = double.tryParse(v)?.round() ?? 0; setState(() {}); }));
+    final shown = qAll ? days : days.take(8).toList();
     return [
-      Card(color: col.withOpacity(.09), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(Tr.t(qoVerdict(q)), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: col)),
-        const SizedBox(height: 6),
-        Text(ok ? 'حتى لو الاستديو كلّف ${money(q['c1'] as double)} واتأجر بـ ${money(q['r0'] as double)} بس، رصيدك مش هينزل تحت ${res > 0 ? 'الاحتياطي (${money(res)})' : 'الصفر'} مع كل الأقساط اللي عليك.'
-            : mb ? 'لو كلّف ${money(q['c0'] as double)} واتأجر بـ ${money(q['r1'] as double)} يعدّي، بس لو كلّف ${money(q['c1'] as double)} واتأجر بـ ${money(q['r0'] as double)} رصيدك هينزل لـ ${money(pww['min'] as double)} في ${qoMonth(pww['minD'] as DateTime)}.'
-            : 'لو فتحته دلوقتي رصيدك هينزل لـ ${money(pww['min'] as double)} في ${qoMonth(pww['minD'] as DateTime)} — حتى في أحسن حالة هينزل لـ ${money(pwb['min'] as double)}.',
-          style: const TextStyle(fontSize: 13.5, height: 1.6, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        Text('${Tr.t('الكاش دلوقتي')}: ${money(q['cash'] as double)}', style: const TextStyle(fontSize: 12.5, color: kMuted, fontWeight: FontWeight.bold)),
-        if (!ok) ...[
-          const SizedBox(height: 8),
-          Text('💰 علشان تفتح دلوقتي محتاج تزوّد حوالي ${money(((q['needW'] as double) / 100).ceil() * 100)} على اللي معاك (أسوأ حالة)${(q['needB'] as double) > 0 ? '، أو ${money(((q['needB'] as double) / 100).ceil() * 100)} في أحسن حالة' : '، وفي أحسن حالة مش محتاج حاجة'}.${q['wait'] != null ? '\nأو من غير فلوس زيادة: استنى لحد ${qoMonth(addM(today(), q['wait'] as int))}.' : ''}',
-            style: TextStyle(fontSize: 14, height: 1.6, fontWeight: FontWeight.w900, color: col)),
+      // ① الإجابة
+      Card(color: col.withOpacity(.09), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(ok ? '✅ أيوه، تقدر تفتح استديو النهارده' : '❌ لأ، مش النهارده', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: col)),
+        const SizedBox(height: 10),
+        if (ok) Text('وأقل رصيد هتوصله خلال السنة: ${money(q['min'] as double)}${mnD != null ? ' (${dm(mnD)})' : ''}', style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.5))
+        else ...[
+          Text('💰 ناقصك ${money(q['need'] as double)} علشان تفتح النهارده', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, height: 1.5)),
+          const SizedBox(height: 4),
+          Text(q['wait'] != null ? '📅 أو من غير فلوس زيادة: تقدر تفتح يوم ${dm(q['wait'] as DateTime)}' : '📅 ومن غير فلوس زيادة مش هتقدر خلال السنة الجاية', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, height: 1.5)),
         ],
       ]))),
-      Row(children: [sc('😟 أسوأ حالة', q['c1'] as double, q['r0'] as double, w), sc('😊 أحسن حالة', q['c0'] as double, q['r1'] as double, b)]),
-      Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('📋 الحركات بالترتيب لو فتحت النهارده (تكلفة ${money(q['c1'] as double)} • إيجار ${money(q['r0'] as double)})', style: const TextStyle(fontWeight: FontWeight.w900)),
-        const SizedBox(height: 4),
-        Row(children: [const Expanded(child: Text('الرصيد دلوقتي', style: TextStyle(fontWeight: FontWeight.w800))), Text(money(q['cash'] as double), style: const TextStyle(fontWeight: FontWeight.w900))]),
-        const Divider(height: 10),
-        for (final x in (q['tl'] as List).cast<Map>()) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 74, child: Text('${(x['d'] as DateTime).day}/${(x['d'] as DateTime).month}', style: const TextStyle(fontSize: 12, color: kMuted, fontWeight: FontWeight.bold))),
-          Expanded(child: Text(str(x['l']), style: const TextStyle(fontSize: 12.5))),
-          const SizedBox(width: 6),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('${(x['a'] as double) >= 0 ? '+' : ''}${money(x['a'] as double)}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: (x['a'] as double) >= 0 ? kGreen : kRed)),
-            Text('= ${money(x['b'] as double)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: (x['b'] as double) < res ? kRed : kInk)),
-          ]),
-        ])),
-      ]))),
-      Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(Tr.t('الأرقام اللي بحسب عليها'), style: const TextStyle(fontWeight: FontWeight.w900)),
+      // ② الحسبة ببساطة
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('🧮 الحسبة يوم الفتح', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         const SizedBox(height: 6),
-        Row(children: [fld('c0', 'تكلفة من'), fld('c1', 'تكلفة لحد')]),
-        Row(children: [fld('r0', 'إيجار من'), fld('r1', 'إيجار لحد')]),
-        Row(children: [fld('ct', 'إيجار الشركة في السنة'), fld('f1', 'دفعة الشركة الأولى')]),
-        const SizedBox(height: 6),
-        Text('التكلفة = دفعة الشركة الأولى (${money(q['f1'] as double)}) + العفش. والإيجار بيتدفع مقدم من يوم الفتح.\nالزبون اللي عقده بيخلص بنحسبه كأن زبون جديد دخل مكانه على طول بنفس السعر (لحد آخر عقد الشركة).\nباقي الشركة ${money((q['ct'] as double) - (q['f1'] as double))} على السنة: أسوأ حالة على دفعتين (3 دفعات)، وأحسن حالة على 3 (4 دفعات).\nالحساب على كاش المجموعة اللي انت فاتحها، ومع كل الأقساط والإيجارات الجاية لسنة.',
-          style: const TextStyle(fontSize: 12, color: kMuted, height: 1.6)),
+        line('معاك دلوقتي', cash),
+        line('فتح الاستديو (دفعة الشركة الأولى + العفش)', c, cl: kRed, sign: '− '),
+        line('أول إيجار (بيتدفع مقدم)', r, cl: kGreen, sign: '+ '),
+        const Divider(height: 14),
+        line('يفضل معاك', after, bold: true, cl: after < res ? kRed : kGreen, sign: after < 0 ? '− ' : ''),
+        if (!ok) Padding(padding: const EdgeInsets.only(top: 6), child: Text(after < res ? 'الرصيد بيقع تحت الصفر من أول يوم.' : 'يوم الفتح تمام، بس الرصيد بيقع تحت الصفر يوم ${mnD != null ? dm(mnD) : ''} — شوف الحركات تحت.', style: const TextStyle(fontSize: 13, color: kMuted, fontWeight: FontWeight.w600))),
       ]))),
+      // ③ الحركات يوم بيوم
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('📅 الرصيد يوم بيوم لو فتحت النهارده', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        const Text('الأخضر داخل • الأحمر خارج • الرقم الكبير = الرصيد آخر اليوم', style: TextStyle(fontSize: 12, color: kMuted)),
+        const SizedBox(height: 8),
+        for (final dy in shown) Builder(builder: (_) {
+          final b = dy['b'] as double; final low = mnD != null && iso(dy['d'] as DateTime) == iso(mnD); final neg = b < res;
+          return Container(
+            margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: neg ? const Color(0xFFFDECEC) : const Color(0xFFF6F8FA), borderRadius: BorderRadius.circular(12), border: Border.all(color: low ? kRed : (neg ? const Color(0xFFF3C2C2) : const Color(0xFFE6EAEF)), width: low ? 1.6 : 1)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Text(dm(dy['d'] as DateTime), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                if (low) const Text('   ⬇️ أقل رصيد', style: TextStyle(color: kRed, fontWeight: FontWeight.w900, fontSize: 12.5)),
+                const Spacer(),
+                ptxt(moneyRaw(b), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: neg ? kRed : kInk)),
+              ]),
+              const SizedBox(height: 4),
+              for (final it in (dy['it'] as List).cast<Map>()) Row(children: [
+                Expanded(child: Text(str(it['l']), style: TextStyle(fontSize: 13, color: const Color(0xFF4A5060), fontWeight: it['new'] == true ? FontWeight.w800 : FontWeight.w500))),
+                ptxt('${(it['a'] as double) >= 0 ? '+' : '−'}${moneyRaw((it['a'] as double).abs())}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: (it['a'] as double) >= 0 ? kGreen : kRed)),
+              ]),
+            ]),
+          );
+        }),
+        if (days.length > 8) TextButton(onPressed: () => setState(() => qAll = !qAll), child: Text(qAll ? 'اعرض أقل' : 'اعرض السنة كلها (${days.length} يوم فيهم حركة)')),
+      ]))),
+      // ④ الأرقام
+      Card(child: ExpansionTile(
+        title: const Text('⚙️ الأرقام اللي بحسب عليها', style: TextStyle(fontWeight: FontWeight.w900)),
+        subtitle: Text('تكلفة ${money(c)} • إيجار ${money(r)} • الشركة ${money(q['ct'] as double)} على ${q['n']} دفعات', style: const TextStyle(fontSize: 12)),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        children: [
+          fld('c', 'تكلفة فتح الاستديو (دفعة الشركة الأولى + العفش)'),
+          fld('r', 'الإيجار الشهري من المستأجر'),
+          fld('ct', 'إيجار الشركة في السنة'),
+          fld('f1', 'دفعة الشركة الأولى (من ضمن التكلفة)'),
+          fld('n', 'عدد دفعات الشركة في السنة'),
+          const Text('• الزبون اللي عقده بيخلص بيتحسب كأن زبون جديد دخل مكانه على طول بنفس السعر (لحد آخر عقد الشركة).\n• الحساب على رصيد المجموعة اللي فاتحها، ومع كل الأقساط والإيجارات المسجلة لسنة لقدام.\n• لو فيه تجديد عقد شركة، سجّله في البرنامج عشان دفعته تدخل في الحساب.', style: TextStyle(fontSize: 12, color: kMuted, height: 1.6)),
+        ],
+      )),
     ];
   }
 

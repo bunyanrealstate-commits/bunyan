@@ -8,21 +8,19 @@ void main() {
   test('كاش كتير ⇒ أيوه', () {
     final q = Engine(book(100000)).quickOpen();
     expect(q['ok'], true);
+    expect(q['need'], 0.0);
   });
-  test('كاش 14 ألف ⇒ على الحد (أحسن حالة بس)', () {
-    final q = Engine(book(14000)).quickOpen();
+  test('كاش 10 آلاف: 10000 − 15000 + 3200 = −1800 ⇒ ناقصك 1800', () {
+    final q = Engine(book(10000)).quickOpen();
     expect(q['ok'], false);
-    expect(q['maybe'], true);
+    expect((q['after'] as double).round(), -1800);
+    expect((q['need'] as double).round(), 1800);
+    expect((q['days'] as List).isNotEmpty, true);
   });
-  test('مفيش كاش ⇒ لأ', () {
+  test('مفيش كاش ⇒ لأ وناقصك 11800', () {
     final q = Engine(book(0)).quickOpen();
     expect(q['ok'], false);
-    expect(q['maybe'], false);
-  });
-  test('محتاج كام زيادة: كاش 14 ألف وتكلفة 16 ألف ⇒ 2000', () {
-    final q = Engine(book(14000)).quickOpen();
-    expect((q['needW'] as double).round(), 2000);
-    expect((q['tl'] as List).isNotEmpty, true);
+    expect((q['need'] as double).round(), 11800);
   });
   test('الزبون اللي بيخرج: زبون جديد بنفس السعر لحد آخر عقد الشركة', () {
     final t = DateTime.now();

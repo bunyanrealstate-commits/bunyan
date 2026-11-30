@@ -446,20 +446,15 @@ class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin
 
 /* ───────── ⚡ أقدر أفتح استديو جديد؟ — إجابة واحدة على الداشبورد ───────── */
 String qoMonth(DateTime d) { const ms = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']; return '${ms[d.month - 1]} ${d.year}'; }
-String qoVerdict(Map<String, dynamic> q) {
-  if (q['ok'] == true) return '✅ أيوه تقدر تفتح استديو جديد';
-  if (q['maybe'] == true) return '⚠️ على الحد — تقدر بس لو التكلفة قليلة والإيجار عالي';
-  return '❌ لأ دلوقتي — محتاج حوالي ${money(((q['needW'] as double) / 100).ceil() * 100)} زيادة على اللي معاك';
-}
+String qoVerdict(Map<String, dynamic> q) => q['ok'] == true ? '✅ أيوه تقدر تفتح النهارده' : '❌ لأ — ناقصك ${money(q['need'] as double)}';
 class NewStudioCard extends StatelessWidget {
   final Engine e;
   const NewStudioCard(this.e, {super.key});
   @override
   Widget build(BuildContext context) {
     if (e.SU().isEmpty) return const SizedBox.shrink();
-    final q = e.quickOpen(); final ok = q['ok'] == true, mb = q['maybe'] == true;
+    final q = e.quickOpen(); final ok = q['ok'] == true, mb = false;
     final c = ok ? kGreen : (mb ? const Color(0xFFD08A1E) : kRed);
-    final w = q['w'] as Map; final pw = w['pw'] as Map;
     return Padding(padding: const EdgeInsets.only(top: 12), child: InkWell(
       borderRadius: BorderRadius.circular(20),
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SimPage())),
@@ -473,7 +468,7 @@ class NewStudioCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(Tr.t(qoVerdict(q)), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: c)),
             const SizedBox(height: 3),
-            Text('${q['wait'] != null && q['ok'] != true ? 'أو استنى لحد ${qoMonth(addM(today(), q['wait'] as int))} • ' : ''}${Tr.t('في أسوأ حالة أقل رصيد')} ${money(pw['min'] as double)} • ${Tr.t('اضغط للتفاصيل')}', style: const TextStyle(color: Color(0xFF4A5060), fontSize: 12.5, fontWeight: FontWeight.w600)),
+            Text('${q['ok'] != true && q['wait'] != null ? 'أو استنى لحد ${(q['wait'] as DateTime).day}/${(q['wait'] as DateTime).month} • ' : ''}${Tr.t('اضغط للتفاصيل')}', style: const TextStyle(color: Color(0xFF4A5060), fontSize: 12.5, fontWeight: FontWeight.w600)),
           ])),
           const Icon(Icons.chevron_left, color: kMuted),
         ]),
