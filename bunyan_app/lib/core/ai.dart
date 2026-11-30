@@ -81,6 +81,17 @@ class Ai {
     final byM = <String, double>{};
     for (final x in e.SE()) { final m = str(x['d']).length >= 7 ? str(x['d']).substring(0, 7) : ''; if (m.isNotEmpty) byM[m] = (byM[m] ?? 0) + n0(x['a']); }
     final ms = byM.keys.toList()..sort(); if (ms.isNotEmpty) b.writeln('إجمالي المصاريف بالشهر: ${ms.reversed.take(3).map((m) => '$m: ${_r(byM[m]!)}').join(' | ')}');
+    // 🚗 مصاريف السيارة (منفصلة عن الشغل)
+    final car = objs(S['car']); final m0 = iso(today()).substring(0, 7), d30 = iso(today().subtract(const Duration(days: 30)));
+    if (car.isNotEmpty) {
+      final cm = car.where((x) => str(x['d']).startsWith(m0)).fold<double>(0, (s, x) => s + n0(x['a'])), c30 = car.where((x) => str(x['d']).compareTo(d30) >= 0).fold<double>(0, (s, x) => s + n0(x['a']));
+      final fm = car.where((x) => str(x['d']).startsWith(m0) && x['k'] == 'fuel').fold<double>(0, (s, x) => s + n0(x['a']));
+      b.writeln('🚗 مصاريف السيارة (منفصلة عن الشغل، بالنص مع حكيم): الشهر ده ${_r(cm)} (منها بنزين ${_r(fm)}) • آخر 30 يوم ${_r(c30)} • الإجمالي ${_r(car.fold<double>(0, (s, x) => s + n0(x['a'])))} • ${car.length} مصروف');
+    }
+    // 💳 ديون عليّ ومستحقات ليّ
+    final db = objs(S['debts']), rv = objs(S['recv']);
+    if (db.isNotEmpty) b.writeln('💳 دفعات عليّ: ${db.take(8).map((x) => '${x['d']} ${x['w']} ${_r(n0(x['a']))}').join(' | ')}');
+    if (rv.isNotEmpty) b.writeln('💵 مستحقات ليّ: ${rv.take(8).map((x) => '${x['d']} ${x['w']} ${_r(n0(x['a']))}').join(' | ')}');
     // ⏰ تذكيراتي الجاية
     final rem = objs(S['rem']).where((r) => r['on'] != false && Rem.mine(r) && !pd(str(r['d']).isEmpty ? '2000-01-01' : str(r['d'])).isBefore(today())).take(8).map((r) => '${r['d']} ${r['tm'] ?? ''} ${str(r['t'])}').join(' | ');
     if (rem.isNotEmpty) b.writeln('تذكيراتي الجاية: $rem');

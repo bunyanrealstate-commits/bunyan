@@ -100,12 +100,15 @@ ${_cut(str(x['a']), 6000)}''';
   static const _tools = [
     {'name': 'rent_received', 'description': 'سجّل إن مستأجر دفع إيجار (استلام دفعة إيجار). لو مفيش شهر محدد → أقدم شهر مستحق مش مدفوع.', 'parameters': {'type': 'OBJECT', 'properties': {'unit': {'type': 'STRING', 'description': 'اسم الاستديو أو اسم المستأجر'}, 'tenant': {'type': 'STRING'}, 'month_date': {'type': 'STRING', 'description': 'YYYY-MM-DD تاريخ الدفعة لو اتقال (اختياري)'}, 'count': {'type': 'INTEGER', 'description': 'كام شهر دفع (افتراضي 1)'}}, 'required': ['unit']}},
     {'name': 'company_installment_paid', 'description': 'سجّل إن دفعة شركة (قسط الشركة صاحبة الاستديو) اتدفعت.', 'parameters': {'type': 'OBJECT', 'properties': {'unit': {'type': 'STRING'}, 'date': {'type': 'STRING', 'description': 'تاريخ القسط YYYY-MM-DD (اختياري: أقرب قسط مش مدفوع)'}, 'source': {'type': 'STRING', 'description': 'cash = من رصيد البرنامج، gp = من فلوس الشراكة، out = من بره البرنامج'}}, 'required': ['unit']}},
-    {'name': 'add_expense', 'description': 'ضيف مصروف.', 'parameters': {'type': 'OBJECT', 'properties': {'what': {'type': 'STRING'}, 'amount': {'type': 'NUMBER'}, 'date': {'type': 'STRING', 'description': 'YYYY-MM-DD (افتراضي النهارده)'}, 'unit': {'type': 'STRING', 'description': 'الاستديو لو المصروف بتاعه (اختياري)'}}, 'required': ['what', 'amount']}},
+    {'name': 'add_car_expense', 'description': 'سجّل مصروف عربية (بنزين، صيانة، غسيل، سالك، باركنج، مخالفة، تأمين…) في «مصاريف السيارة» — مش في مصاريف الشغل.', 'parameters': {'type': 'OBJECT', 'properties': {'kind': {'type': 'STRING', 'description': 'fuel / srv / wash / salik / park / fine / ins / oth'}, 'amount': {'type': 'NUMBER'}, 'date': {'type': 'STRING', 'description': 'YYYY-MM-DD (افتراضي النهارده)'}, 'note': {'type': 'STRING'}}, 'required': ['kind', 'amount']}},
+    {'name': 'add_expense', 'description': 'ضيف مصروف شغل (للاستديوهات/البيزنس) — مش للعربية.', 'parameters': {'type': 'OBJECT', 'properties': {'what': {'type': 'STRING'}, 'amount': {'type': 'NUMBER'}, 'date': {'type': 'STRING', 'description': 'YYYY-MM-DD (افتراضي النهارده)'}, 'unit': {'type': 'STRING', 'description': 'الاستديو لو المصروف بتاعه (اختياري)'}}, 'required': ['what', 'amount']}},
     {'name': 'add_reminder', 'description': 'اعمل تذكير يرن على الموبايل.', 'parameters': {'type': 'OBJECT', 'properties': {'text': {'type': 'STRING'}, 'date': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'time': {'type': 'STRING', 'description': 'HH:MM (افتراضي 09:00)'}, 'repeat': {'type': 'STRING', 'description': 'once / daily / weekly / monthly'}, 'note': {'type': 'STRING'}}, 'required': ['text', 'date']}},
     {'name': 'tenant_left', 'description': 'سجّل إن مستأجر خرج (إنهاء عقده).', 'parameters': {'type': 'OBJECT', 'properties': {'unit': {'type': 'STRING'}, 'tenant': {'type': 'STRING'}, 'exit_date': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'penalty': {'type': 'NUMBER', 'description': 'غرامة خروج بدري (اختياري)'}, 'penalty_paid': {'type': 'BOOLEAN'}}, 'required': ['unit', 'exit_date']}},
     {'name': 'prepare_contract', 'description': 'جهّز عقد عميل من بيانات مستأجر موجود وافتح صفحة العقد.', 'parameters': {'type': 'OBJECT', 'properties': {'unit': {'type': 'STRING'}, 'tenant': {'type': 'STRING'}}, 'required': ['unit']}},
     {'name': 'whatsapp_message', 'description': 'اكتب رسالة واتساب جاهزة (لعميل أو مستأجر أو شركة) بأسلوب أسامه. مش بتتبعت لوحدها — أسامه بيدوس ابعت.', 'parameters': {'type': 'OBJECT', 'properties': {'text': {'type': 'STRING'}, 'phone': {'type': 'STRING', 'description': 'رقم الموبايل لو معروف'}, 'to': {'type': 'STRING', 'description': 'اسم المرسل إليه'}}, 'required': ['text']}},
     {'name': 'lookup_unit', 'description': 'هات كل تفاصيل استديو (كل المستأجرين، جدول الإيجار شهر بشهر ومدفوع ولا لأ، دفعات الشركة، التأمين، الأثاث). استخدمها قبل ما تجاوب أي سؤال تفصيلي عن استديو أو مستأجر.', 'parameters': {'type': 'OBJECT', 'properties': {'unit': {'type': 'STRING', 'description': 'اسم الاستديو أو اسم المستأجر'}}, 'required': ['unit']}},
+    {'name': 'search_car', 'description': 'مصاريف العربية/السيارة (بنزين، صيانة، غسيل، سالك، باركنج، مخالفات، تأمين وتسجيل) — منفصلة تماماً عن مصاريف الشغل. استخدمها لأي سؤال عن العربية أو البنزين.', 'parameters': {'type': 'OBJECT', 'properties': {'from': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'to': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'kind': {'type': 'STRING', 'description': 'fuel بنزين / srv صيانة / wash غسيل / salik سالك / park باركنج / fine مخالفات / ins تأمين وتسجيل / oth تانية (اختياري)'}}}},
+    {'name': 'search_data', 'description': 'دوّر في كل بيانات البرنامج بكلمة و/أو فترة: الاستديوهات، عقود العملاء، مصاريف الشغل، مصاريف العربية، الديون عليّ، المستحقات ليّ، التأمينات، حركات الكاش، فلوس الشراكة، التذكيرات، العقود المحفوظة، سجل التعديلات. استخدمها لما مش لاقي حاجة أو قبل ما تقول «مفيش».', 'parameters': {'type': 'OBJECT', 'properties': {'text': {'type': 'STRING', 'description': 'كلمة أو أكتر (اسم، نوع مصروف…) — اختياري'}, 'from': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'to': {'type': 'STRING', 'description': 'YYYY-MM-DD'}}}},
     {'name': 'search_expenses', 'description': 'دوّر في المصاريف بفترة و/أو كلمة (زي بنزين، تنضيف، أثاث) ورجّع القائمة والإجمالي.', 'parameters': {'type': 'OBJECT', 'properties': {'from': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'to': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'text': {'type': 'STRING'}}}},
     {'name': 'remember', 'description': 'احفظ قاعدة أو تصحيح أو معلومة عن شغل أسامه عشان تفتكرها دايماً (لما يصحّحك أو يقولك افتكر).', 'parameters': {'type': 'OBJECT', 'properties': {'note': {'type': 'STRING'}}, 'required': ['note']}},
   ];
@@ -124,6 +127,10 @@ ${_cut(str(x['a']), 6000)}''';
 - لو صحّحك أو قالك «افتكر» أو قاعدة جديدة في شغله: استخدم remember.
 - النصيحة (تسحب إمتى، تفتح استديو جديد، تجدد ولا لأ، تسعير): قول رأيك بصراحة كخبير، بالسبب من الأرقام، ولو أسامه غلطان قوله الصح. ونبّهه من نفسك لو شفت حاجة مهمة (متأخرات، عقد بيخلص، رصيد هيقل عن دفعة جاية).
 - خلّي الرد منظم وطوله على قد السؤال: سؤال بسيط = سطر أو اتنين، سؤال كبير = رد كامل زي Gemini. من غير نجوم ** ولا جداول ماركداون.
+- خريطة البيانات: الاستديوهات وعقد أسامه مع كل شركة • عقود العملاء (المستأجرين) وإيجاراتهم • مصاريف الشغل • «مصاريف السيارة» (بنزين وصيانة وغسيل وسالك… منفصلة عن الشغل، بالنص مع حكيم) • ديون عليّ • مستحقات ليّ • التأمينات • حركات الكاش • فلوس الشراكة • التذكيرات • العقود المحفوظة • سجل التعديلات.
+- البنزين وأي حاجة تخص العربية = «مصاريف السيارة» دايماً (search_car للسؤال و add_car_expense للتسجيل)، أبداً مش مصاريف الشغل.
+- ممنوع تقول «صفر» أو «مفيش» أو «مش موجود» غير بعد ما تدوّر بالأداة المناسبة، ولو مالقيتش دوّر تاني بـ search_data في كل الأقسام. الرقم اللي تقوله لازم يكون جاي من الأداة أو من الأرقام تحت، مش من دماغك.
+- قبل ما تبعت الرد راجع نفسك: السؤال اتجاوب فعلاً؟ الأرقام مطابقة للي رجع من الأدوات؟ الفترة صح (الشهر ده = من أول الشهر لحد النهارده)؟
 - فيه نوعين عقود ومتخلطش بينهم أبداً: «عقد عميل» = مستأجر ساكن عند أسامه وبيدفعله إيجار، و«عقد الشركة» = عقد أسامه نفسه مع الشركة اللي مأجّر منها الاستديو وبيدفعلها دفعات. لما تذكر أي عقد قول نوعه صراحة، ولو فيه الاتنين اعرضهم في قسمين منفصلين بعناوين («👤 عقود العملاء» و«🏢 عقودك مع الشركات»).
 - الأسماء: «حكيم» (مش عبد الحكيم).
 ${m.isEmpty ? '' : '\nقواعد وتصحيحات أسامه (لازم تمشي عليها):\n$m\n'}${_gemPart()}
@@ -132,7 +139,7 @@ ${Ai.context(ws)}''';
   }
 
   /* ───── أدوات القراية (بتشتغل لوحدها من غير موافقة لأنها مابتغيرش حاجة) ───── */
-  static const _look = {'lookup_unit', 'search_expenses'};
+  static const _look = {'lookup_unit', 'search_expenses', 'search_car', 'search_data'};
   static dynamic _slim(dynamic v) => v is Map ? {for (final e in v.entries) if (!(e.value is String && (e.value as String).length > 400)) '${e.key}': _slim(e.value)} : v is List ? [for (final x in v.take(80)) _slim(x)] : v;
   static Map<String, dynamic> _lookup(String name, Map<String, dynamic> a, String ws) {
     if (name == 'lookup_unit') {
@@ -149,8 +156,45 @@ ${Ai.context(ws)}''';
       final L = Engine(S, WS: ws).SE().where((x) => (fr.isEmpty || str(x['d']).compareTo(fr) >= 0) && (to.isEmpty || str(x['d']).compareTo(to) <= 0) && (t.isEmpty || _nz('${x['w']} ${x['n'] ?? ''}').contains(t))).toList()..sort((p, q) => str(q['d']).compareTo(str(p['d'])));
       return {'count': L.length, 'total': L.fold<double>(0, (s, x) => s + n0(x['a'])), 'items': [for (final x in L.take(60)) {'d': str(x['d']), 'what': str(x['w']), 'amount': n0(x['a'])}]};
     }
+    if (name == 'search_car') {
+      final fr = str(a['from']), to = str(a['to']), k = str(a['kind']);
+      final L = objs(S['car']).where((x) => (fr.isEmpty || str(x['d']).compareTo(fr) >= 0) && (to.isEmpty || str(x['d']).compareTo(to) <= 0) && (k.isEmpty || str(x['k']) == k)).toList()..sort((p, q) => str(q['d']).compareTo(str(p['d'])));
+      final by = <String, double>{}; for (final x in L) { final kn = carKinds[str(x['k'])] ?? 'تانية'; by[kn] = (by[kn] ?? 0) + n0(x['a']); }
+      final tot = L.fold<double>(0, (s, x) => s + n0(x['a']));
+      return {'section': 'مصاريف السيارة (منفصلة عن حسابات الشغل، بالنص بين أسامه وحكيم)', 'count': L.length, 'total': tot, 'each_share_half': tot / 2, 'by_kind': by, 'items': [for (final x in L.take(80)) {'d': str(x['d']), 'kind': carKinds[str(x['k'])] ?? str(x['k']), 'amount': n0(x['a']), 'note': str(x['n'])}]};
+    }
+    if (name == 'search_data') {
+      final fr = str(a['from']), to = str(a['to']); final words = _nz(str(a['text'])).split(' ').where((w) => w.isNotEmpty).toList();
+      bool hit(Obj x, String d) {
+        if (d.isNotEmpty && ((fr.isNotEmpty && d.compareTo(fr) < 0) || (to.isNotEmpty && d.compareTo(to) > 0))) return false;
+        if ((fr.isNotEmpty || to.isNotEmpty) && d.isEmpty) return false;
+        if (words.isEmpty) return true; final t = _nz(jsonEncode(_slim(x))); return words.every(t.contains);
+      }
+      final out = <String, dynamic>{};
+      void sec(String name, Iterable<Obj> L, [String Function(Obj)? dOf]) {
+        final m = [for (final x in L) if (hit(x, dOf == null ? str(x['d']) : dOf(x))) x];
+        if (m.isEmpty) return;
+        final sum = m.fold<double>(0, (s, x) => s + n0(x['a']));
+        out[name] = {'count': m.length, if (sum != 0) 'sum_of_a': sum, 'items': [for (final x in m.take(25)) _slim(x)]};
+      }
+      final e = Engine(S, WS: ws);
+      sec('الاستديوهات (عقد أسامه مع الشركة)', e.SU().map((u) => {for (final kv in u.entries) if (kv.key != 'leases') kv.key: kv.value}), (u) => str(u['start']));
+      sec('عقود العملاء (المستأجرين)', [for (final u in e.SU()) for (final L in objs(u['leases'])) {'unit': str(u['name']), ...L}], (L) => str(L['start']));
+      sec('مصاريف الشغل', e.SE());
+      sec('مصاريف السيارة', objs(S['car']).map((x) => {...x, 'kind': carKinds[str(x['k'])] ?? str(x['k'])}));
+      sec('دفعات عليّ (ديون)', objs(S['debts']));
+      sec('مستحقات ليّ', objs(S['recv']));
+      sec('التأمينات', objs(S['dep']));
+      sec('حركات الكاش (سحب/إيداع)', objs(S['adj']));
+      sec('فلوس الشراكة', objs(S['gp']));
+      sec('تذكيراتي', objs(S['rem']).where(Rem.mine));
+      sec('العقود المحفوظة', objs(S['ctArc']).map((x) => obj(x['f']) ?? x), (x) => str(x['st']));
+      sec('سجل التعديلات', objs(S['hist']).take(400).map((h) => {'d': iso(DateTime.fromMillisecondsSinceEpoch(n0(h['t']).toInt())), 'what': str(h['d']), 'by': str(h['by'])}));
+      return out.isEmpty ? {'result': 'مفيش أي حاجة مطابقة في كل أقسام البرنامج'} : out;
+    }
     return {'error': 'unknown'};
   }
+  static const carKinds = {'fuel': 'بنزين', 'srv': 'صيانة', 'wash': 'غسيل', 'salik': 'سالك', 'park': 'باركنج', 'fine': 'مخالفات', 'ins': 'تأمين وتسجيل', 'oth': 'تانية'};
 
   static String _short(String m) => m.replaceFirst('gemini-', '');
 
@@ -209,6 +253,13 @@ ${Ai.context(ws)}''';
       case 'remember':
         final t = str(a['note']); if (t.isEmpty) return bad('مفيش حاجة أحفظها');
         return AgentAct(name, a, '🧠 أحفظ: «$t»', () async { await learn(t); return 'اتحفظت'; });
+      case 'add_car_expense':
+        final amt = n0(a['amount']); if (amt <= 0) return bad('المبلغ مش واضح');
+        final kk = carKinds.containsKey(str(a['kind'])) ? str(a['kind']) : 'oth'; final d = RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(str(a['date'])) ? str(a['date']) : Act.td();
+        return AgentAct(name, a, '🚗 مصروف عربية: ${carKinds[kk]} — ${_f(amt)} درهم • ${Ct.dm(d)}${str(a['note']).isEmpty ? '' : ' • ${str(a['note'])}'}', () async {
+          final l = objs(S['car']).toList(); l.add({'id': Store.uid(), 'd': d, 'a': amt, 'k': kk, 'n': str(a['note']), 't': DateTime.now().millisecondsSinceEpoch}); S['car'] = l;
+          await Store.I.save(log: '🚗 ${carKinds[kk]} ${_f(amt)} (المساعد الشخصي)'); return 'اتسجل في مصاريف السيارة';
+        });
       case 'add_expense':
         final amt = n0(a['amount']); if (amt <= 0) return bad('المبلغ مش واضح');
         final u = str(a['unit']).isEmpty ? null : _unit(str(a['unit'])); final d = RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(str(a['date'])) ? str(a['date']) : Act.td();
