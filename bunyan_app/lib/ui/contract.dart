@@ -90,6 +90,14 @@ class _CtState extends State<ContractPage> {
     _sync(); await _save();
   }
 
+  /// ✍️ اكتب في العقد نفسه: العنوان، أسامي الصفوف، القيم، البنود — كله من صفحة واحدة شكل الورقة
+  Future<void> _write() async {
+    FocusManager.instance.primaryFocus?.unfocus(); _deb?.cancel();
+    for (final e in tc.entries) { if (e.value.text != str(f[e.key])) f[e.key] = e.value.text; }
+    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => CtWritePage(S: S)));
+    if (ok == true) { _sync(); await _save('✍️ تعديل في ورقة العقد'); if (mounted) toast(context, '✅ اتحفظ في العقد'); }
+  }
+
   /* ───────── PDF ───────── */
   Future<Uint8List> _bytes({bool sig = true}) async => Uint8List.fromList(await CtPdf.build(Ct.finalHtml(S, withSig: sig)));
   String get _fname { final nm = str(f['tn']).trim().replaceAll(RegExp(r'\s+'), '-'); return 'contract-${nm.isEmpty ? 'contract' : nm}.pdf'; }
@@ -293,7 +301,7 @@ class _CtState extends State<ContractPage> {
 
   Widget _editCard() {
     final E = Ct.ed(S); final hide = {for (final h in lst(E['hide'])) str(h)}; final cr = lst(E['rows']); final T = Ct.terms(S);
-    final custom = E['terms'] is List || cr.isNotEmpty || hide.isNotEmpty || truthy(E['tEn']) || truthy(E['tAr']);
+    final custom = E['terms'] is List || cr.isNotEmpty || hide.isNotEmpty || truthy(E['tEn']) || truthy(E['tAr']) || (obj(E['ov'])?.isNotEmpty ?? false) || (obj(E['lb'])?.isNotEmpty ?? false);
     List<Map<String, dynamic>> tl() { if (E['terms'] is! List) E['terms'] = Ct.defTerms(S); return (E['terms'] as List).cast<Map<String, dynamic>>(); }
     Widget head(String t) => Padding(padding: const EdgeInsets.only(top: 10, bottom: 4), child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, color: kNavy, fontSize: 14)));
     return _fold('ed', '✏️ تعديل العقد', _j([custom ? 'فيه تعديلات' : 'زي الأصل', '${T.length} بند', hide.isEmpty ? '' : '${hide.length} صف مخفي', cr.isEmpty ? '' : '${cr.length} صف مضاف']), [
@@ -678,7 +686,9 @@ class _CtState extends State<ContractPage> {
       ]),
       const SizedBox(height: 12),
       // ───── 3) العقد نفسه ─────
-      CtPaper(key: ValueKey('paper$v'), build: () => _bytes()),
+      FilledButton.icon(onPressed: _write, icon: const Icon(Icons.edit_note), label: const Text('✍️ اكتب وعدّل في العقد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: const Color(0xFF7C3AED))),
+      const SizedBox(height: 10),
+      CtPaper(key: ValueKey('paper$v'), build: () => _bytes(), onEdit: _write),
       const SizedBox(height: 12),
       // ───── 4) ناقص / راجع ─────
       Container(
@@ -781,7 +791,8 @@ class _Ink extends CustomPainter {
 class CtPaper extends StatefulWidget {
   final Future<Uint8List> Function() build;
   final bool full;
-  const CtPaper({super.key, required this.build, this.full = false});
+  final VoidCallback? onEdit;
+  const CtPaper({super.key, required this.build, this.full = false, this.onEdit});
   @override
   State<CtPaper> createState() => _CtPaperState();
 }
@@ -826,7 +837,7 @@ class _CtPaperState extends State<CtPaper> {
       body = Listener(
         onPointerDown: (e) { _ptr[e.pointer] = e.localPosition; if (_ptr.length >= 2) { final a = _ptr.values.first, b = _ptr.values.last; _ptr.clear(); _zoom(1.8, Offset((a.dx + b.dx) / 2, (a.dy + b.dy) / 2)); } },
         onPointerUp: (e) => _ptr.remove(e.pointer), onPointerCancel: (e) => _ptr.remove(e.pointer),
-        child: GestureDetector(onDoubleTapDown: (d) => _dt = d, onDoubleTap: () => _zoom(2.2, _dt?.localPosition), child: _pagesCol(w)),
+        child: GestureDetector(onDoubleTapDown: (d) => _dt = d, onDoubleTap: () => _zoom(2.2, _dt?.localPosition), onLongPress: widget.onEdit, child: _pagesCol(w)),
       );
     } else {
       // متكبّر: بتحرّكه بصباع واحد في كل الاتجاهات وتكبّر/تصغّر بصباعين — لو صغّرته لآخره يرجع ملء العرض
@@ -850,7 +861,7 @@ class _CtPaperState extends State<CtPaper> {
     return Column(children: [
       bar,
       ClipRRect(borderRadius: BorderRadius.circular(widget.full ? 0 : 14), child: Container(color: const Color(0xFFE9ECF1), padding: EdgeInsets.all(widget.full ? 0 : 0), child: body)),
-      if (!widget.full) Padding(padding: const EdgeInsets.only(top: 6), child: Text(zoomed ? 'حرّك العقد بصباع واحد • صغّره بصباعين يرجع ملء العرض' : 'كبّر بصباعين أو دوس مرتين على العقد • ⛶ ملء الشاشة', style: const TextStyle(color: kMuted, fontSize: 12))),
+      if (!widget.full) Padding(padding: const EdgeInsets.only(top: 6), child: Text(zoomed ? 'حرّك العقد بصباع واحد • صغّره بصباعين يرجع ملء العرض' : 'كبّر بصباعين أو دوس مرتين • دوسة طويلة = اكتب في العقد', style: const TextStyle(color: kMuted, fontSize: 12))),
     ]);
   }
 
@@ -936,4 +947,152 @@ class _CtArcState extends State<CtArcPage> {
       ]),
     ));
   }
+}
+
+/// ✍️ اكتب في العقد — نفس شكل الورقة بس كل حاجة فيها تتكتب وتتعدّل:
+/// العنوان • اسم كل صف وقيمته • البنود (تعديل/مسح/إضافة). البيانات الأساسية (الأسامي والهوية والموبايل والموضوع) بتتحفظ في الفورم نفسه،
+/// والقيم المحسوبة (المدة، التواريخ، الإيجار، الشيكات…) لو غيّرتها بتتكتب في العقد زي ما كتبتها.
+class CtWritePage extends StatefulWidget {
+  final Obj S;
+  const CtWritePage({super.key, required this.S});
+  @override
+  State<CtWritePage> createState() => _CtWriteState();
+}
+
+class _CtWriteState extends State<CtWritePage> {
+  static const _plain = {'ll', 'lid', 'tn', 'tid', 'nat', 'ph', 'sub'};
+  Obj get S => widget.S;
+  late final Map<String, dynamic> E = Ct.ed(S);
+  late final Map f = Ct.F(S);
+  late final String L = Ct.cl(S);
+  bool get ar => L != 'en';
+  bool get en => L != 'ar';
+  late final TextEditingController tAr, tEn;
+  final rows = <_WRow>[];
+  final terms = <List<TextEditingController>>[];
+  late final List<Map<String, dynamic>> T0 = Ct.terms(S);
+  bool dirty = false;
+
+  TextEditingController _t(String v) => TextEditingController(text: v)..addListener(() => dirty = true);
+
+  @override
+  void initState() {
+    super.initState();
+    final b = Ct.tpl(S) == 'b';
+    tAr = _t(str(E['tAr']).isEmpty ? 'عقد إيجار' : str(E['tAr']));
+    tEn = _t(str(E['tEn']).isEmpty ? (b ? 'Tenant Contract' : 'Tenancy Contract') : str(E['tEn']));
+    final hide = {for (final h in lst(E['hide'])) str(h)}; final lbo = obj(E['lb']) ?? {}; final ov = obj(E['ov']) ?? {};
+    String v0(String k) => str(ov[k]).isNotEmpty ? str(ov[k]).trim() : Ct.disp(S, k, f);
+    for (final r in Ct.baseRows(S)) {
+      if (hide.contains(r[1])) continue;
+      final o = obj(lbo[r[1]]);
+      final ks = r[1] == '@dates' ? ['st', 'en'] : [r[1]];
+      rows.add(_WRow(r[1], r[0], r[2], _t(str(o?['ar']).isEmpty ? r[2] : str(o!['ar'])), _t(str(o?['en']).isEmpty ? r[0] : str(o!['en'])), {for (final k in ks) k: _t(v0(k))}));
+    }
+    final cr = lst(E['rows']);
+    for (var i = 0; i < cr.length; i++) { final x = obj(cr[i]) ?? {}; rows.add(_WRow('@c$i', '', '', _t(str(x['ar'])), _t(str(x['en'])), {'v': _t(str(x['v']))})); }
+    for (final t in T0) { terms.add([_t(str(t['ar'])), _t(str(t['en']))]); }
+  }
+
+  void _save() {
+    E['tAr'] = tAr.text.trim(); E['tEn'] = tEn.text.trim();
+    final lbo = Map<String, dynamic>.from(obj(E['lb']) ?? {}), ov = Map<String, dynamic>.from(obj(E['ov']) ?? {});
+    final cr = lst(E['rows']);
+    for (final r in rows) {
+      if (r.k.startsWith('@c')) { final i = int.parse(r.k.substring(2)); if (i < cr.length) cr[i] = {'ar': r.ar.text.trim(), 'en': r.en.text.trim(), 'v': r.v['v']!.text.trim()}; continue; }
+      final la = r.ar.text.trim(), le = r.en.text.trim();
+      if ((la.isEmpty || la == r.ar0) && (le.isEmpty || le == r.en0)) { lbo.remove(r.k); } else { lbo[r.k] = {'ar': la == r.ar0 ? '' : la, 'en': le == r.en0 ? '' : le}; }
+      for (final e in r.v.entries) {
+        final k = e.key, t = e.value.text.trim();
+        if (_plain.contains(k)) { f[k] = t; ov.remove(k); continue; }
+        final d = Ct.disp(S, k, f).trim();
+        if (t == d) { ov.remove(k); } else { ov[k] = t.isEmpty ? ' ' : t; } // فاضي = يتشال من العقد
+      }
+    }
+    E['lb'] = lbo; E['ov'] = ov;
+    final nt = [for (final t in terms) if (t[0].text.trim().isNotEmpty || t[1].text.trim().isNotEmpty) {'ar': t[0].text.trim(), 'en': t[1].text.trim()}];
+    final same = nt.length == T0.length && [for (var i = 0; i < nt.length; i++) nt[i]['ar'] == str(T0[i]['ar']).trim() && nt[i]['en'] == str(T0[i]['en']).trim()].every((x) => x);
+    if (!same) E['terms'] = nt;
+    Ct.edTouch(S);
+    Navigator.pop(context, true);
+  }
+
+  Future<void> _resetHand() async {
+    if (!await confirmDlg(context, 'تمسح كل اللي كتبته بإيدك في أسامي الصفوف والقيم؟ (البنود والعنوان مش هيتأثروا)', ok: '↺ امسح')) return;
+    E.remove('ov'); E.remove('lb'); Ct.edTouch(S);
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  InputDecoration _dec([String? h]) => InputDecoration(isDense: true, hintText: h, contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8), border: const OutlineInputBorder(borderSide: BorderSide(color: kBd)), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: kBd.withOpacity(.7))), filled: true, fillColor: const Color(0xFFFFFDF5));
+  Widget _tf(TextEditingController c, {bool ltr = false, bool bold = false, int max = 4, String? h, double fs = 13.5}) => TextField(
+        controller: c, minLines: 1, maxLines: max, textDirection: ltr ? TextDirection.ltr : TextDirection.rtl, textAlign: TextAlign.start,
+        style: TextStyle(fontSize: fs, fontWeight: bold ? FontWeight.w800 : FontWeight.w500, color: kInk), decoration: _dec(h));
+
+  Widget _cellLabel(_WRow r) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (ar) _tf(r.ar, bold: true, max: 2, h: 'اسم الصف'),
+        if (ar && en) const SizedBox(height: 4),
+        if (en) _tf(r.en, ltr: true, bold: true, max: 2, h: 'Row name'),
+      ]);
+  Widget _cellVal(_WRow r) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final e in r.v.entries) Padding(padding: const EdgeInsets.only(bottom: 4), child: Row(children: [
+          if (r.k == '@dates') SizedBox(width: 54, child: Text(e.key == 'st' ? 'البداية' : 'النهاية', style: const TextStyle(fontSize: 11.5, color: kMuted, fontWeight: FontWeight.w700))),
+          Expanded(child: _tf(e.value, ltr: ['lid', 'tid', 'ph'].contains(e.key), h: 'اكتب هنا')),
+        ])),
+      ]);
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(textDirection: Tr.dir, child: PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (did, _) async { if (did) return; if (!dirty || await confirmDlg(context, 'تخرج من غير ما تحفظ اللي كتبته؟', ok: 'اخرج')) { if (context.mounted) Navigator.pop(context, false); } },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFE9ECF1),
+        appBar: AppBar(title: const Text('✍️ اكتب في العقد'), actions: [TextButton.icon(onPressed: _save, icon: const Icon(Icons.check), label: const Text('حفظ', style: TextStyle(fontWeight: FontWeight.w900)))]),
+        body: ListView(padding: const EdgeInsets.fromLTRB(10, 10, 10, 90), children: [
+          const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('اكتب في أي خانة زي ما هتطلع في العقد، ودوس «حفظ». الأسامي والهوية والموبايل بتتعدّل في بيانات العميل كمان.', style: TextStyle(color: kMuted, fontSize: 12.5, height: 1.5))),
+          Container(
+            padding: const EdgeInsets.all(12), decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 6)]),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (ar) _tf(tAr, bold: true, fs: 18, max: 2, h: 'عنوان العقد'),
+              if (ar && en) const SizedBox(height: 4),
+              if (en) _tf(tEn, ltr: true, bold: true, fs: 16, max: 2, h: 'Contract title'),
+              const SizedBox(height: 10),
+              for (final r in rows) Container(
+                padding: const EdgeInsets.symmetric(vertical: 6), decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: kBd))),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: MediaQuery.of(context).size.width * .34, child: _cellLabel(r)),
+                  const SizedBox(width: 8),
+                  Expanded(child: _cellVal(r)),
+                ]),
+              ),
+              const SizedBox(height: 14),
+              Text(ar ? 'بنود العقد' : 'Contract Terms', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: kNavy)),
+              const SizedBox(height: 6),
+              for (var i = 0; i < terms.length; i++) Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(padding: const EdgeInsets.only(top: 9), child: Text('${i + 1}.', style: const TextStyle(fontWeight: FontWeight.w900))),
+                const SizedBox(width: 4),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (ar) _tf(terms[i][0], max: 6, h: 'البند بالعربي'),
+                  if (ar && en) const SizedBox(height: 4),
+                  if (en) _tf(terms[i][1], ltr: true, max: 6, h: 'Term in English'),
+                ])),
+                IconButton(tooltip: 'امسح البند', visualDensity: VisualDensity.compact, icon: const Icon(Icons.delete_outline, color: kRed, size: 20), onPressed: () => setState(() { terms.removeAt(i); dirty = true; })),
+              ])),
+              Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: () => setState(() { terms.add([_t(''), _t('')]); dirty = true; }), icon: const Icon(Icons.add), label: const Text('ضيف بند'))),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          if ((obj(E['ov'])?.isNotEmpty ?? false) || (obj(E['lb'])?.isNotEmpty ?? false)) OutlinedButton(onPressed: _resetHand, child: const Text('↺ امسح اللي كتبته بإيدك في الجدول')),
+        ]),
+        bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 10), child: FilledButton(onPressed: _save, style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)), child: const Text('💾 حفظ في العقد', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))))),
+      ),
+    ));
+  }
+}
+
+class _WRow {
+  final String k, en0, ar0;
+  final TextEditingController ar, en;
+  final Map<String, TextEditingController> v;
+  _WRow(this.k, this.en0, this.ar0, this.ar, this.en, this.v);
 }

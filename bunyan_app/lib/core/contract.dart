@@ -89,14 +89,17 @@ class Ct {
     if (str(E['tEn']).isNotEmpty) tEn = str(E['tEn']); if (str(E['tAr']).isNotEmpty) tAr = str(E['tAr']);
     if (E['terms'] is List) { final T = [for (final t in lst(E['terms'])) obj(t) ?? {}]; termsEn = [for (final t in T) str(t['en'])]; termsAr = [for (final t in T) str(t['ar'])]; }
     final cr = [for (final x in lst(E['rows'])) obj(x) ?? {}];
-    rows = [for (final r in rows) if (!hide.contains(r[1])) r, for (var i = 0; i < cr.length; i++) [str(cr[i]['en']), '@c$i', str(cr[i]['ar'])]];
-    String val(String k) => k.startsWith('@c') ? esc(str(cr[int.parse(k.substring(2))]['v'])) : sp(S, k, f);
+    // ✍️ اللي كتبته بإيدك على ورقة العقد: أسامي الصفوف (lb) والقيم (ov)
+    final lbo = obj(E['lb']) ?? const {}, ov = obj(E['ov']) ?? const {};
+    rows = [for (final r in rows) if (!hide.contains(r[1])) (obj(lbo[r[1]]) == null ? r : [str(obj(lbo[r[1]])!['en']).isEmpty ? r[0] : str(obj(lbo[r[1]])!['en']), r[1], str(obj(lbo[r[1]])!['ar']).isEmpty ? r[2] : str(obj(lbo[r[1]])!['ar'])]), for (var i = 0; i < cr.length; i++) [str(cr[i]['en']), '@c$i', str(cr[i]['ar'])]];
+    String vs(String k) => str(ov[k]).isNotEmpty ? esc(str(ov[k])) : sp(S, k, f);
+    String val(String k) => k.startsWith('@c') ? esc(str(cr[int.parse(k.substring(2))]['v'])) : vs(k);
     final pay = rm(S) == 'p';
     final b = StringBuffer('<div class="fr t2c $cls${L == 'bi' ? '' : ' $L'}" data-m="$mode">');
     if (L == 'bi') {
       b.write('<h1>$tEn<small>$tAr</small></h1><table>');
       for (final r in rows) {
-        if (r[1] == '@dates') { b.write('<tr><td class="en" rowspan="2">${r[0]}</td><td class="en" style="width:13%">Start</td><td style="width:24%">${sp(S, 'st', f)}</td><td style="width:14%">بداية العقد</td><td class="ar" rowspan="2">${r[2]}</td></tr><tr><td class="en">End</td><td>${sp(S, 'en', f)}</td><td>نهاية العقد</td></tr>'); continue; }
+        if (r[1] == '@dates') { b.write('<tr><td class="en" rowspan="2">${r[0]}</td><td class="en" style="width:13%">Start</td><td style="width:24%">${vs('st')}</td><td style="width:14%">بداية العقد</td><td class="ar" rowspan="2">${r[2]}</td></tr><tr><td class="en">End</td><td>${vs('en')}</td><td>نهاية العقد</td></tr>'); continue; }
         b.write('<tr><td class="en">${esc(r[0])}</td><td colspan="3">${val(r[1])}</td><td class="ar">${esc(r[2])}</td></tr>');
       }
       b.write('</table>${pay ? _ptbBi(S, f) : ''}<h2>Contract Terms &nbsp; بنود العقد</h2><table class="tc2">');
@@ -107,7 +110,7 @@ class Ct {
     final e = L == 'en';
     b.write('<h1>${e ? tEn : tAr}</h1><table class="kv">');
     for (final r in rows) {
-      if (r[1] == '@dates') { b.write('<tr><td class="k" rowspan="2">${e ? r[0] : r[2]}</td><td class="k2">${e ? 'Start Date' : 'بداية العقد'}</td><td>${sp(S, 'st', f)}</td></tr><tr><td class="k2">${e ? 'End Date' : 'نهاية العقد'}</td><td>${sp(S, 'en', f)}</td></tr>'); continue; }
+      if (r[1] == '@dates') { b.write('<tr><td class="k" rowspan="2">${e ? r[0] : r[2]}</td><td class="k2">${e ? 'Start Date' : 'بداية العقد'}</td><td>${vs('st')}</td></tr><tr><td class="k2">${e ? 'End Date' : 'نهاية العقد'}</td><td>${vs('en')}</td></tr>'); continue; }
       b.write('<tr><td class="k">${esc(e ? r[0] : r[2])}</td><td colspan="2">${val(r[1])}</td></tr>');
     }
     b.write('</table>');
