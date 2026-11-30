@@ -65,7 +65,7 @@ class _AccState extends State<AccountsPage> {
           const SizedBox(height: 8),
           OutlinedButton(onPressed: () => _draw(false), child: Text(Tr.t('🤝 سحب لشريك'))),
           const SizedBox(height: 8),
-          OutlinedButton(onPressed: _hold, child: Text(Tr.t('🏗️ حجز استديو جديد (سحب لحد ما أضيفه)')))),
+          OutlinedButton(onPressed: _hold, child: Text(Tr.t('🏗️ حجز استديو جديد (سحب لحد ما أضيفه)'))),
           Builder(builder: (_) {
             final hs = UnitOps.holds(S, (ws == 'all' || ws == '-') ? '' : ws);
             if (hs.isEmpty) return const SizedBox.shrink();
