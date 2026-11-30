@@ -10,6 +10,7 @@ import '../core/store.dart';
 import 'theme.dart';
 import 'dialogs.dart';
 import 'shell.dart';
+import 'ai_bot.dart';
 
 /// 🤖 المساعد الشخصي — بيجاوب من أرقامك، يكتب واتساب، ينصح، وينفّذ بعد موافقتك، ويتعلم من تصحيحاتك
 class AiPage extends StatefulWidget {
@@ -114,7 +115,7 @@ class _AiState extends State<AiPage> {
 
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Tr.dir, child: Scaffold(
-        appBar: AppBar(title: const Text('🤖 المساعد الشخصي'), actions: [
+        appBar: AppBar(title: const Row(mainAxisSize: MainAxisSize.min, children: [AiBot(size: 34), SizedBox(width: 8), Text('المساعد الشخصي')]), actions: [
           IconButton(tooltip: 'اللي اتعلمه', onPressed: _memPage, icon: Badge(isLabelVisible: Agent.mem.isNotEmpty, label: Text('${Agent.mem.length}'), child: const Icon(Icons.psychology_outlined))),
           if (h.isNotEmpty) IconButton(tooltip: 'محادثة جديدة', onPressed: () => setState(h.clear), icon: const Icon(Icons.refresh)),
         ]),

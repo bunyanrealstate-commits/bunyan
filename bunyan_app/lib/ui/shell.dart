@@ -18,6 +18,7 @@ import 'link.dart';
 import 'more.dart';
 import 'upd.dart';
 import 'ai.dart';
+import 'ai_bot.dart';
 import 'skins.dart';
 import 'expenses.dart';
 import '../core/native.dart';
@@ -248,11 +249,11 @@ class _AiBubbleState extends State<AiBubble> {
             child: AnimatedScale(
               scale: drag ? 1.15 : 1, duration: const Duration(milliseconds: 120),
               child: Material(
-                color: kNavy, shape: const CircleBorder(), elevation: drag ? 10 : 6, shadowColor: Colors.black54,
+                color: Colors.white, shape: const CircleBorder(), elevation: drag ? 10 : 6, shadowColor: Colors.black54,
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())),
-                  child: const SizedBox(width: sz, height: sz, child: Center(child: Text('🤖', style: TextStyle(fontSize: 22)))),
+                  child: const SizedBox(width: sz, height: sz, child: Center(child: AiBot(size: sz - 2))),
                 ),
               ),
             ),
