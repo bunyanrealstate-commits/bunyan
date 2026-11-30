@@ -1,0 +1,27 @@
+Analyzing lib...                                                
+
+   info • Unnecessary cast • lib/core/merge3.dart:46:24 • unnecessary_cast
+   info • Unnecessary cast • lib/core/merge3.dart:47:24 • unnecessary_cast
+   info • The declaration '_h' isn't referenced • lib/ui/accounts.dart:143:10 • unused_element
+warning • The '!' will have no effect because the receiver can't be null • lib/ui/accounts.dart:177:100 • unnecessary_non_null_assertion
+   info • The declaration '_sec' isn't referenced • lib/ui/contract.dart:618:10 • unused_element
+warning • Unused import: 'theme.dart' • lib/ui/dialogs.dart:4:8 • unused_import
+warning • The value of the field '_fails' isn't used • lib/ui/lock.dart:56:29 • unused_field
+warning • Unused import: 'theme.dart' • lib/ui/reminders.dart:7:8 • unused_import
+warning • Unused import: 'groups.dart' • lib/ui/shell.dart:8:8 • unused_import
+warning • Unused import: 'accounts.dart' • lib/ui/shell.dart:9:8 • unused_import
+warning • Unused import: 'contract.dart' • lib/ui/shell.dart:12:8 • unused_import
+warning • Unused import: 'home.dart' • lib/ui/shell.dart:16:8 • unused_import
+warning • Unused import: 'units.dart' • lib/ui/shell.dart:17:8 • unused_import
+warning • Unused import: 'more.dart' • lib/ui/shell.dart:19:8 • unused_import
+warning • Unused import: 'upd.dart' • lib/ui/shell.dart:20:8 • unused_import
+warning • Unused import: 'expenses.dart' • lib/ui/shell.dart:27:8 • unused_import
+warning • The member 'notifyListeners' can only be used within 'package:flutter/src/foundation/change_notifier.dart' or a test • lib/ui/skins.dart:30:103 • invalid_use_of_visible_for_testing_member
+warning • The member 'notifyListeners' can only be used within instance members of subclasses of 'package:flutter/src/foundation/change_notifier.dart' • lib/ui/skins.dart:30:103 • invalid_use_of_protected_member
+warning • The member 'notifyListeners' can only be used within 'package:flutter/src/foundation/change_notifier.dart' or a test • lib/ui/tabs.dart:65:116 • invalid_use_of_visible_for_testing_member
+warning • The member 'notifyListeners' can only be used within instance members of subclasses of 'package:flutter/src/foundation/change_notifier.dart' • lib/ui/tabs.dart:65:116 • invalid_use_of_protected_member
+warning • The member 'notifyListeners' can only be used within 'package:flutter/src/foundation/change_notifier.dart' or a test • lib/ui/tabs.dart:66:100 • invalid_use_of_visible_for_testing_member
+warning • The member 'notifyListeners' can only be used within instance members of subclasses of 'package:flutter/src/foundation/change_notifier.dart' • lib/ui/tabs.dart:66:100 • invalid_use_of_protected_member
+   info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/services.dart' • lib/ui/upd.dart:3:8 • unnecessary_import
+
+23 issues found. (ran in 18.0s)
