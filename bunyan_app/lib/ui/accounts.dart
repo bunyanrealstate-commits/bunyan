@@ -9,6 +9,7 @@ import 'dialogs.dart';
 import 'shell.dart';
 import 'explain.dart';
 import 'dash.dart';
+import '../core/unit.dart';
 
 /// الحسابات: الرصيد النقدي، التأمينات، قفل الشهور، الدفتر — نفس accTab في القديم
 class AccountsPage extends StatefulWidget {
@@ -63,6 +64,24 @@ class _AccState extends State<AccountsPage> {
           ]),
           const SizedBox(height: 8),
           OutlinedButton(onPressed: () => _draw(false), child: Text(Tr.t('🤝 سحب لشريك'))),
+          const SizedBox(height: 8),
+          OutlinedButton(onPressed: _hold, child: Text(Tr.t('🏗️ حجز استديو جديد (سحب لحد ما أضيفه)')))),
+          Builder(builder: (_) {
+            final hs = UnitOps.holds(S, (ws == 'all' || ws == '-') ? '' : ws);
+            if (hs.isEmpty) return const SizedBox.shrink();
+            return Container(
+              margin: const EdgeInsets.only(top: 10), padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFBFD3F2))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('🏗️ ${Tr.t('محجوز لاستديو جديد')}: ${money(hs.fold(0.0, (s, a) => s - n0(a['a'])))}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                Text(Tr.t('بيتخصم من الرصيد دلوقتي، ولما تضيف الاستديو بيتحسب من دفعاته'), style: const TextStyle(fontSize: 12, color: kMuted)),
+                for (final a in hs) Row(children: [
+                  Expanded(child: Text('${money(-n0(a['a']))} • ${iso(DateTime.fromMillisecondsSinceEpoch(n0(a['at']).toInt()))}${str(a['n']).isEmpty ? '' : ' • ${str(a['n'])}'}', style: const TextStyle(fontSize: 13))),
+                  TextButton(onPressed: () => _unhold(a), child: Text(Tr.t('رجعت الفلوس'))),
+                ]),
+              ]),
+            );
+          }),
           const SizedBox(height: 10),
           Builder(builder: (_) { final gk = (ws == 'all' || ws == '-') ? '' : ws; final nt = str(obj(S['cnote'])?[gk]);
             return InkWell(borderRadius: BorderRadius.circular(14), onTap: () => _note(gk, nt), child: Container(
@@ -88,7 +107,7 @@ class _AccState extends State<AccountsPage> {
             for (final a in ad.take(60)) ListTile(dense: true, title: Text(str(a['w']), maxLines: 2, overflow: TextOverflow.ellipsis),
               subtitle: Text(iso(DateTime.fromMillisecondsSinceEpoch(n0(a['at']).toInt()))),
               trailing: ptxt(moneyRaw(n0(a['a'])), style: TextStyle(fontWeight: FontWeight.bold, color: n0(a['a']) < 0 ? kRed : kGreen)),
-              onLongPress: a['k'] == 'draw' ? () => _delAdj(a) : null),
+              onLongPress: (a['k'] == 'draw' || a['k'] == 'hold') ? () => _delAdj(a) : null),
           ]);
         }),
         _h(Tr.t('🔐 التأمينات'), action: TextButton.icon(onPressed: () => _dep(null), icon: const Icon(Icons.add), label: Text(Tr.t('تأمين')))),
@@ -164,6 +183,29 @@ class _AccState extends State<AccountsPage> {
     l.add({'id': Act.uid(), 'at': at, 'a': -(a == a.roundToDouble() ? a.toInt() : a), 'k': 'draw', 'p': who, 'g': g, 'w': 'سحب ${who == '__me' ? 'شخصي ($me)' : 'لـ $who'}${w.isNotEmpty ? ' — $w' : ''}', 'n': w});
     await Store.I.save(log: '💸 سحب ${money(a)} — ${who == '__me' ? me : who}');
     if (mounted) { setState(() {}); toast(context, 'اتسجل السحب: ${money(a)} — بيتخصم من النقدي ومش بيأثر على الربح'); }
+  }
+
+  /// 🏗️ حجز استديو جديد: بيتخصم من النقدي لحد ما الاستديو يتضاف
+  Future<void> _hold() async {
+    final g = (ws == 'all' || ws == '-') ? '' : ws;
+    final o = await formDlg(context, Tr.t('🏗️ حجز استديو جديد'), [
+      FieldSpec('a', Tr.t('المبلغ اللي سحبته للحجز'), type: 'n'), FieldSpec('d', Tr.t('التاريخ'), type: 'd', v: Act.td()), FieldSpec('w', Tr.t('ملاحظة (الشركة / الفيلا)')),
+    ]);
+    if (o == null) return;
+    final a = (double.tryParse(o['a'] ?? '') ?? 0).abs();
+    if (a == 0) { if (mounted) toast(context, Tr.t('اكتب المبلغ')); return; }
+    final d = o['d'] ?? Act.td();
+    final at = (d.isNotEmpty && d != Act.td()) ? pd(d).millisecondsSinceEpoch + 12 * 3600000 : Act.now();
+    final w = (o['w'] ?? '').trim();
+    final l = S['adj'] is List ? S['adj'] as List : (S['adj'] = <dynamic>[]);
+    l.add({'id': Act.uid(), 'at': at, 'a': -(a == a.roundToDouble() ? a.toInt() : a), 'k': 'hold', 'g': g, 'n': w, 'w': '🏗️ حجز استديو جديد${w.isNotEmpty ? ' — $w' : ''}'});
+    await Store.I.save(log: '🏗️ حجز استديو جديد ${money(a)}');
+    if (mounted) { setState(() {}); toast(context, 'اتسحب ${money(a)} للحجز — لما تضيف الاستديو هيتحسب من دفعاته'); }
+  }
+  Future<void> _unhold(Obj a) async {
+    if (!await confirmDlg(context, 'الحجز اتلغى والـ ${money(-n0(a['a']))} رجعوا للرصيد؟', ok: Tr.t('أيوه رجعوا'))) return;
+    (S['adj'] as List).remove(a); await Store.I.save(log: '↩️ إلغاء حجز استديو ${money(-n0(a['a']))}');
+    if (mounted) setState(() {});
   }
 
   /// 📝 ملاحظة دايمة (S.cnote زي القديم)

@@ -109,5 +109,15 @@ class UnitOps {
     return nu;
   }
 
+  /* 🏗️ حجز استديو جديد: فلوس اتسحبت من الرصيد لحد ما الاستديو يتضاف
+     (adj k:'hold' بالسالب) — لما الاستديو يتضاف الحجز بيتشال وبيتسجل مكانه اللي اتدفع فعلاً */
+  static List<Obj> holds(Obj S, String g) => [for (final a in objs(S['adj'])) if (a['k'] == 'hold' && str(a['g']) == g) a];
+  /// بيشيل الحجوزات المختارة (الاستديو اتضاف ودفعاته اتسجلت من الرصيد)
+  void useHolds(List<String> ids, Obj nu) {
+    final l = _l('adj');
+    l.removeWhere((a) => a is Map && a['k'] == 'hold' && ids.contains(str(a['id'])));
+    if (ids.isNotEmpty) nu['holdUsed'] = ids.length;
+  }
+
   static num _num(double v) => v == v.roundToDouble() && v.abs() < 9e15 ? v.toInt() : v;
 }

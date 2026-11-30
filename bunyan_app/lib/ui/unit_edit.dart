@@ -22,6 +22,7 @@ class _UnitEditState extends State<UnitEdit> {
   String g = '', fsrc = 'cash', src = 'cash', start = '', pstart = '';
   bool mo = false;
   Obj? u;
+  final useH = <String>{}; // الحجوزات اللي هتتحسب من الاستديو ده
   late UnitOps op;
 
   @override
@@ -33,6 +34,7 @@ class _UnitEditState extends State<UnitEdit> {
     final ws = Ws.I.resolve();
     g = u != null ? str(x['g']) : ((ws == 'all' || ws == '-') ? '' : ws);
     start = truthy(x['start']) ? str(x['start']) : Act.td();
+    if (u == null) { final hs = UnitOps.holds(Store.I.S, g); if (hs.length == 1) useH.add(str(hs.first['id'])); }
     fsrc = u != null ? ((op.fsrcOf(x) == 'cash' && n0(x['capF']) > 0) ? 'mix' : op.fsrcOf(x)) : 'cash';
     for (final e in {
       'name': str(x['name']), 'company': str(x['company']), 'grace': truthy(x['grace']) ? str(x['grace']) : '0', 'cm': x['cm'] != null ? str(x['cm']) : '12',
@@ -76,6 +78,17 @@ class _UnitEditState extends State<UnitEdit> {
           items: [for (final x in fso) DropdownMenuItem(value: x[0], child: Text(x[1], overflow: TextOverflow.ellipsis))], onChanged: (v) => setState(() => fsrc = v ?? '')),
         if (fsrc == 'mix') ...[const SizedBox(height: 10), _tf('fmx', Tr.t('المبلغ من أموالي الخاصة (والباقي من الرصيد النقدي)'), num: true)],
         if (paidFromCash) ...[const SizedBox(height: 10), _tf('pmx', Tr.t('دفعات الشركة اللي اتدفعت من الرصيد: كام منها كان من أموالي الخاصة؟ (0 = كلها من النقدي)'), num: true)],
+        if (isNew && UnitOps.holds(Store.I.S, g).isNotEmpty) ...[
+          _h(Tr.t('🏗️ فلوس الحجز')),
+          Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: const Color(0xFFEFF6FF), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFBFD3F2))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(Tr.t('علّم على الحجز اللي كان للاستديو ده: هيتشال، ومكانه بيتخصم اللي هتكتبه هنا (أول دفعة + العفش) من الرصيد'), style: const TextStyle(fontSize: 12.5, height: 1.5)),
+              for (final a in UnitOps.holds(Store.I.S, g)) CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
+                value: useH.contains(str(a['id'])), onChanged: (v) => setState(() { if (v == true) { useH.add(str(a['id'])); src = 'cash'; if (fsrc == '' || fsrc == 'old') fsrc = 'cash'; } else { useH.remove(str(a['id'])); } }),
+                title: Text('${money(-n0(a['a']))}${str(a['n']).isEmpty ? '' : ' — ${str(a['n'])}'}'), subtitle: Text(iso(DateTime.fromMillisecondsSinceEpoch(n0(a['at']).toInt())))),
+              if (useH.isNotEmpty) Text(Tr.t('⚠️ خلي «من أين دُفعت؟» = من الرصيد النقدي، عشان الفلوس متتخصمش مرتين ولا تضيع'), style: const TextStyle(fontSize: 12, color: kMuted)),
+            ])),
+        ],
         if (isNew) ...[
           _h(Tr.t('دفعات الشركة المدفوعة الآن')),
           DropdownButtonFormField<String>(value: src, isExpanded: true, decoration: InputDecoration(labelText: Tr.t('من أين دُفعت؟ (حصتك)'), border: OutlineInputBorder()),
@@ -98,6 +111,7 @@ class _UnitEditState extends State<UnitEdit> {
     if (isNew) { o.addAll({'pstart': pstart, 'first': c['first']!.text.trim().isEmpty ? '' : _nn('first'), 'mo': mo, 'n': _nn('n'), 'paidN': _nn('paidN'), 'src': src, 'mx': _nn('mx')}); }
     o['furn'] = _nn('furn'); o['fsrc'] = fsrc; o['fmx'] = _nn('fmx'); if (paidFromCash) o['pmx'] = c['pmx']!.text.trim();
     final nu = op.save(widget.id, o);
+    if (isNew) op.useHolds([for (final a in UnitOps.holds(Store.I.S, g)) if (useH.contains(str(a['id']))) str(a['id'])], nu);
     await Store.I.save(log: isNew ? '🏠 استديو جديد: ${str(nu['name'])}' : '✏️ عدّلت الاستديو: ${str(nu['name'])}');
     if (!mounted) return;
     if (isNew) {
