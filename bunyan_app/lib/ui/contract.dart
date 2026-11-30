@@ -507,21 +507,33 @@ class _CtState extends State<ContractPage> {
     }
     final t = _c(k); final ltr = num || k == 'ph' || k == 'tid' || k == 'lid' || k == 'cq';
     return Padding(padding: const EdgeInsets.only(bottom: 8), child: Focus(
+      skipTraversal: true,
       onFocusChange: (on) {
         if (on) { _editing = k; if (t.selection.baseOffset <= 0) t.selection = TextSelection.collapsed(offset: t.text.length); } // المؤشر في آخر الكلام
         else if (_editing == k) { _editing = null; }
       },
       child: TextField(
-      controller: t, textDirection: ltr ? TextDirection.ltr : null, textAlign: ltr ? TextAlign.right : TextAlign.start,
+      controller: t, textInputAction: TextInputAction.next, textDirection: ltr ? TextDirection.ltr : null, textAlign: ltr ? TextAlign.right : TextAlign.start,
       onTap: () { if (t.selection.isCollapsed && t.selection.baseOffset == 0 && t.text.isNotEmpty) t.selection = TextSelection.collapsed(offset: t.text.length); }, keyboardType: num ? const TextInputType.numberWithOptions(decimal: true) : (k == 'ph' ? TextInputType.phone : TextInputType.text),
       style: const TextStyle(fontSize: 14),
       decoration: InputDecoration(labelText: lb, hintText: hint, border: const OutlineInputBorder(), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          suffixIcon: t.text.isEmpty ? null : IconButton(tooltip: 'امسح', visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18, color: kMuted), onPressed: () { _deb?.cancel(); t.clear(); _set(k, ''); }),
+          suffixIcon: t.text.isEmpty ? null : ExcludeFocus(child: IconButton(tooltip: 'امسح', visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18, color: kMuted), onPressed: () { _deb?.cancel(); t.clear(); _set(k, ''); })),
           suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 20)),
       // بيتحفظ وانت بتكتب/بتمسح (من غير ما تحتاج تدوس برّه)
       onChanged: (x) { final had = x.isNotEmpty; _deb?.cancel(); _deb = Timer(const Duration(milliseconds: 700), () => _set(k, t.text)); if (had != (str(f[k]).isNotEmpty)) setState(() {}); },
-      onSubmitted: (x) { _deb?.cancel(); _set(k, x); }, onTapOutside: (_) { FocusManager.instance.primaryFocus?.unfocus(); _deb?.cancel(); _set(k, t.text); }, onEditingComplete: () { _deb?.cancel(); _set(k, t.text); },
+      onSubmitted: (x) { _deb?.cancel(); _set(k, x); }, onTapOutside: (_) { FocusManager.instance.primaryFocus?.unfocus(); _deb?.cancel(); _set(k, t.text); }, onEditingComplete: () { _deb?.cancel(); _set(k, t.text); _nextField(); },
     )));
+  }
+
+  /// ✓ في الكيبورد: يثبّت اللي اتكتب وينقل على الخانة اللي بعدها (يعدّي الزراير) — لو مفيش، يقفل الكيبورد
+  void _nextField() {
+    final cur = FocusManager.instance.primaryFocus; final sc = cur?.nearestScope;
+    if (cur == null || sc == null) return;
+    // خانات الكتابة بترتيبها في الصفحة (من فوق لتحت)
+    final L = [for (final n in sc.traversalDescendants) if (n.context?.findAncestorWidgetOfExactType<EditableText>() != null) n];
+    final i = L.indexOf(cur);
+    if (i >= 0 && i + 1 < L.length) { L[i + 1].requestFocus(); final cx = L[i + 1].context; if (cx != null) Scrollable.ensureVisible(cx, alignment: .3, duration: const Duration(milliseconds: 250)); return; }
+    cur.unfocus();
   }
 
   Widget _chip(String t, Color c0, VoidCallback on) => Expanded(child: InkWell(borderRadius: BorderRadius.circular(99), onTap: busy ? null : on, child: Container(
