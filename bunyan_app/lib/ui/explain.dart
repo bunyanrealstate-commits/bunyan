@@ -268,19 +268,21 @@ void compareSheet(BuildContext context, Engine e) {
 /* ───────── جدول بندين (البند / المبلغ) زي tbl ───────── */
 Widget kvTable(List<List<dynamic>> rows) => Container(
       margin: const EdgeInsets.only(top: 8),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFB9C0CC))),
-      child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Column(children: [
-        Container(color: const Color(0xFFF1F3F7), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10), child: const Row(children: [Expanded(child: Text('البند', style: TextStyle(fontWeight: FontWeight.w800))), Text('المبلغ', style: TextStyle(fontWeight: FontWeight.w800))])),
-        for (final r in rows) Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFDDE1E8)))),
-          child: Row(children: [
-            Expanded(child: Text(r[0] as String, style: TextStyle(fontWeight: r.length > 2 && r[2] == true ? FontWeight.w900 : FontWeight.w600, fontSize: 13.5))),
-            const SizedBox(width: 10),
-            ptxt(moneyRaw(r[1] as num), style: TextStyle(fontWeight: FontWeight.w900, color: r.length > 2 && r[2] == true ? sign(r[1] as num) : kInk)),
-          ]),
-        ),
-      ])),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: kBd)),
+      child: Column(children: [
+        for (final (i, r) in rows.indexed) Builder(builder: (_) {
+          final tot = r.length > 2 && r[2] == true;
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(color: tot ? const Color(0xFFF6F8FB) : null, border: i == 0 ? null : const Border(top: BorderSide(color: Color(0xFFEDF0F4))), borderRadius: tot && i == rows.length - 1 ? const BorderRadius.vertical(bottom: Radius.circular(14)) : null),
+            child: Row(children: [
+              Expanded(child: Text(r[0] as String, style: TextStyle(fontWeight: tot ? FontWeight.w800 : FontWeight.w500, fontSize: 13.5, color: tot ? kInk : const Color(0xFF334155), height: 1.4))),
+              const SizedBox(width: 12),
+              ptxt(moneyRaw(r[1] as num), style: TextStyle(fontWeight: FontWeight.w800, fontSize: tot ? 15 : 14, color: tot ? deep(sign(r[1] as num)) : ((r[1] as num) < 0 ? deep(kRed) : kInk))),
+            ]),
+          );
+        }),
+      ]),
     );
 
 /// وضعي المالي اليوم (fpTbl)

@@ -40,7 +40,7 @@ class _AccState extends State<AccountsPage> {
     final ymK = months.keys.toList()..sort((a, b) => b.compareTo(a));
     return Directionality(textDirection: Tr.dir, child: Scaffold(
       appBar: widget.inTab ? null : AppBar(title: Text(Tr.t('الحسابات'))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(10, 10, 14, 40), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 40), children: [
         // ───── نفس ترتيب حسابات بنيان القديم ─────
         Builder(builder: (_) { final rp = e.rcvP(), an = e.annW(); final mine = S['pmode'] == 'me'; return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: BStat(mine ? Tr.t('ربحي حتى اليوم') : Tr.t('ربح المجموعة حتى اليوم'), rp['profit']!, c: rp['profit']! < 0 ? kRed : kOk, sub: 'على الإيجار المقبوض (${(rp['mo']! * 10).round() / 10} شهر): ${money(rp['rev']!)}', onTap: () => eqProfit(context, e))),
@@ -51,7 +51,8 @@ class _AccState extends State<AccountsPage> {
         BCard(c: const Color(0xFF7C3AED), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           InkWell(onTap: () => eqCash(context, e), child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('💵 الرصيد النقدي: ${money(cash)}  🧮', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Text(Tr.t('💵 الرصيد النقدي'), style: const TextStyle(color: kMuted, fontWeight: FontWeight.w700, fontSize: 13)),
+              ptxt(money(cash), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 26, height: 1.2, color: deep(cash < 0 ? kRed : kGreen))),
               Text('السيولة الصافية بعد التأمينات المحجوزة: ${money(cash - held)}', style: const TextStyle(color: kMuted, fontSize: 12.5)),
             ])),
             IconButton(onPressed: _setCash, tooltip: Tr.t('عدّل الرصيد'), icon: const Icon(Icons.edit_outlined)),

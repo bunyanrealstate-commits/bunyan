@@ -17,13 +17,28 @@ class ExpensesPage extends StatelessWidget {
     final l = e.SE()..sort((a, b) => str(b['d']).compareTo(str(a['d'])));
     final total = l.fold(0.0, (s, x) => s + n0(x['a']) * (truthy(x['n']) ? n(x['n']) : 1));
     return Stack(children: [
-      ListView(padding: const EdgeInsets.fromLTRB(10, 10, 14, 90), children: [
-        Card(child: ListTile(title: Text(Tr.t('إجمالي المصاريف')), trailing: ptxt(moneyRaw(total), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: kRed)))),
-        if (l.isEmpty) Padding(padding: EdgeInsets.all(30), child: Text(Tr.t('مفيش مصاريف'), textAlign: TextAlign.center)),
+      ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 90), children: [
+        Surf(pad: const EdgeInsets.fromLTRB(14, 14, 14, 14), child: Row(children: [
+          const IcoBox(emoji: '🧾', c: kRed, size: 44), const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(Tr.t('إجمالي المصاريف'), style: const TextStyle(color: kMuted, fontWeight: FontWeight.w700, fontSize: 13)),
+            ptxt(moneyRaw(total), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 24, height: 1.2, color: total > 0 ? deep(kRed) : kInk)),
+          ])),
+          Text('${l.length} ${Tr.t('مصروف')}', style: const TextStyle(color: kMuted, fontWeight: FontWeight.w700, fontSize: 12.5)),
+        ])),
+        const SizedBox(height: 10),
+        if (l.isEmpty) Padding(padding: const EdgeInsets.fromLTRB(20, 50, 20, 20), child: Column(children: [
+          const IcoBox(emoji: '🧾', c: kAc, size: 64),
+          const SizedBox(height: 14),
+          Text(Tr.t('مفيش مصاريف'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: kInk)),
+          const SizedBox(height: 4),
+          Text(Tr.t('سجّل أي مصروف (صيانة، كهرباء، عمولة…) من زرار «مصروف» تحت'), textAlign: TextAlign.center, style: const TextStyle(color: kMuted, fontSize: 13, height: 1.5)),
+        ])),
         for (final x in l) Card(child: ListTile(
-          title: Text(str(x['w']).isEmpty ? Tr.t('مصروف') : str(x['w']), style: const TextStyle(fontWeight: FontWeight.bold)),
+          leading: const IcoBox(emoji: '🧾', c: kRed, size: 36),
+          title: Text(str(x['w']).isEmpty ? Tr.t('مصروف') : str(x['w'])),
           subtitle: Text('${str(x['d'])}${truthy(x['u']) ? '  •  ${Priv.un(e.U(x['u'])?['name'])}' : ''}${n0(x['n']) > 1 ? '  •  يتكرر ${str(x['n'])} شهور' : ''}'),
-          trailing: ptxt(moneyRaw(n0(x['a'])), style: const TextStyle(fontWeight: FontWeight.bold)),
+          trailing: ptxt(moneyRaw(n0(x['a'])), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: kInk)),
           onTap: () => edit(context, x),
           onLongPress: () async {
             if (!await lockOk(context, [str(x['d'])]) || !context.mounted) return;
@@ -32,7 +47,7 @@ class ExpensesPage extends StatelessWidget {
         )),
         if (l.isNotEmpty) Padding(padding: EdgeInsets.all(8), child: Text(Tr.t('دوس على المصروف تعدّله — ودوس مطوّل تمسحه'), textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 12))),
       ]),
-      Positioned(left: 16, bottom: 16, child: FloatingActionButton.extended(onPressed: () => edit(context, null), icon: const Icon(Icons.add), label: Text(Tr.t('مصروف')))),
+      PositionedDirectional(end: 16, bottom: 16, child: FloatingActionButton.extended(heroTag: 'ne', onPressed: () => edit(context, null), icon: const Icon(Icons.add), label: Text(Tr.t('مصروف')))),
     ]);
   }
 

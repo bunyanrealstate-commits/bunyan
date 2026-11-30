@@ -139,7 +139,7 @@ class _UnitDetailState extends State<UnitDetail> {
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => UnitEdit(str(u['id']))));
       })]),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaseEdit(u, null))), icon: const Icon(Icons.person_add), label: Text(Tr.t('عقد مستأجر جديد'))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(10, 10, 14, 90), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 90), children: [
         RenBox(u, () { if (mounted) setState(() {}); }),
         GraceBox(u),
         Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

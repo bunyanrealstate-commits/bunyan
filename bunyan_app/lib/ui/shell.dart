@@ -244,7 +244,7 @@ class _AiBubbleState extends State<AiBubble> {
       final W = bc.maxWidth, H = bc.maxHeight;
       final top = mq.padding.top + 66, bot = H - mq.padding.bottom - (Skin.classic ? 16 : 84) - sz; // تحت الهيدر وفوق الشريط اللي تحت
       final minX = 8.0, maxX = W - sz - 8;
-      fx ??= Tr.dir == TextDirection.rtl ? 0.0 : 1.0; fy ??= 1.0;
+      fx ??= Tr.dir == TextDirection.rtl ? 1.0 : 0.0; fy ??= 1.0; // عكس زرار الإضافة (+) عشان مايتغطّوش
       final x = minX + fx! * (maxX - minX), y = top + fy! * (bot > top ? bot - top : 0);
       void put(double nx, double ny) { fx = ((nx - minX) / (maxX - minX)).clamp(0.0, 1.0); fy = bot > top ? ((ny - top) / (bot - top)).clamp(0.0, 1.0) : 0; }
       return Stack(children: [
