@@ -60,6 +60,7 @@ class _ShellState extends State<Shell> {
     super.initState();
     Store.I.addListener(_r); Ws.I.addListener(_r); Shell.tabN.addListener(_r);
     Native.init();
+    AiChat.onReady = _aiReady;
     Native.takeLink().then((ok) { if (!ok && Store.I.linked) Store.I.sync(); });
     Future.delayed(const Duration(seconds: 5), () => Updater.check());
     Future.delayed(const Duration(seconds: 3), () => Rem.schedule());
@@ -72,6 +73,14 @@ class _ShellState extends State<Shell> {
   Timer? _hkT;
   late final _life = _Life(() { HQ.maybeShow(); Native.takeLink().then((ok) { if (!ok && Store.I.linked) Store.I.sync(); }); Updater.check(force: Updater.needPerm || Updater.state.value != null).then((m) { if (m != null && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m))); }); });
   void _r() { if (mounted) setState(() {}); }
+  void _aiReady(String pv) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      duration: const Duration(seconds: 8), behavior: SnackBarBehavior.floating,
+      content: Text('🤖 رد المساعد جهز: ${pv.length > 70 ? '${pv.substring(0, 70)}…' : pv}', maxLines: 2, overflow: TextOverflow.ellipsis),
+      action: SnackBarAction(label: 'افتح', onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage()))),
+    ));
+  }
   @override
   void dispose() { Store.I.removeListener(_r); Store.I.removeListener(Rem.later); Ws.I.removeListener(_r); Shell.tabN.removeListener(_r); WidgetsBinding.instance.removeObserver(_life); _hkT?.cancel(); super.dispose(); }
 
@@ -214,12 +223,16 @@ class AiBubble extends StatefulWidget {
 
 class _AiBubbleState extends State<AiBubble> {
   static const sz = 48.0;
+  void _ch() { if (mounted) setState(() {}); }
+  @override
+  void dispose() { AiChat.I.removeListener(_ch); super.dispose(); }
   double? fx, fy; // مكانها كنسبة من الشاشة (0..1) عشان يفضل صح لو الشاشة لفّت
   bool drag = false;
 
   @override
   void initState() {
     super.initState();
+    AiChat.I.addListener(_ch);
     final p = obj(Store.I.cfg['aiPos']);
     if (p != null) { fx = n0(p['x']).toDouble().clamp(0.0, 1.0); fy = n0(p['y']).toDouble().clamp(0.0, 1.0); }
   }
@@ -253,7 +266,11 @@ class _AiBubbleState extends State<AiBubble> {
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())),
-                  child: const SizedBox(width: sz, height: sz, child: Center(child: AiBot(size: sz - 2))),
+                  child: SizedBox(width: sz, height: sz, child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                    const AiBot(size: sz - 2),
+                    if (AiChat.I.busy) const SizedBox(width: sz + 4, height: sz + 4, child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF0F766E))),
+                    if (AiChat.I.unread) Positioned(top: -3, right: -3, child: Container(width: 16, height: 16, decoration: BoxDecoration(color: const Color(0xFFEF4444), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)))),
+                  ])),
                 ),
               ),
             ),

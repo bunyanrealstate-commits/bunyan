@@ -112,16 +112,16 @@ ${Ai.context(ws)}''';
     if (k.isEmpty) return AgentOut('⚠️ مفتاح Gemini المجاني مش موجود على الجهاز ده. قول لـ Claude ينقله لبنيان الجديد.', [], []);
     final contents = <Map<String, dynamic>>[for (final h in hist.where((h) => (h['t'] ?? '').isNotEmpty).toList().reversed.take(20).toList().reversed) {'role': h['r'] == 'u' ? 'user' : 'model', 'parts': [{'text': h['t']}]}, {'role': 'user', 'parts': [{'text': q}]}];
     final sys = _sys(ws);
-    final ms = await Ai.models(smart: true);
+    final ms = await Ai.models(); // ⚡ Flash الأول (أسرع بكتير من Pro)
     final text = StringBuffer(); final acts = <AgentAct>[]; final wa = <Map<String, String>>[];
     var mi = 0, tries = 0; final errs = <String>[];
     // لحد 5 لفّات: يقرا التفاصيل اللي محتاجها (lookup) وبعدين يجاوب/يجهّز التنفيذ
     for (var round = 0; round < 5 && mi < ms.length;) {
       final m = ms[mi];
-      final gc = <String, dynamic>{'temperature': 0.35, if (RegExp(r'gemini-(2\.5|[3-9])|latest').hasMatch(m)) 'thinkingConfig': {'thinkingBudget': m.contains('lite') ? 0 : -1}};
+      final gc = <String, dynamic>{'temperature': 0.35, if (RegExp(r'gemini-(2\.5|[3-9])|latest').hasMatch(m) && !m.contains('pro')) 'thinkingConfig': {'thinkingBudget': m.contains('lite') ? 0 : 384}};
       final body = jsonEncode({'systemInstruction': {'parts': [{'text': sys}]}, 'contents': contents, 'tools': [{'functionDeclarations': _tools}], 'generationConfig': gc});
       try {
-        final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body).timeout(Duration(seconds: m.contains('pro') ? 70 : 45));
+        final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body).timeout(const Duration(seconds: 30));
         if (r.statusCode != 200) {
           errs.add('${_short(m)}: ${r.statusCode}');
           // 503/500 = جوجل عليها ضغط لحظي، 429 = حد الدقيقة: نستنى شوية ونجرب نفس الموديل مرة كمان قبل ما ننقل للي بعده

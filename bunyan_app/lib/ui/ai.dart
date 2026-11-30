@@ -7,6 +7,7 @@ import '../core/agent.dart';
 import '../core/js.dart';
 import '../core/native.dart';
 import '../core/store.dart';
+import '../core/reminders.dart';
 import 'theme.dart';
 import 'dialogs.dart';
 import 'shell.dart';
@@ -21,19 +22,49 @@ class AiPage extends StatefulWidget {
 
 class _Msg { final String r; final String t; final List<AgentAct> acts; final List<Map<String, String>> wa; _Msg(this.r, this.t, [this.acts = const [], this.wa = const []]); }
 
+/// 🤖 المحادثة نفسها عايشة برّه الصفحة: تسأل وتخرج تشوف حاجة تانية، ولما الرد يجهز يجيلك تنبيه
+class AiChat extends ChangeNotifier {
+  static final I = AiChat();
+  final h = <_Msg>[];
+  bool busy = false, unread = false, open = false;
+  /// الصفحة الرئيسية بتسجّل هنا علشان تطلع «الرد جاهز — افتح»
+  static void Function(String preview)? onReady;
+
+  Future<void> send(String q) async {
+    q = q.trim(); if (q.isEmpty || busy) return;
+    final hist = [for (final m in h) {'r': m.r, 't': m.t.isEmpty && m.acts.isNotEmpty ? m.acts.map((a) => a.desc).join('\n') : m.t}];
+    h.add(_Msg('u', q)); busy = true; notifyListeners();
+    AgentOut o;
+    try { o = await Agent.run(q, hist, Ws.I.resolve()); } catch (e) { o = AgentOut('⚠️ $e', [], []); }
+    h.add(_Msg('a', o.text, o.acts, o.wa)); busy = false;
+    if (!open) {
+      unread = true;
+      final pv = o.text.isNotEmpty ? o.text.replaceAll('**', '') : (o.acts.isNotEmpty ? o.acts.first.desc : (o.wa.isNotEmpty ? '💬 رسالة واتساب جاهزة' : ''));
+      Rem.now('🤖 المساعد الشخصي رد عليك', pv.length > 160 ? '${pv.substring(0, 160)}…' : pv);
+      onReady?.call(pv);
+    }
+    notifyListeners();
+  }
+  void clear() { h.clear(); unread = false; notifyListeners(); }
+  void changed() => notifyListeners();
+}
+
 class _AiState extends State<AiPage> {
-  final h = <_Msg>[]; final c = TextEditingController(); bool busy = false; final sc = ScrollController();
+  final c = TextEditingController(); final sc = ScrollController();
+  AiChat get A => AiChat.I;
+  List<_Msg> get h => A.h;
+  bool get busy => A.busy;
+  void _ch() { if (mounted) { setState(() {}); _down(); } }
+  @override
+  void initState() { super.initState(); A.open = true; A.unread = false; A.addListener(_ch); Ai.models(); WidgetsBinding.instance.addPostFrameCallback((_) { A.changed(); _down(); }); }
+  @override
+  void dispose() { A.removeListener(_ch); A.open = false; c.dispose(); sc.dispose(); super.dispose(); }
   static const sug = ['لخّصلي وضعي المالي', 'مين متأخر في الإيجار؟', 'إيه الدفعات اللي عليا الشهر ده؟', 'رصيدي هيكفي دفعات الشهرين الجايين؟', 'عقود بتخلص قريب؟', 'صرفت كام على البنزين الشهر ده؟', 'أفتح استديو جديد ولا أستنى؟', 'اكتب رسالة لعميل عايز استديو مفروش 3500', 'فكّرني بكرة الساعة 10 أكلم الشركة'];
 
   Future<void> _send([String? q0]) async {
     final q = (q0 ?? c.text).trim(); if (q.isEmpty || busy) return;
-    final hist = [for (final m in h) {'r': m.r, 't': m.t.isEmpty && m.acts.isNotEmpty ? m.acts.map((a) => a.desc).join('\n') : m.t}];
-    setState(() { h.add(_Msg('u', q)); busy = true; c.clear(); });
-    _down();
-    final o = await Agent.run(q, hist, Ws.I.resolve());
-    if (!mounted) return;
-    setState(() { h.add(_Msg('a', o.text, o.acts, o.wa)); busy = false; });
-    _down();
+    c.clear();
+    await A.send(q);
   }
   void _down() async { await Future.delayed(const Duration(milliseconds: 60)); if (sc.hasClients) sc.animateTo(sc.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut); }
 
@@ -117,7 +148,7 @@ class _AiState extends State<AiPage> {
   Widget build(BuildContext context) => Directionality(textDirection: Tr.dir, child: Scaffold(
         appBar: AppBar(title: const Row(mainAxisSize: MainAxisSize.min, children: [AiBot(size: 34), SizedBox(width: 8), Text('المساعد الشخصي')]), actions: [
           IconButton(tooltip: 'اللي اتعلمه', onPressed: _memPage, icon: Badge(isLabelVisible: Agent.mem.isNotEmpty, label: Text('${Agent.mem.length}'), child: const Icon(Icons.psychology_outlined))),
-          if (h.isNotEmpty) IconButton(tooltip: 'محادثة جديدة', onPressed: () => setState(h.clear), icon: const Icon(Icons.refresh)),
+          if (h.isNotEmpty) IconButton(tooltip: 'محادثة جديدة', onPressed: busy ? null : A.clear, icon: const Icon(Icons.refresh)),
         ]),
         body: Column(children: [
           if (!Ai.on) const Card(color: Color(0xFFFFF7E6), child: Padding(padding: EdgeInsets.all(12), child: Text('مفتاح Gemini المجاني مش متنقل لسه. افتح بنيان القديم مرة وهيتنقل لوحده مع الربط.'))),
@@ -142,7 +173,7 @@ class _AiState extends State<AiPage> {
                 ]),
               ),
             ),
-            if (busy) const Padding(padding: EdgeInsets.all(12), child: Text('🧠 بيفكر ويراجع أرقامك…', style: TextStyle(color: kMuted))),
+            if (busy) const Padding(padding: EdgeInsets.all(12), child: Text('🧠 بيفكر… تقدر تخرج تشوف حاجة تانية، وهنبهك أول ما الرد يجهز', style: TextStyle(color: kMuted, height: 1.5))),
           ])),
           SafeArea(top: false, child: Padding(padding: const EdgeInsets.all(8), child: Row(children: [
             Expanded(child: TextField(controller: c, minLines: 1, maxLines: 4, textInputAction: TextInputAction.send, onSubmitted: (_) => _send(), decoration: const InputDecoration(hintText: 'اسأل أو قولي أعمل إيه…', border: OutlineInputBorder()))),

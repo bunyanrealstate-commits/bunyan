@@ -54,6 +54,15 @@ class Rem {
   /// لو بنيان القديم لسه متسطّب، هو اللي بيرن (علشان التذكير ميجيش مرتين)
   static Future<bool> oldInstalled() async { try { return await const MethodChannel('bny/link').invokeMethod<bool>('hasOld') ?? false; } catch (_) { return false; } }
 
+  /// 🔔 تنبيه فوري (مثلاً: رد المساعد الشخصي جهز)
+  static Future<void> now(String title, String body) async {
+    if (kIsWeb) return;
+    try {
+      await init();
+      await _n.show(777, title, body, const NotificationDetails(android: AndroidNotificationDetails('bny_ai', 'المساعد الشخصي', channelDescription: 'لما رد المساعد يجهز', importance: Importance.high, priority: Priority.high, styleInformation: BigTextStyleInformation(''))));
+    } catch (_) {}
+  }
+
   static Future<int> schedule() async {
     if (kIsWeb) return 0;
     await init();
