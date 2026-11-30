@@ -45,7 +45,7 @@ Future<Map<String, String>?> formDlg(BuildContext c, String title, List<FieldSpe
                     if (d != null) set(() => ctl[f.k]!.text = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}');
                   },
                   child: InputDecorator(decoration: InputDecoration(labelText: f.label, border: const OutlineInputBorder()), child: Text(ctl[f.k]!.text))))
-              : TextField(controller: ctl[f.k], keyboardType: f.type == 'n' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text, decoration: InputDecoration(labelText: f.label, border: const OutlineInputBorder()))),
+              : TextField(controller: ctl[f.k], minLines: f.type == 'm' ? 3 : 1, maxLines: f.type == 'm' ? 8 : 1, keyboardType: f.type == 'n' ? const TextInputType.numberWithOptions(decimal: true) : (f.type == 'm' ? TextInputType.multiline : TextInputType.text), decoration: InputDecoration(labelText: f.label, border: const OutlineInputBorder()))),
         ])),
         actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(Tr.t('إلغاء'))), FilledButton(onPressed: () => Navigator.pop(c, {for (final e in ctl.entries) e.key: e.value.text.trim()}), child: Text(Tr.t('حفظ')))],
       )));

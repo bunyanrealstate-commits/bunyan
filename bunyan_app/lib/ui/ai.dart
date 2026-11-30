@@ -134,6 +134,30 @@ class _AiState extends State<AiPage> {
         body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
           const Text('كل اللي بتصحّحه أو تقوله «افتكر» بيتحفظ هنا، والمساعد بيمشي عليه في كل رد.', style: TextStyle(color: kMuted)),
           const SizedBox(height: 10),
+          // 📥 يتعلم من Gemini
+          Card(color: const Color(0xFFEEF2FF), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('📥 علّمه من Gemini', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5, color: Color(0xFF3730A3))),
+            const SizedBox(height: 4),
+            const Text('اسأل Gemini زي ما انت متعود، ولما رده يعجبك: انسخ الرد (زرار النسخ تحت رد Gemini) وتعالى هنا. المساعد بيحفظ سؤالك والرد، ويفهم Gemini فهمك إزاي وجاب الإجابة منين ورتّبها إزاي — ويرد عليك بعد كده بنفس الطريقة.', style: TextStyle(height: 1.5, fontSize: 13)),
+            const SizedBox(height: 8),
+            FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF4F46E5)), onPressed: () => _gemAdd(ctx, ss), icon: const Icon(Icons.download), label: Text('ضيف سؤال ورد من Gemini${Agent.gex.isEmpty ? '' : ' (اتعلم من ${Agent.gex.length})'}')),
+          ]))),
+          for (final x in objs(Agent.gex).reversed) Card(child: ExpansionTile(
+            leading: Text(str(x['l']).isEmpty ? '⏳' : '✨', style: const TextStyle(fontSize: 20)),
+            title: Text(str(x['q']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+            subtitle: Text('رد Gemini • ${str(x['at'])}', style: const TextStyle(fontSize: 11.5, color: kMuted)),
+            childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 10), expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (str(x['l']).isNotEmpty) ...[const Text('🧠 اللي اتعلمه:', style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF3730A3))), SelectableText(str(x['l']), style: const TextStyle(height: 1.55)), const Divider()],
+              if (str(x['l']).isEmpty) TextButton.icon(onPressed: () async { toast(ctx, '⏳ بيحلّل الرد…'); final q = str(x['q']), a = str(x['a']); Agent.gex.removeWhere((y) => y is Map && y['id'] == x['id']); final l = await Agent.learnGemini(q, a); ss(() {}); if (ctx.mounted) toast(ctx, l.isEmpty ? '⚠️ محصلش تحليل دلوقتي (النت أو حد جوجل) — بس السؤال والرد محفوظين وبيتعلم منهم' : '✅ اتعلم'); }, icon: const Icon(Icons.refresh), label: const Text('حلّل الرد تاني')),
+              const Text('رد Gemini:', style: TextStyle(fontWeight: FontWeight.w800, color: kMuted)),
+              SelectableText(str(x['a']).length > 2500 ? '${str(x['a']).substring(0, 2500)}…' : str(x['a']), style: const TextStyle(height: 1.5, fontSize: 13)),
+              Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(onPressed: () async { Agent.gex.removeWhere((y) => y is Map && y['id'] == x['id']); await Store.I.save(log: '🗑 مسحت مثال Gemini من المساعد الشخصي'); ss(() {}); }, icon: const Icon(Icons.delete_outline, color: kRed), label: const Text('امسح', style: TextStyle(color: kRed)))),
+            ],
+          )),
+          const SizedBox(height: 6),
+          const Text('🧠 القواعد والتصحيحات', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+          const SizedBox(height: 10),
           if (M.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('لسه ماتعلمش حاجة — صحّحه أو قوله «افتكر إن…»', textAlign: TextAlign.center)),
           for (final x in M) Card(child: ListTile(title: Text(str(x['t'])), subtitle: Text(str(x['at'])), trailing: IconButton(icon: const Icon(Icons.delete_outline, color: kRed), onPressed: () async {
             Agent.mem.removeWhere((y) => y is Map && y['id'] == x['id']); await Store.I.save(log: '🧠 مسحت قاعدة من المساعد الشخصي'); ss(() {});
@@ -144,10 +168,28 @@ class _AiState extends State<AiPage> {
     if (mounted) setState(() {});
   }
 
+  /// 📥 سؤالك لـ Gemini + رده (الرد بيتلزق لوحده من الحافظة لو انت ناسخه)
+  Future<void> _gemAdd(BuildContext ctx, StateSetter ss) async {
+    var clip = '';
+    try { clip = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim() ?? ''; } catch (_) {}
+    if (!ctx.mounted) return;
+    final o = await formDlg(ctx, '📥 علّمه من Gemini', [
+      FieldSpec('q', 'سؤالك اللي سألته لـ Gemini (زي ما كتبته)', type: 'm'),
+      FieldSpec('a', 'رد Gemini (الصقه هنا)', type: 'm', v: clip.length > 40 ? clip : ''),
+    ]);
+    if (o == null || !ctx.mounted) return;
+    final q = (o['q'] ?? '').trim(), a = (o['a'] ?? '').trim();
+    if (q.isEmpty || a.isEmpty) { toast(ctx, 'محتاج السؤال والرد الاتنين'); return; }
+    toast(ctx, '⏳ بيحفظ ويفهم Gemini جاوب إزاي…');
+    final l = await Agent.learnGemini(q, a);
+    ss(() {});
+    if (ctx.mounted) toast(ctx, l.isEmpty ? '✅ اتحفظ — التحليل هيتعمل لما النت/جوجل يبقوا تمام (دوس «حلّل الرد تاني»)' : '✅ اتعلم من رد Gemini');
+  }
+
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Tr.dir, child: Scaffold(
         appBar: AppBar(title: const Row(mainAxisSize: MainAxisSize.min, children: [AiBot(size: 34), SizedBox(width: 8), Text('المساعد الشخصي')]), actions: [
-          IconButton(tooltip: 'اللي اتعلمه', onPressed: _memPage, icon: Badge(isLabelVisible: Agent.mem.isNotEmpty, label: Text('${Agent.mem.length}'), child: const Icon(Icons.psychology_outlined))),
+          IconButton(tooltip: 'اللي اتعلمه', onPressed: _memPage, icon: Badge(isLabelVisible: Agent.mem.isNotEmpty || Agent.gex.isNotEmpty, label: Text('${Agent.mem.length + Agent.gex.length}'), child: const Icon(Icons.psychology_outlined))),
           if (h.isNotEmpty) IconButton(tooltip: 'محادثة جديدة', onPressed: busy ? null : A.clear, icon: const Icon(Icons.refresh)),
         ]),
         body: Column(children: [

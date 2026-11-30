@@ -31,6 +31,51 @@ class Agent {
   static List<dynamic> get mem => (S['aimem'] is List) ? S['aimem'] as List : (S['aimem'] = <dynamic>[]);
   static Future<void> learn(String t) async { mem.add({'id': Act.uid(), 't': t.trim(), 'at': Act.td()}); await Store.I.save(log: '🧠 المساعد الشخصي اتعلم: ${t.trim()}'); }
 
+  /* ───── 📥 بيتعلم من ردود Gemini (أسئلة أسامه في تطبيق Gemini + ردوده) ───── */
+  static List<dynamic> get gex => (S['aiex'] is List) ? S['aiex'] as List : (S['aiex'] = <dynamic>[]);
+  /// بيحفظ السؤال والرد، وبيطلّع منهم الدرس: Gemini فهم السؤال إزاي، وجاب الإجابة منين، ورتّبها إزاي
+  static Future<String> learnGemini(String q, String a) async {
+    final x = <String, dynamic>{'id': Act.uid(), 'q': q.trim(), 'a': a.trim(), 'at': Act.td(), 'l': ''};
+    gex.add(x); while (gex.length > 40) { gex.removeAt(0); }
+    await Store.I.save(log: '📥 المساعد الشخصي اتعلم من رد Gemini: ${_cut(q.trim(), 60)}');
+    final k = Ai.key(); if (k.isEmpty) return '';
+    final pr = '''أسامه سأل Gemini السؤال ده وعجبه الرد. حلّل ليه الرد كويس عشان مساعد تاني يقلّده. اكتب بالعامية المصرية 3 لـ 5 نقط قصيرة بس (من غير مقدمة ومن غير نجوم):
+1) أسامه كان قاصد إيه بالظبط من السؤال (حتى لو مكتوب مختصر أو فيه أخطاء)، وإزاي Gemini فهمه.
+2) Gemini جاب الإجابة منين وإزاي فكّر فيها (حسبة، معلومة عامة، مقارنة، خطوات…).
+3) شكل الرد: بدأ بإيه، اترتب إزاي، طوله، ونبرته.
+4) قاعدة عامة يمشي عليها المساعد في أسئلة شبه دي.
+
+سؤال أسامه:
+${x['q']}
+
+رد Gemini:
+${_cut(str(x['a']), 6000)}''';
+    for (final m in await Ai.models()) {
+      try {
+        final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'contents': [{'role': 'user', 'parts': [{'text': pr}]}], 'generationConfig': {'temperature': 0.2}})).timeout(const Duration(seconds: 40));
+        if (r.statusCode != 200) continue;
+        final o = jsonDecode(utf8.decode(r.bodyBytes));
+        final t = ((((o['candidates'] as List?)?.firstOrNull?['content']?['parts'] as List?) ?? []).where((p) => p is Map && p['thought'] != true).map((p) => str(p['text'])).join()).replaceAll('**', '').trim();
+        if (t.isEmpty) continue;
+        x['l'] = t; await Store.I.save(log: '🧠 الدرس من رد Gemini اتحفظ'); return t;
+      } catch (_) {}
+    }
+    return '';
+  }
+
+  static String _cut(String t, int n) => t.length > n ? '${t.substring(0, n)}…' : t;
+  /// بيدخل في كل رد: الدروس + آخر كام سؤال ورد كاملين عشان يقلّد الأسلوب
+  static String _gemPart() {
+    final L = objs(gex); if (L.isEmpty) return '';
+    final b = StringBuffer('\n📥 أسامه بيسأل Gemini وعاجبه طريقته — اتعلم منها: افهم أسئلته زي ما Gemini فهمها، وفكّر وجيب الإجابة بنفس الطريقة، ورتّب ردك بنفس الأسلوب (بس بأرقامه الحقيقية لما السؤال عن شغله).\n');
+    final ls = [for (final x in L) if (str(x['l']).isNotEmpty) str(x['l'])];
+    if (ls.isNotEmpty) b.writeln('الدروس:\n${ls.reversed.take(15).map((l) => '• ${_cut(l, 700)}').join('\n')}');
+    b.writeln('\nأمثلة (سؤال أسامه ← رد Gemini):');
+    for (final x in L.reversed.take(6)) { b.writeln('س: ${_cut(str(x['q']), 300)}\nGemini: ${_cut(str(x['a']), 1500)}\n---'); }
+    return b.toString();
+  }
+
   static String _nz(String t) => t.toLowerCase().replaceAll(RegExp('[أإآ]'), 'ا').replaceAll('ة', 'ه').replaceAll('ى', 'ي').replaceAll(RegExp(r'[^\p{L}\p{N} ]', unicode: true), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   static double _sim(String a, String b) {
     a = _nz(a); b = _nz(b); if (a.isEmpty || b.isEmpty) return 0;
@@ -69,17 +114,19 @@ class Agent {
     final m = [for (final x in objs(mem)) '- ${str(x['t'])}'].join('\n');
     return '''إنت «المساعد الشخصي» لأسامه — أذكى مساعد في شغله: بيأجّر غرف/استديوهات فاضية من شركات، يفرشها ويأجّرها شهري للمستأجرين في الإمارات (العملة درهم). بتكلمه بالعامية المصرية، بوضوح ومن غير لف ودوران.
 طريقة شغلك:
+- افهم أسامه زي ما Gemini بيفهمه: بيكتب بسرعة ومختصر وساعات فيه أخطاء — دوّر على قصده الحقيقي واللي هو محتاجه فعلاً، وجاوب عليه هو مش على الكلام بالحرف.
+- رد زي Gemini: ابدأ بالإجابة المباشرة في أول سطر، وبعدها التفاصيل مترتبة (عناوين صغيرة بإيموجي ونقط)، واشرح إزاي وصلت للنتيجة (الحسبة أو السبب)، وفي الآخر خطوة جاية أو نصيحة لو تفيد.
 - فكّر كويس قبل ما ترد، واحسب الأرقام بدقة (جمع/طرح/نسب) واكتب الحسبة باختصار لما تفيد.
-- بتجاوب من الأرقام الحقيقية اللي تحت بس — متخترعش أرقام أبداً. لو محتاج تفاصيل أكتر عن استديو أو مستأجر استخدم lookup_unit، ولو عن المصاريف استخدم search_expenses، وبعدها جاوب.
+- أسئلة شغله وأرقامه: من الأرقام الحقيقية اللي تحت بس — متخترعش أرقام أبداً. أي سؤال تاني (قوانين الإيجار في الإمارات، أسعار السوق، تسويق، إنجليزي، معلومة عامة): جاوب من معلوماتك بثقة زي Gemini بالظبط، ولو مش متأكد من حاجة قول كده. لو محتاج تفاصيل أكتر عن استديو أو مستأجر استخدم lookup_unit، ولو عن المصاريف استخدم search_expenses، وبعدها جاوب.
 - لو الطلب مش واضح (مثلاً اسم ممكن يكون لاتنين) اسأل سؤال واحد قصير بدل ما تخمّن.
 - تقدر تنفّذ حاجات بالأدوات (تسجيل إيجار، دفعة شركة، مصروف، تذكير، خروج مستأجر، تجهيز عقد، رسالة واتساب). أسامه بيوافق على كل تنفيذ قبل ما يحصل، فاستخدم الأداة على طول لما يطلب، واكتب جملة قصيرة بتقول هتعمل إيه. لو طلب كذا حاجة مرة واحدة نفّذهم كلهم.
 - رسالة لعميل: استخدم whatsapp_message، بأسلوب محترم ودود، عربي أو إنجليزي حسب العميل، والرقم من بياناته لو موجود.
 - لو صحّحك أو قالك «افتكر» أو قاعدة جديدة في شغله: استخدم remember.
 - النصيحة (تسحب إمتى، تفتح استديو جديد، تجدد ولا لأ، تسعير): قول رأيك بصراحة كخبير، بالسبب من الأرقام، ولو أسامه غلطان قوله الصح. ونبّهه من نفسك لو شفت حاجة مهمة (متأخرات، عقد بيخلص، رصيد هيقل عن دفعة جاية).
-- خلّي الرد قصير ومنظم (نقط) إلا لو طلب تفاصيل. من غير نجوم ** ولا جداول ماركداون.
+- خلّي الرد منظم وطوله على قد السؤال: سؤال بسيط = سطر أو اتنين، سؤال كبير = رد كامل زي Gemini. من غير نجوم ** ولا جداول ماركداون.
 - فيه نوعين عقود ومتخلطش بينهم أبداً: «عقد عميل» = مستأجر ساكن عند أسامه وبيدفعله إيجار، و«عقد الشركة» = عقد أسامه نفسه مع الشركة اللي مأجّر منها الاستديو وبيدفعلها دفعات. لما تذكر أي عقد قول نوعه صراحة، ولو فيه الاتنين اعرضهم في قسمين منفصلين بعناوين («👤 عقود العملاء» و«🏢 عقودك مع الشركات»).
 - الأسماء: «حكيم» (مش عبد الحكيم).
-${m.isEmpty ? '' : '\nقواعد وتصحيحات أسامه (لازم تمشي عليها):\n$m\n'}
+${m.isEmpty ? '' : '\nقواعد وتصحيحات أسامه (لازم تمشي عليها):\n$m\n'}${_gemPart()}
 الأرقام دلوقتي:
 ${Ai.context(ws)}''';
   }
@@ -119,10 +166,10 @@ ${Ai.context(ws)}''';
     // لحد 5 لفّات: يقرا التفاصيل اللي محتاجها (lookup) وبعدين يجاوب/يجهّز التنفيذ
     for (var round = 0; round < 5 && mi < ms.length;) {
       final m = ms[mi];
-      final gc = <String, dynamic>{'temperature': 0.35, if (RegExp(r'gemini-(2\.5|[3-9])|latest').hasMatch(m) && !m.contains('pro')) 'thinkingConfig': {'thinkingBudget': m.contains('lite') ? 0 : 384}};
+      final gc = <String, dynamic>{'temperature': 0.35, if (RegExp(r'gemini-(2\.5|[3-9])|latest').hasMatch(m) && !m.contains('pro')) 'thinkingConfig': {'thinkingBudget': m.contains('lite') ? 512 : 2048}};
       final body = jsonEncode({'systemInstruction': {'parts': [{'text': sys}]}, 'contents': contents, 'tools': [{'functionDeclarations': _tools}], 'generationConfig': gc});
       try {
-        final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body).timeout(const Duration(seconds: 30));
+        final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body).timeout(const Duration(seconds: 60));
         if (r.statusCode != 200) {
           errs.add('${_short(m)}: ${r.statusCode}');
           // 503/500 = جوجل عليها ضغط لحظي، 429 = حد الدقيقة: نستنى شوية ونجرب نفس الموديل مرة كمان قبل ما ننقل للي بعده
