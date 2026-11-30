@@ -18,6 +18,7 @@ import 'skins.dart';
 import 'sim.dart';
 import 'contract.dart';
 import 'ai.dart';
+import 'daily.dart';
 import 'monitor.dart';
 import 'upd.dart';
 import 'car.dart';
@@ -42,6 +43,7 @@ class MorePage extends StatelessWidget {
       else if (st.linked) Card(child: ListTile(leading: const IcoBox(emoji: '🤝'), title: const Text('نسخة حكيم (بنيان الجديد)'), subtitle: const Text('ابعتله التطبيق وكود الربط مرة واحدة'), trailing: const Icon(Icons.chevron_left), onTap: () => _hakim(context))),
       Padding(padding: const EdgeInsets.fromLTRB(6, 16, 6, 6), child: Text(Tr.t('الأدوات'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: kMuted))),
       Card(child: ListTile(leading: const IcoBox(emoji: '🎨'), title: const Text('شكل البرنامج', style: TextStyle(fontWeight: FontWeight.w800)), subtitle: Text('دلوقتي: ${Skin.all.firstWhere((x) => x[0] == Skin.id)[1]} — جرّب الأشكال كلها'), trailing: const Icon(Icons.chevron_left), onTap: () => skinPicker(context))),
+      Card(child: ListTile(leading: const IcoBox(emoji: '📋'), title: const Text('تقرير اليوم', style: TextStyle(fontWeight: FontWeight.w800)), subtitle: const Text('اللي اتعمل النهارده واللي جاي قريب — بيجيلك كل يوم 10 بالليل'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DailyPage())))),
       Card(child: ListTile(leading: const IcoBox(emoji: '🤖'), title: const Text('المساعد الشخصي (الذكاء الاصطناعي)'), subtitle: const Text('بيجاوب، يكتب واتساب، ينصح، وينفّذ بعد موافقتك'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())))),
       Card(child: ListTile(leading: const IcoBox(emoji: '📒'), title: Text(Tr.t('الحسابات')), subtitle: Text(Tr.t('الرصيد، التأمينات، قفل الشهور، الدفتر')), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountsPage())))),
       Card(child: ListTile(leading: const IcoBox(emoji: '🚗'), title: Text(kHakim ? 'مصاريف العربية' : 'مصاريف السيارة', style: TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(kHakim ? 'اللي أسامه بيسجّله — للعرض بس' : 'بنزين وغيره • منفصلة عن الحسابات • حكيم بيشوفها للعرض بس'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CarPage())))),

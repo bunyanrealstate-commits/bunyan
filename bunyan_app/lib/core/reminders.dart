@@ -9,10 +9,14 @@ import 'js.dart';
 import 'store.dart';
 import 'engine.dart';
 import 'build.dart';
+import 'daily.dart';
 
 class Rem {
   static final _n = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
+  /// 📋 لما تدوس على إشعار تقرير اليوم
+  static void Function()? onDaily;
+  static bool launchDaily = false;
   /// تذكيراتي خاصة بصاحب التطبيق: أسامه مبيشوفش تذكيرات حكيم وحكيم مبيشوفش تذكيرات أسامه
   static String get me => kHakim ? 'hakim' : 'osama';
   /// القديم من غير صاحب: في برنامج أسامه بتاعه — في نسخة حكيم بيتخبى (كان جاي من أسامه)
@@ -43,7 +47,8 @@ class Rem {
     if (kIsWeb || _ready) return;
     tzd.initializeTimeZones();
     try { tz.setLocalLocation(tz.getLocation('Asia/Dubai')); } catch (_) {}
-    await _n.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+    await _n.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')), onDidReceiveNotificationResponse: (r) { if (r.payload == 'daily') onDaily?.call(); });
+    try { final l = await _n.getNotificationAppLaunchDetails(); if (l?.didNotificationLaunchApp == true && l?.notificationResponse?.payload == 'daily') launchDaily = true; } catch (_) {}
     final a = _n.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await a?.requestNotificationsPermission();
     await a?.requestExactAlarmsPermission();
@@ -88,7 +93,25 @@ class Rem {
       }
     }
     k = await _alerts(k, now);
+    await _daily(now);
     return k;
+  }
+
+  /// 📋 تقرير آخر اليوم: إشعار كل يوم الساعة 10 بالليل — مايتشالش بالسحب لحد ما تفتحه
+  static Future<void> _daily(int now) async {
+    const det = NotificationDetails(android: AndroidNotificationDetails('bny_daily', 'تقرير آخر اليوم', channelDescription: 'ملخص اليوم واللي جاي قريب', importance: Importance.max, priority: Priority.high, playSound: true, enableVibration: true, ongoing: true, autoCancel: true, styleInformation: BigTextStyleInformation('')));
+    final t0 = DateTime.now();
+    for (var i = 0; i < 3; i++) {
+      final at = DateTime(t0.year, t0.month, t0.day + i, Daily.hour);
+      if (at.millisecondsSinceEpoch <= now) continue;
+      final body = i == 0 ? Daily.summary() : 'تقرير اليوم جاهز — دوس تشوف اللي اتعمل واللي جاي';
+      final when = tz.TZDateTime.fromMillisecondsSinceEpoch(tz.local, at.millisecondsSinceEpoch);
+      try {
+        await _n.zonedSchedule(900 + i, '📋 تقرير اليوم جاهز', body, when, det, payload: 'daily', androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle, uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
+      } catch (_) {
+        try { await _n.zonedSchedule(900 + i, '📋 تقرير اليوم جاهز', body, when, det, payload: 'daily', androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle, uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime); } catch (_) {}
+      }
+    }
   }
 
   static String _f(num v) { final r = v.round().abs().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ','); return '${v < 0 ? '-' : ''}$r'; }

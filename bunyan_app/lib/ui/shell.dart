@@ -18,6 +18,8 @@ import 'link.dart';
 import 'more.dart';
 import 'upd.dart';
 import 'ai.dart';
+import 'daily.dart';
+import '../core/daily.dart';
 import 'ai_bot.dart';
 import 'skins.dart';
 import 'expenses.dart';
@@ -61,6 +63,9 @@ class _ShellState extends State<Shell> {
     Store.I.addListener(_r); Ws.I.addListener(_r); Shell.tabN.addListener(_r);
     Native.init();
     AiChat.onReady = _aiReady;
+    // 📋 تقرير آخر اليوم: دوسة على الإشعار تفتحه، ولو فتحت التطبيق بعد ميعاده ولسه ماشفتوش يفتح لوحده
+    Rem.onDaily = _openDaily;
+    Future.delayed(const Duration(milliseconds: 3800), () { if (Rem.launchDaily || (DateTime.now().hour >= Daily.hour && !Daily.seenToday())) { Rem.launchDaily = false; _openDaily(); } });
     Native.takeLink().then((ok) { if (!ok && Store.I.linked) Store.I.sync(); });
     Future.delayed(const Duration(seconds: 5), () => Updater.check());
     Future.delayed(const Duration(seconds: 3), () => Rem.schedule());
@@ -73,6 +78,12 @@ class _ShellState extends State<Shell> {
   Timer? _hkT;
   late final _life = _Life(() { HQ.maybeShow(); Native.takeLink().then((ok) { if (!ok && Store.I.linked) Store.I.sync(); }); Updater.check(force: Updater.needPerm || Updater.state.value != null).then((m) { if (m != null && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m))); }); });
   void _r() { if (mounted) setState(() {}); }
+  bool _dOpen = false;
+  Future<void> _openDaily() async {
+    if (!mounted || _dOpen) return; _dOpen = true;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DailyPage()));
+    _dOpen = false;
+  }
   void _aiReady(String pv) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
