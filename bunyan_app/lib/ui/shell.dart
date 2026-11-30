@@ -232,13 +232,16 @@ class AiBubble extends StatefulWidget {
   State<AiBubble> createState() => _AiBubbleState();
 }
 
-class _AiBubbleState extends State<AiBubble> {
+class _AiBubbleState extends State<AiBubble> with SingleTickerProviderStateMixin {
   static const sz = 48.0;
   void _ch() { if (mounted) setState(() {}); }
-  @override
-  void dispose() { AiChat.I.removeListener(_ch); super.dispose(); }
   double? fx, fy; // مكانها كنسبة من الشاشة (0..1) عشان يفضل صح لو الشاشة لفّت
-  bool drag = false;
+  // ⚡ السحب السلس: المكان بيتحرك لوحده (ValueNotifier) من غير ما نعيد بناء الأيقونة كل فريم
+  final pos = ValueNotifier<Offset>(Offset.zero);
+  final drag = ValueNotifier<bool>(false);
+  late final AnimationController snap = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
+  Animation<Offset>? _snapA;
+  double minX = 8, maxX = 0, top = 0, bot = 0;
 
   @override
   void initState() {
@@ -246,47 +249,56 @@ class _AiBubbleState extends State<AiBubble> {
     AiChat.I.addListener(_ch);
     final p = obj(Store.I.cfg['aiPos']);
     if (p != null) { fx = n0(p['x']).toDouble().clamp(0.0, 1.0); fy = n0(p['y']).toDouble().clamp(0.0, 1.0); }
+    snap.addListener(() { final a = _snapA; if (a != null) pos.value = a.value; });
+  }
+
+  @override
+  void dispose() { AiChat.I.removeListener(_ch); snap.dispose(); pos.dispose(); drag.dispose(); super.dispose(); }
+
+  Offset _fromF() => Offset(minX + fx! * (maxX - minX), top + fy! * (bot > top ? bot - top : 0));
+  Offset _clamp(Offset o) => Offset(o.dx.clamp(minX, maxX < minX ? minX : maxX), o.dy.clamp(top, bot < top ? top : bot));
+
+  void _start() { if (!snap.isAnimating) pos.value = _fromF(); snap.stop(); drag.value = true; HapticFeedback.selectionClick(); }
+  void _move(Offset d) => pos.value = _clamp(pos.value + d);
+  void _end(Velocity v) {
+    drag.value = false;
+    final c = pos.value; final vx = v.pixelsPerSecond.dx, vy = v.pixelsPerSecond.dy;
+    // بتلزق في أقرب جنب — ولو رميتها بسرعة بتروح ناحية الرمية
+    final mid = (minX + maxX) / 2;
+    final goRight = vx.abs() > 600 ? vx > 0 : c.dx + vx * .08 > mid;
+    final to = _clamp(Offset(goRight ? maxX : minX, c.dy + vy * .12));
+    fx = goRight ? 1 : 0; fy = bot > top ? ((to.dy - top) / (bot - top)).clamp(0.0, 1.0) : 0;
+    _snapA = Tween<Offset>(begin: c, end: to).animate(CurvedAnimation(parent: snap, curve: Curves.easeOutCubic));
+    snap.forward(from: 0);
+    Store.I.cfg['aiPos'] = {'x': fx, 'y': fy}; Store.I.saveCfg();
   }
 
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
+    final bubble = RepaintBoundary(child: Material(
+      color: Colors.white, shape: const CircleBorder(), elevation: 6, shadowColor: Colors.black54,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())),
+        child: SizedBox(width: sz, height: sz, child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+          const AiBot(size: sz - 2),
+          if (AiChat.I.busy) const SizedBox(width: sz + 4, height: sz + 4, child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF0F766E))),
+          if (AiChat.I.unread) Positioned(top: -3, right: -3, child: Container(width: 16, height: 16, decoration: BoxDecoration(color: const Color(0xFFEF4444), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)))),
+        ])),
+      ),
+    ));
     return LayoutBuilder(builder: (ctx, bc) {
       final W = bc.maxWidth, H = bc.maxHeight;
-      final top = mq.padding.top + 66, bot = H - mq.padding.bottom - (Skin.classic ? 16 : 84) - sz; // تحت الهيدر وفوق الشريط اللي تحت
-      final minX = 8.0, maxX = W - sz - 8;
+      top = mq.padding.top + 66; bot = H - mq.padding.bottom - (Skin.classic ? 16 : 84) - sz; // تحت الهيدر وفوق الشريط اللي تحت
+      maxX = W - sz - 8;
       fx ??= Tr.dir == TextDirection.rtl ? 1.0 : 0.0; fy ??= 1.0; // عكس زرار الإضافة (+) عشان مايتغطّوش
-      final x = minX + fx! * (maxX - minX), y = top + fy! * (bot > top ? bot - top : 0);
-      void put(double nx, double ny) { fx = ((nx - minX) / (maxX - minX)).clamp(0.0, 1.0); fy = bot > top ? ((ny - top) / (bot - top)).clamp(0.0, 1.0) : 0; }
       return Stack(children: [
-        AnimatedPositioned(
-          duration: drag ? Duration.zero : const Duration(milliseconds: 220), curve: Curves.easeOut,
-          left: x, top: y,
-          child: GestureDetector(
-            onPanStart: (_) => setState(() => drag = true),
-            onPanUpdate: (d) => setState(() => put(x + d.delta.dx, y + d.delta.dy)),
-            onPanEnd: (_) {
-              // بتلزق في أقرب جنب (يمين أو شمال)
-              setState(() { drag = false; fx = fx! < .5 ? 0 : 1; });
-              Store.I.cfg['aiPos'] = {'x': fx, 'y': fy}; Store.I.saveCfg();
-            },
-            child: AnimatedScale(
-              scale: drag ? 1.15 : 1, duration: const Duration(milliseconds: 120),
-              child: Material(
-                color: Colors.white, shape: const CircleBorder(), elevation: drag ? 10 : 6, shadowColor: Colors.black54,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())),
-                  child: SizedBox(width: sz, height: sz, child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                    const AiBot(size: sz - 2),
-                    if (AiChat.I.busy) const SizedBox(width: sz + 4, height: sz + 4, child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF0F766E))),
-                    if (AiChat.I.unread) Positioned(top: -3, right: -3, child: Container(width: 16, height: 16, decoration: BoxDecoration(color: const Color(0xFFEF4444), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)))),
-                  ])),
-                ),
-              ),
-            ),
-          ),
-        ),
+        ValueListenableBuilder<Offset>(valueListenable: pos, child: GestureDetector(
+          behavior: HitTestBehavior.opaque, dragStartBehavior: DragStartBehavior.down,
+          onPanStart: (_) => _start(), onPanUpdate: (d) => _move(d.delta), onPanEnd: (d) => _end(d.velocity), onPanCancel: () { if (drag.value) _end(Velocity.zero); },
+          child: ValueListenableBuilder<bool>(valueListenable: drag, child: bubble, builder: (_, dg, ch) => AnimatedScale(scale: dg ? 1.15 : 1, duration: const Duration(milliseconds: 120), child: ch)),
+        ), builder: (_, v, ch) { final o = (drag.value || snap.isAnimating) ? v : _fromF(); return Positioned(left: o.dx, top: o.dy, child: ch!); }),
       ]);
     });
   }
