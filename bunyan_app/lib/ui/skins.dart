@@ -68,7 +68,7 @@ class SkinNav extends StatelessWidget {
       final a = bank ? bankC[x[0]]! : Skin.acc;
       return Expanded(child: InkWell(onTap: () => go(x[0] as int), child: Padding(padding: const EdgeInsets.symmetric(vertical: 7), child: Column(mainAxisSize: MainAxisSize.min, children: [
         AnimatedContainer(duration: const Duration(milliseconds: 200), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: on && Skin.id != 'bnb' ? a.withOpacity(ps ? .22 : .12) : Colors.transparent, borderRadius: BorderRadius.circular(99)),
-          child: Icon(x[1] as IconData, size: 23, color: on ? (ps ? const Color(0xFF5EEAD4) : a) : (ps ? const Color(0xFF64748B) : bank ? a.withOpacity(.55) : const Color(0xFF8A94A6)))),
+          child: Icon(x[1] as IconData, size: 23, color: on ? (ps ? const Color(0xFF5EEAD4) : a) : (ps ? const Color(0xFF64748B) : bank ? a.withOpacity(.8) : const Color(0xFF8A94A6)))),
         const SizedBox(height: 2),
         Text(Tr.t(x[2] as String), style: TextStyle(fontSize: 10.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: on ? (ps ? Colors.white : a) : (ps ? const Color(0xFF64748B) : const Color(0xFF8A94A6)))),
       ]))));
