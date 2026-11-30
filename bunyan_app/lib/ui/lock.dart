@@ -32,7 +32,7 @@ class AppLock {
       lastErr = '${e.code}${e.message == null ? '' : ': ${e.message}'}';
       if (['NotAvailable', 'NotEnrolled', 'no_fragment_activity', 'PasscodeNotSet'].contains(e.code)) return null;
       return false;
-    } catch (e) { lastErr = '$e'; return null; }
+    } catch (e) { lastErr = '$e'; return false; } // 🔒 أي غلط غريب = مايفتحش
   }
   static String _h(String p, String s) => sha256.convert(utf8.encode('$s:$p')).toString();
   static bool check(String p) { final c = obj(Store.I.cfg['pin']); return c != null && _h(p, str(c['s'])) == str(c['h']); }
@@ -64,8 +64,8 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
     if (ok == true) { _open(); return; }
     if (ok == null && !AppLock.pin) { _open(); return; } // الموبايل مافيهوش بصمة ولا قفل
     _fails++;
-    // أمان: لو البصمة مش راضية تشتغل على الموبايل ده خالص ومفيش رقم سري → مانقفلش عليك البرنامج
-    if (_fails >= 2 && !AppLock.pin) { Store.I.cfg['bio'] = false; await Store.I.saveCfg(); _open(); return; }
+    // 🔒 ثغرة اتقفلت: زمان لو حد لغى البصمة مرتين البرنامج كان بيفتح لوحده ويشيل القفل.
+    // دلوقتي مابيفتحش إلا بالبصمة أو بقفل شاشة الموبايل (PIN/باترن) أو بالرقم السري
     setState(() => err = AppLock.lastErr.isEmpty ? Tr.t('البصمة ماتمّتش — جرّب تاني') : '${Tr.t('البصمة ماتمّتش')} (${AppLock.lastErr})');
   }
   @override
@@ -75,7 +75,16 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
     if (s == AppLifecycleState.paused) _away = DateTime.now();
     if (s == AppLifecycleState.resumed && _away != null && AppLock.on && !_asking && DateTime.now().difference(_away!).inSeconds > 120) { setState(() { locked = true; c.clear(); err = ''; }); Future.delayed(const Duration(milliseconds: 400), _bio); }
   }
-  void _try() { if (AppLock.check(c.text.trim())) { setState(() { locked = false; err = ''; }); } else { setState(() { err = Tr.t('الرقم غلط'); c.clear(); }); } }
+  // 🔒 الرقم السري: بعد 5 محاولات غلط بيستنى (30 ثانية وبتزيد) — علشان محدش يجرّب أرقام كتير ورا بعض
+  int _bad = 0; DateTime? _wait;
+  void _try() {
+    final now = DateTime.now();
+    if (_wait != null && now.isBefore(_wait!)) { setState(() { err = '${Tr.t('استنى')} ${_wait!.difference(now).inSeconds + 1} ${Tr.t('ثانية وجرّب تاني')}'; c.clear(); }); return; }
+    if (AppLock.check(c.text.trim())) { _bad = 0; _wait = null; setState(() { locked = false; err = ''; }); return; }
+    _bad++;
+    if (_bad >= 5) _wait = now.add(Duration(seconds: 30 * (1 << ((_bad - 5).clamp(0, 5)))));
+    setState(() { err = _wait != null && now.isBefore(_wait!) ? '${Tr.t('الرقم غلط — استنى')} ${_wait!.difference(now).inSeconds} ${Tr.t('ثانية')}' : Tr.t('الرقم غلط'); c.clear(); });
+  }
   @override
   Widget build(BuildContext context) {
     if (!locked) return widget.child;

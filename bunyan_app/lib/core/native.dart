@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'store.dart';
+import 'js.dart';
 
 class Native {
   static const _ch = MethodChannel('bny/link');
@@ -19,6 +20,13 @@ class Native {
       final l = await _ch.invokeMethod<String>('take');
       if (l == null || !l.contains('c=')) return false;
       final code = Uri.parse(l).queryParameters['c'] ?? '';
+      final to = Store.I.linkRepo(code); if (to == null) return false;
+      // 🔒 ثغرة اتقفلت: أي لينك bnyapp من بره كان يقدر يحوّل بياناتك لمكان تاني من غير ما تحس
+      final from = str(Store.I.cfg['repo']);
+      if (Store.I.linked && from.isNotEmpty && from != to) {
+        final ok = await Store.I.onConfirmLink?.call(from, to) ?? false;
+        if (!ok) return false;
+      }
       if (!Store.I.link(code)) return false;
       await Store.I.sync();
       Store.I.S['flutLinked'] = DateTime.now().millisecondsSinceEpoch;

@@ -120,6 +120,15 @@ class Store extends ChangeNotifier {
   static String uid() { final r = DateTime.now().microsecondsSinceEpoch.toRadixString(36); return r.substring(r.length - 7); }
 
   /* ───── الربط بكود من بنيان القديم ───── */
+  /// 🔒 كود ربط جاي من لينك بره (واتساب/موقع) وبيغيّر مكان بياناتك: لازم توافق انت الأول
+  Future<bool> Function(String from, String to)? onConfirmLink;
+  /// المستودع اللي الكود ده بيربط عليه (من غير ما يغيّر حاجة)
+  String? linkRepo(String code) {
+    final m = RegExp(r'BNYLINK-([A-Za-z0-9_-]+)').firstMatch(code.replaceAll(RegExp(r'\s+'), ''));
+    if (m == null) return null;
+    var s = m[1]!.replaceAll('-', '+').replaceAll('_', '/'); while (s.length % 4 != 0) { s += '='; }
+    try { final o = jsonDecode(utf8.decode(base64.decode(s))) as Map; return truthy(o['t']) && truthy(o['r']) ? str(o['r']) : null; } catch (_) { return null; }
+  }
   bool link(String code) {
     final m = RegExp(r'BNYLINK-([A-Za-z0-9_-]+)').firstMatch(code.replaceAll(RegExp(r'\s+'), ''));
     if (m == null) return false;
