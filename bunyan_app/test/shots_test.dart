@@ -50,7 +50,7 @@ void main() {
     t.view.physicalSize = const Size(1080, 2340); t.view.devicePixelRatio = 2.625;
     final k = GlobalKey();
     await t.pumpWidget(RepaintBoundary(key: k, child: MaterialApp(debugShowCheckedModeBanner: false, theme: bunyanTheme(), home: Directionality(textDirection: TextDirection.rtl,
-        child: Scaffold(backgroundColor: Skin.bg, body: SafeArea(child: w), bottomNavigationBar: nav && !Skin.classic ? SkinNav(tab, (_) {}) : null)))));
+        child: Scaffold(backgroundColor: tab == 0 ? Skin.bg : kBg, body: SafeArea(child: w), bottomNavigationBar: nav && !Skin.classic ? SkinNav(tab, (_) {}) : null)))));
     await t.pump(const Duration(milliseconds: 400));
     t.takeException();
     try { await expectLater(find.byKey(k), matchesGoldenFile('goldens/$name.png')); } catch (_) {}

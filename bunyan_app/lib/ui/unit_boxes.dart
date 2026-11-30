@@ -91,13 +91,13 @@ class GraceBox extends StatelessWidget {
     final lines = <Widget>[
       Text('🎁 أيام السماح من الشركة: $g يوم', style: const TextStyle(fontWeight: FontWeight.w900)),
       if (g > 0) Text('(الشركة رحّلت عقدها من ${iso(o['H'] as DateTime)} لـ ${iso(o['cs'] as DateTime)})', style: const TextStyle(fontSize: 12, color: kMuted)),
-      if (g > 0) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: LinearProgressIndicator(value: (B / g).clamp(0, 1).toDouble(), color: kGreen, backgroundColor: kSand)),
+      if (g > 0) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(minHeight: 6, value: (B / g).clamp(0, 1).toDouble(), color: kGreen, backgroundColor: const Color(0xFFE3EEE8)))),
       Text('📭 أيام فاضية لحد النهارده: $vp يوم${g > 0 ? ' — اتخصمت من أيام السماح' : ''}'),
       Text(B >= 0 ? '✅ فاضلك $B يوم سماح${B > 0 && dr > 0 ? ' — لو ما اتصرفوش = مكسب زيادة ≈ ${money(B * dr)}' : ''}' : '❌ ${g > 0 ? 'خلصت أيام السماح' : 'مفيش أيام سماح'} — ${-B} يوم فاضي = خسارة ≈ ${money(-B * c)} (${money(c)} في اليوم)', style: TextStyle(color: B >= 0 ? kGreen : kRed, fontWeight: FontWeight.bold)),
       if (now && nx != null) Text('🟡 فاضي من ${iso(since!)} لحد ما المستأجر الجاي يدخل يوم ${iso(nx)} (${Engine.dy(t, nx)} يوم كمان)'),
       if (now && nx == null) Text('🔴 الاستديو فاضي من ${iso(since!)}${B > 0 ? ' — قدامك $B يوم وبعدها كل يوم فاضي خسارة ${money(c)}' : ' — كل يوم فاضي دلوقتي خسارة ${money(c)}'}', style: const TextStyle(color: kRed)),
       if (!now && vf > 0 && lastOut != null && lastOut.isBefore(ce)) Text('⏳ بعد ما عقد المستأجر يخلص (${iso(lastOut)}) لو مالقيتش مستأجر: ${B > 0 ? 'معاك $B يوم سماح، وبعدها ' : ''}كل يوم خسارة ${money(c)}'),
     ];
-    return Card(color: const Color(0xFFF3FAF6), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: lines)));
+    return Padding(padding: const EdgeInsets.only(bottom: 10), child: Surf(color: const Color(0xFFF4FBF7), border: const Color(0xFFCFE8DA), pad: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final w in lines) Padding(padding: const EdgeInsets.only(bottom: 3), child: w)])));
   }
 }
