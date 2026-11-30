@@ -14,9 +14,20 @@ class HadithOverlay extends StatefulWidget {
 
 class _HOState extends State<HadithOverlay> {
   DateTime _lt = DateTime(2000);
+  String? _id, _sh; bool _ld = false;
+  /// 💡 الشرح بيتجاب أول ما الكارت يظهر — ولو القول طلع مقصوص ومش مفهوم بيتشال ويطلع غيره
+  Future<void> _load(HQItem o) async {
+    if (_id == o.id) return; _id = o.id; _sh = null; _ld = true;
+    final r = await HQ.sharh(o);
+    if (!mounted || _id != o.id) return;
+    if (r != null && r['ok'] == false && o.id.startsWith('q')) { await HQ.markBad(o.id); if (HQ.cur.value?.id == o.id) await HQ.skip(); return; }
+    setState(() { _sh = r == null ? null : '${r['sharh']}'; _ld = false; });
+  }
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<HQItem?>(valueListenable: HQ.cur, builder: (ctx, o, __) {
         final on = o != null;
+        if (o != null && _id != o.id) WidgetsBinding.instance.addPostFrameCallback((_) => _load(o));
+        final sh = o != null && _id == o.id ? _sh : null, ld = o != null && (_id != o.id || _ld);
         final bottom = MediaQuery.of(ctx).padding.bottom + 22;
         return Positioned(
           left: 0, right: 0, bottom: bottom,
@@ -33,12 +44,22 @@ class _HOState extends State<HadithOverlay> {
                   Column(mainAxisSize: MainAxisSize.min, children: [
                     Padding(padding: const EdgeInsets.symmetric(horizontal: 30), child: Text(o.k, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 11.5, fontWeight: FontWeight.w600))),
                     const SizedBox(height: 3),
-                    ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .38), child: SingleChildScrollView(child: Text(o.t, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.7)))),
-                    if (o.s.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(o.s, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 11))),
+                    ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .48), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(o.t, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.7)),
+                      if (o.s.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(o.s, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 11))),
+                      if (sh != null && sh.isNotEmpty) Container(width: double.infinity, margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+                        decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(10)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('💡 الشرح', style: TextStyle(color: Color(0xFFFFE08A), fontSize: 11.5, fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 2),
+                          Text(sh, style: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.65)),
+                        ]))
+                      else if (ld) const Padding(padding: EdgeInsets.only(top: 6), child: Text('💡 بيجهّز الشرح…', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 11))),
+                    ]))),
                     const Padding(padding: EdgeInsets.only(top: 3), child: Text('المس مرتين ورا بعض للإخفاء', style: TextStyle(color: Color(0x99FFFFFF), fontSize: 9.5))),
                   ]),
                   Positioned(top: -6, left: -8, child: IconButton(tooltip: 'إخفاء', onPressed: HQ.hide, icon: const Icon(Icons.close_rounded, color: Colors.white, size: 19))),
-                  Positioned(top: -6, right: -8, child: IconButton(tooltip: 'نسخ', onPressed: () { Clipboard.setData(ClipboardData(text: '${o.t}${o.s.isEmpty ? '' : '\n— ${o.s}'}')); toast(ctx, '📋 اتنسخ'); }, icon: const Icon(Icons.copy_rounded, color: Colors.white, size: 17))),
+                  Positioned(top: -6, right: -8, child: IconButton(tooltip: 'نسخ', onPressed: () { Clipboard.setData(ClipboardData(text: '${o.t}${o.s.isEmpty ? '' : '\n— ${o.s}'}${sh == null || sh.isEmpty ? '' : '\n\n💡 الشرح: $sh'}')); toast(ctx, '📋 اتنسخ'); }, icon: const Icon(Icons.copy_rounded, color: Colors.white, size: 17))),
                 ]))),
               ),
             ))),

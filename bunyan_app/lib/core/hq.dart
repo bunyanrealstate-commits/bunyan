@@ -9,6 +9,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'ai.dart';
 
 class HQItem { final String id, t, s, k; HQItem(this.id, this.t, this.s, this.k); }
 
@@ -54,13 +55,13 @@ class HQ {
       try {
         final t = await _get('raqaiq.json');
         if (t != null) { final d = jsonDecode(t); final have = {for (final q in _q) _hk(q[0].toString().replaceAll(RegExp('[«»]'), ''))};
-          for (final x in d['q'] as List) { if (!have.add(_hk(x[0]))) continue; final n = d['n'][x[1]], h = d['h'][x[1]];
+          for (final x in d['q'] as List) { if (frag(x[0]) || !have.add(_hk(x[0]))) continue; final n = d['n'][x[1]], h = d['h'][x[1]];
             _q.add([x[2] == 1 ? x[0] : '«${x[0]}»', n, h, '📜 من أخبار $n $h', d['s'][x[3]], x[4]]); } }
       } catch (_) {}
       try {
         final t = await _get('salaf.json');
         if (t != null) { final d = jsonDecode(t) as Map; salaf = d; final have = {for (final q in _q) q[0].toString().replaceAll(RegExp('[«»]'), '').substring(0, math.min(40, q[0].toString().replaceAll(RegExp('[«»]'), '').length))};
-          for (final p in d['p'] as List) { for (final x in p['q'] as List) { final s = x[0] as String; final k = s.substring(0, math.min(40, s.length)); if (s.length > 900 || !have.add(k)) continue;
+          for (final p in d['p'] as List) { for (final x in p['q'] as List) { final s = x[0] as String; final k = s.substring(0, math.min(40, s.length)); if (s.length > 900 || s.trim().length < 35 || !have.add(k)) continue;
             _q.add([x[1] == 1 ? s : '«$s»', p['n'], 'رحمه الله', '📜 من أخبار ${p['n']} رحمه الله', d['s'][x[2]], 1]); } } }
       } catch (_) {}
       for (final b in books) {
@@ -81,9 +82,10 @@ class HQ {
 
   static HQItem? _pickQ(SharedPreferences p) {
     if (_q.isEmpty) return null;
-    final seen = (p.getStringList('hq_qseen') ?? []).toSet();
-    var L = [for (var i = 0; i < _q.length; i++) if (!seen.contains('q${_hk(_q[i][0])}')) i];
-    if (L.isEmpty) { seen.clear(); L = [for (var i = 0; i < _q.length; i++) i]; }
+    final seen = (p.getStringList('hq_qseen') ?? []).toSet(), bad = (p.getStringList('hq_bad') ?? []).toSet();
+    var L = [for (var i = 0; i < _q.length; i++) if (!seen.contains('q${_hk(_q[i][0])}') && !bad.contains('q${_hk(_q[i][0])}')) i];
+    if (L.isEmpty) { seen.clear(); L = [for (var i = 0; i < _q.length; i++) if (!bad.contains('q${_hk(_q[i][0])}')) i]; }
+    if (L.isEmpty) return null;
     final pr = L.where((i) => _q[i].length > 5 && _q[i][5] == 1).toList();
     if (pr.isNotEmpty && _r.nextDouble() < .7) L = pr;
     final q = _q[L[_r.nextInt(L.length)]]; final id = 'q${_hk(q[0])}';
@@ -115,9 +117,56 @@ class HQ {
     await start();
     final p = await SharedPreferences.getInstance(); final now = DateTime.now().millisecondsSinceEpoch;
     if (!force && now - (p.getInt('hq_t') ?? 0) < gap.inMilliseconds) return;
+    _skips = 0;
     await p.setInt('hq_t', now);
     final o = await pick(); if (o != null) cur.value = o;
   }
 
   static void hide() => cur.value = null;
+
+  /// الأقوال المقصوصة من سياق أكبر (بتبدأ بـ «فقال/وكان/ثم/هذا…» أو قصيرة أوي أو سؤال من غير جواب) — مبتظهرش
+  static final _fragRe = RegExp(r'^(?:(?:و|ف)(?:كان|كانت|قال|قالت|لما|إن|إذا|لم|لا|ما|هو|هي|ذلك|هذا|هذه|عزم|قد|لقد|لو|كيف|إني|أنا|منها|منهم|بينما|جعل|أخذ|رأى|رأيت|قلت|قيل)|ثم|أو|بل|يعني|أي|قال|قالت|قلت|قيل|فقلت|فقال|هذا|هذه|ذلك|هو|هي|هم|إليه|عليه|منه|له|حتى|لكن|ولكن|أنه|أنها|إنه|إنها)(?=\s|[:،,])');
+  static bool frag(dynamic s) { final t = '$s'.trim(); return t.length < 35 || _fragRe.hasMatch(t) || t.endsWith('؟') || t.endsWith('?'); }
+
+  static int _skips = 0;
+  static Future<void> markBad(String id) async {
+    final p = await SharedPreferences.getInstance(); final b = p.getStringList('hq_bad') ?? [];
+    if (!b.contains(id)) { b.add(id); await p.setStringList('hq_bad', b); }
+  }
+  /// القول طلع مقصوص ومعناه مش واضح → نجيب غيره
+  static Future<void> skip() async {
+    final p = await SharedPreferences.getInstance();
+    final o = ++_skips > 4 ? _pickH(p) : (_pickQ(p) ?? _pickH(p));
+    cur.value = o;
+  }
+
+  /// 💡 شرح الحديث/القول (Gemini المجاني) — بيتحفظ على الجهاز، ومن غير نت أو مفتاح بيرجع null
+  static Future<Map?> sharh(HQItem o) async {
+    final p = await SharedPreferences.getInstance(); final ck = 'hq_sh_${o.id}';
+    final c = p.getString(ck); if (c != null) { try { return jsonDecode(c); } catch (_) {} }
+    final k = Ai.key(); if (k.isEmpty) return null;
+    final isQ = o.id.startsWith('q');
+    final prompt = 'ده نص بيظهر في تطبيق كتذكير يومي.\nالعنوان: ${o.k}\nالمصدر: ${o.s.isEmpty ? 'غير مذكور' : o.s}\nالنص: ${o.t}\n\n'
+        '${isQ ? '1) احكم الأول: هل النص مفهوم ومكتمل المعنى لوحده؟ لو مقطوع من كلام أو قصة أكبر لدرجة إن القارئ مش هيفهم المقصود، أو ممكن يتفهم غلط، أو مجرد كلام عن رجال أو أسانيد أو مسألة جزئية مش نافعة للقارئ العادي ← ok=false.\n2) لو ok=true' : 'ok=true دايماً، و'} '
+        'اكتب شرح في 2 لـ 4 جمل قصيرة بلغة عربية بسيطة قريبة من العامية المصرية: مين القائل باختصار لو معروف، والمقصود بالكلام، ومعنى أي كلمة صعبة، وإزاي الواحد يطبّقه في حياته وشغله. '
+        'لو النص جزء من كلام أطول اشرح المعنى الكامل اللي يقصده القائل بكلامك إنت. ممنوع تخترع قصة أو تزوّد كلام على لسان حد أو تنسب حاجة مش متأكد منها؛ لو السياق مش معروف اشرح المعنى الظاهر بس.\n'
+        'رجّع JSON بس بالشكل ده: {"ok": true, "sharh": "..."}';
+    final body = jsonEncode({'contents': [{'role': 'user', 'parts': [{'text': prompt}]}], 'generationConfig': {'temperature': 0.2, 'responseMimeType': 'application/json'}});
+    for (final m in await Ai.models(lite: true)) {
+      try {
+        final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body).timeout(const Duration(seconds: 30));
+        if (r.statusCode == 400 || r.statusCode == 403) break;
+        if (r.statusCode != 200) continue;
+        final o2 = jsonDecode(utf8.decode(r.bodyBytes));
+        var t = ((((o2['candidates'] as List?)?.firstOrNull?['content']?['parts'] as List?) ?? []).map((x) => '${x['text'] ?? ''}').join()).trim();
+        final a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b <= a) continue; t = t.substring(a, b + 1);
+        final j = jsonDecode(t); if (j is! Map) continue;
+        final res = {'ok': j['ok'] != false, 'sharh': '${j['sharh'] ?? ''}'.trim()};
+        if (res['ok'] == true && (res['sharh'] as String).isEmpty) continue;
+        await p.setString(ck, jsonEncode(res));
+        return res;
+      } catch (_) {}
+    }
+    return null;
+  }
 }
