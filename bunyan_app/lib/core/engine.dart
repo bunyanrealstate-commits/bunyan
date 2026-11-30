@@ -555,19 +555,45 @@ class Engine {
     return {'sev': sev, 'base': base, 'ok': ok, 'has': total > 0 && rent > 0, 'up': up, 'gain': gain, 'mavg': mavg, 'roi': roi, 'mr': mr, 'pay': pay, 'inj': inj, 'res': res, 'tp': tp, 'pw': pw, 'pb': pb, 'low': gain < up * tp / 100};
   }
 
-  /* الزبون اللي عقده بيخلص: بنفترض زبون جديد بنفس السعر على طول لحد آخر عقد الشركة (سنة لقدام بالكتير) */
+  /* افتراضات لقدام (لـ «أقدر أفتح استديو جديد؟»):
+     • الزبون اللي عقده بيخلص ⇒ زبون جديد بنفس السعر على طول
+     • الاستديو الفاضي ⇒ نفترض اتأجر من النهارده بنفس سعره (آخر إيجار، أو إيجار الاستديو الجديد لو عمره ما اتأجر)
+     • عقد الشركة اللي بيخلص ⇒ بيتجدد بنفس الدفعات ونفس مواعيدها، والدفعات بتتخصم في ميعادها */
   List<Map<String, dynamic>> extRents() {
-    final t = today(), lim = addM(t, 12), old = DateTime(t.year, t.month, t.day - 7); final ev = <Map<String, dynamic>>[];
+    final t = today(), lim = addM(t, 12), dead = DateTime(t.year, t.month, t.day - 60); final ev = <Map<String, dynamic>>[];
+    final q = obj(S['qo']) ?? const {}; final defR = q['r'] == null || n0(q['r']) <= 0 ? 3200.0 : n0(q['r']);
     for (final u in SU()) {
-      final ls = objs(u['leases']); if (ls.isEmpty || !truthy(u['start'])) continue;
-      final ce = addM(pd(u['start']), n0(u['cm']).toInt());
+      if (!truthy(u['start'])) continue;
+      final nm = str(u['name']);
+      final cmAll = n0(u['cm']) > 0 ? n0(u['cm']).round() : 12;
+      final ce = addM(pd(u['start']), cmAll);
+      if (ce.isBefore(dead)) continue; // عقد قديم خلص من زمان
+      final rh = objs(u['renHist']);
+      final T = rh.isNotEmpty && n0(rh.last['cm']) > 0 ? n0(rh.last['cm']).round() : cmAll;
+      var end = ce;
+      // 🔁 تجديد عقد الشركة بنفس الدفعات
+      if (!ce.isAfter(lim)) {
+        final ts = addM(ce, -T); final tsl = DateTime(ts.year, ts.month, ts.day - 15);
+        for (final i in objs(u['inst'])) {
+          if (!truthy(i['d']) || !truthy(i['a'])) continue;
+          final d0 = pd(i['d']); if (d0.isBefore(tsl) || !d0.isBefore(ce)) continue;
+          var d = addM(d0, T); if (d.isAfter(lim)) continue; if (d.isBefore(t)) d = t;
+          ev.add({'d': d, 'a': -n0(i['a']), 'l': '$nm – 🔁 تجديد الشركة: دفعة (نفس الدفعات)'});
+        }
+        end = addM(ce, T);
+      }
+      // 🏠 الإيجار بعد آخر عقد (أو الاستديو الفاضي)
       Obj? L; DateTime? le;
-      for (final x in ls) { final e = truthy(x['exit']) ? pd(x['exit']) : lend(x); if (le == null || e.isAfter(le)) { le = e; L = x; } }
-      if (L == null || le == null || months(L) < 1 || le.isBefore(old)) continue;
-      final base = n0(L['rent']) + n0(L['inet']); final amt = base > 0 ? base : la(L, months(L) - 1);
+      for (final x in objs(u['leases'])) { final e = truthy(x['exit']) ? pd(x['exit']) : lend(x); if (le == null || e.isAfter(le)) { le = e; L = x; } }
+      double amt = defR; var from = t; var vac = true;
+      if (L != null && le != null) {
+        final base = n0(L['rent']) + n0(L['inet']); final a = base > 0 ? base : (months(L) > 0 ? la(L, months(L) - 1) : 0.0);
+        if (a > 0) amt = a;
+        vac = le.isBefore(t); from = vac ? t : le;
+      }
       if (amt <= 0) continue;
-      var d = le.isBefore(t) ? t : le;
-      while (d.isBefore(ce) && !d.isAfter(lim)) { ev.add({'d': d, 'a': amt, 'l': '${str(u['name'])} – زبون جديد بنفس السعر'}); d = addM(d, 1); }
+      var d = from;
+      while (d.isBefore(end) && !d.isAfter(lim)) { ev.add({'d': d, 'a': amt, 'l': vac ? '$nm – فاضي: نفترض اتأجر بنفس السعر' : '$nm – زبون جديد بنفس السعر'}); d = addM(d, 1); }
     }
     return ev;
   }

@@ -33,13 +33,31 @@ void main() {
     expect(q['ok'], false);
     expect((q['need'] as double).round(), 11800);
   });
-  test('الزبون اللي بيخرج: زبون جديد بنفس السعر لحد آخر عقد الشركة', () {
+  test('الزبون اللي بيخرج: زبون جديد بنفس السعر، والشركة بتتجدد ⇒ الإيجار مكمّل', () {
     final t = DateTime.now();
     final b = book(0);
     b['units'] = [{'id': 'u', 'name': 'المصعبي', 'g': '', 'start': d0(DateTime(t.year, t.month - 2, t.day)), 'cm': 12, 'inst': [], 'leases': [{'start': d0(DateTime(t.year, t.month - 2, t.day + 8)), 'months': 2, 'rent': 3100}]}];
     final ext = Engine(b).extRents();
-    expect(ext.length, 10);
+    expect(ext.length, 12);
     expect(ext.first['a'], 3100.0);
+  });
+  test('الاستديو الفاضي: نفترض اتأجر من النهارده بنفس السعر', () {
+    final t = DateTime.now();
+    final b = book(0);
+    b['units'] = [{'id': 'v', 'name': 'فاضي', 'g': '', 'start': d0(DateTime(t.year, t.month - 1, t.day)), 'cm': 24, 'inst': [], 'leases': []}];
+    final ext = Engine(b).extRents();
+    expect(ext.length, 13);
+    expect(ext.first['a'], 3200.0);
+  });
+  test('تجديد الشركة بنفس الدفعات', () {
+    final t = DateTime.now();
+    final st = DateTime(t.year, t.month - 10, t.day);
+    final b = book(0);
+    b['units'] = [{'id': 'r', 'name': 'النقبي', 'g': '', 'start': d0(st), 'cm': 12, 'leases': [], 'inst': [{'d': d0(st), 'a': 8000, 'p': true}, {'d': d0(DateTime(st.year, st.month + 6, st.day)), 'a': 8500, 'p': true}]}];
+    final ext = Engine(b).extRents();
+    final ren = ext.where((e) => (e['a'] as double) < 0).toList();
+    expect(ren.length, 2); // 8000 بعد شهرين و8500 بعد 8 شهور — نفس دفعات العقد القديم
+    expect(ren.map((e) => e['a']).toList(), [-8000.0, -8500.0]);
   });
 }
 
