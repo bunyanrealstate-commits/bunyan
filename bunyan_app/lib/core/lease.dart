@@ -58,6 +58,8 @@ class LeaseForm {
   String tenant = '', phone = '', start = '', day = '', pm0 = 'cash', cno = '', dk = '', dno = '', tid = '', nat = '';
   double cmo = 6, rent = 0, m0 = 1, fee = 0; double? da;
   bool chqOn = true, firstPaid = true;
+  /// 🗂️ عقد قديم شغال: الشهور اللي ميعادها فات اتقبضت قبل كده — بتتحسب في الربح من غير ما تزوّد الرصيد
+  bool old = false;
   List<LRow> rows = [];
   bool f0chg = false;
 }
@@ -72,7 +74,7 @@ class LeaseSave {
     for (var i = 0; i < f.rows.length; i++) { if (f.rows[i].d.isEmpty) return 'الدفعة ${i + 1} بدون تاريخ'; if (!(f.rows[i].a > 0)) return 'الدفعة ${i + 1} بدون مبلغ'; }
     if (!edit) {
       final fr = f.rows.where((r) => r.first).firstOrNull ?? f.rows[0];
-      if (!f.firstPaid) return 'العقد لا يتم إلا بعد استلام إيجار شهر على الأقل — علّم "تم استلام الدفعة الأولى الآن"';
+      if (!f.firstPaid && !f.old) return 'العقد لا يتم إلا بعد استلام إيجار شهر على الأقل — علّم "تم استلام الدفعة الأولى الآن"';
       if (fr.a + 0.5 < f.rent) return 'الدفعة الأولى لازم تكون إيجار شهر على الأقل';
     }
     return null;
@@ -104,11 +106,16 @@ class LeaseSave {
     L['sch'] = [for (final r in rows) {'d': r.d, 'a': r.a}]; L['months'] = rows.length; L['orig'] = rows.length; L['xd'] = 0; L['sh'] = 0; L['exit'] = truthy(L['exit']) ? L['exit'] : '';
     for (final q in ['stub', 'stubx', 'shv', 'advm', 'stubd']) { L.remove(q); }
     final fee = math.max(0.0, f.fee); final was = n0(L['adv']);
-    L['adv'] = _num(fee); L['fee'] = fee > 0 ? 1 : 0; L['advat'] = fee > 0 ? ((was > 0 && truthy(L['advat'])) ? L['advat'] : now) : 0;
+    L['adv'] = _num(fee); L['fee'] = fee > 0 ? 1 : 0; L['advat'] = fee > 0 ? ((was > 0 && truthy(L['advat'])) ? L['advat'] : (f.old && !edit ? 0 : now)) : 0;
     List<Map<String, dynamic>> chqs() => [for (final r in rows) if (chqOK(f, r)) {'no': r.no.trim(), 'd': r.d, 'a': r.a}];
     if (!edit) {
       L['pm0'] = f.pm0; L['cno'] = f.cno.trim();
-      if (f.firstPaid) { var fi = rows.indexWhere((r) => r.first); if (fi < 0) fi = 0; L['rcv'] = [fi]; (L['rat'] as Map)['$fi'] = now; (L['rav'] as Map)['$fi'] = rows[fi].a; }
+      if (f.old) {
+        // كل دفعة ميعادها النهارده أو فات ⇒ اتقبضت قبل كده (rat = 0 ⇒ مش بتدخل الرصيد، بس بتتحسب في الربح)
+        final td = iso(DateTime.now()); final rc = <int>[];
+        for (var j = 0; j < rows.length; j++) { if (rows[j].d.compareTo(td) <= 0) { rc.add(j); (L['rat'] as Map)['$j'] = 0; (L['rav'] as Map)['$j'] = rows[j].a; } }
+        L['rcv'] = rc; L['old'] = 1;
+      } else if (f.firstPaid) { var fi = rows.indexWhere((r) => r.first); if (fi < 0) fi = 0; L['rcv'] = [fi]; (L['rat'] as Map)['$fi'] = now; (L['rav'] as Map)['$fi'] = rows[fi].a; }
       L['chq'] = f.chqOn ? chqs() : [];
     } else if (f.chqOn) { L['cno'] = f.cno.trim(); L['chq'] = chqs(); }
     if (f.tid.isNotEmpty) L['tid'] = f.tid; if (f.nat.isNotEmpty) L['nat'] = f.nat;
@@ -123,7 +130,7 @@ class LeaseSave {
       d['mode'] = mode; d['a'] = _num(amt); d['no'] = f.dno.trim(); d['w'] = str(L['tenant']).isEmpty ? d['w'] : L['tenant'];
       if (mode == 'chq') { d['at'] = 0; d['rat'] = 0; } else if (wa == 'chq') { d['at'] = now; }
     } else if (d == null) {
-      dep.add({'k': 't', 'w': str(L['tenant']).isEmpty ? 'مستأجر' : L['tenant'], 'a': _num(amt), 'd': L['start'], 'r': '', 'mode': mode, 'no': f.dno.trim(), 'lid': L['id'], 'uid': u['id'], 'at': mode == 'cash' ? now : 0, 'rat': 0});
+      dep.add({'k': 't', 'w': str(L['tenant']).isEmpty ? 'مستأجر' : L['tenant'], 'a': _num(amt), 'd': L['start'], 'r': '', 'mode': mode, 'no': f.dno.trim(), 'lid': L['id'], 'uid': u['id'], 'at': mode == 'cash' && !f.old ? now : 0, 'rat': 0});
     }
     if (f0 != null) { var ni = -1; for (var j = 0; j < rows.length; j++) { if (rows[j].oi == f0['oi']) ni = j; } if (ni >= 0 && Engine.rcv(L).contains(ni)) { (L['rav'] as Map)['$ni'] = f0['a']; } }
     return L;
