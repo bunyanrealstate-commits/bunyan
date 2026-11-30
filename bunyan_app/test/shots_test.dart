@@ -23,6 +23,14 @@ import 'package:bunyan/ui/ai.dart';
 import 'package:bunyan/ui/lease_edit.dart';
 import 'package:bunyan/ui/unit_edit.dart';
 import 'package:bunyan/ui/skins.dart';
+import 'package:bunyan/ui/upd.dart';
+import 'package:bunyan/ui/contract.dart';
+import 'package:bunyan/ui/car.dart';
+import 'package:bunyan/ui/reminders.dart';
+import 'package:bunyan/ui/daily.dart';
+import 'package:bunyan/ui/sim.dart';
+import 'package:bunyan/ui/monitor.dart';
+import 'package:bunyan/ui/trash.dart';
 import 'package:bunyan/ui/theme.dart';
 
 Future<void> _font(String family, List<String> files) async {
@@ -67,6 +75,7 @@ void main() {
       await shot(t, const ExpensesPage(), '${skin}_04_expenses', nav: true, tab: 3);
       await shot(t, const GroupsPage(), '${skin}_05_groups', nav: true, tab: 4);
       await shot(t, const MorePage(), '${skin}_06_more', nav: true, tab: 5);
+      if (skin == 'bank') await shot(t, const UpdPage(inTab: true), '${skin}_07_upd', nav: true, tab: 7);
       if (skin == 'classic') {
         await shot(t, const ChequesPage(), '${skin}_07_cheques');
         await shot(t, const ForecastPage(), '${skin}_08_forecast');
@@ -79,6 +88,14 @@ void main() {
           await shot(t, UnitEdit(str(u['id'])), '${skin}_12_unitedit');
           if (objs(u['leases']).isNotEmpty) await shot(t, LeaseEdit(u, 0), '${skin}_13_lease');
         }
+        await shot(t, const UpdPage(inTab: true), '${skin}_14_upd');
+        await shot(t, const ContractPage(inTab: true), '${skin}_15_contract');
+        await shot(t, const CarPage(), '${skin}_16_car');
+        await shot(t, const RemindersPage(), '${skin}_17_reminders');
+        await shot(t, const DailyPage(), '${skin}_18_daily');
+        await shot(t, const SimPage(), '${skin}_19_sim');
+        await shot(t, const MonitorPage(), '${skin}_20_monitor');
+        await shot(t, const TrashPage(), '${skin}_21_trash');
       }
     });
   }

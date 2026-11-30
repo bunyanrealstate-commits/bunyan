@@ -67,16 +67,16 @@ class _UpdState extends State<UpdPage> {
     final tot = _tot, bk = _bk;
     Widget pill(String t, Color bg, Color fg) => Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99), border: Border.all(color: fg.withOpacity(.25))), child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)));
     Widget ic(String e, String t, VoidCallback on, {bool sel = false}) => Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: InkWell(borderRadius: BorderRadius.circular(14), onTap: on, child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 9), decoration: BoxDecoration(color: sel ? const Color(0xFFE8F5EE) : Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? _G2 : kBd)),
-          child: Column(children: [Text(e, style: const TextStyle(fontSize: 20)), const SizedBox(height: 2), Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800))])))));
+          padding: const EdgeInsets.symmetric(vertical: 7), decoration: BoxDecoration(color: sel ? const Color(0xFFE8F5EE) : Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: sel ? _G2 : kBd)),
+          child: Column(children: [Text(e, style: const TextStyle(fontSize: 16)), const SizedBox(height: 1), Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700))])))));
     return BCard(c: const Color(0xFF2563EB), title: '📢 الأبديت', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         for (final o in const [['u', '🏢 غير مفروش'], ['f', '🛋 مفروش']]) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: InkWell(borderRadius: BorderRadius.circular(12), onTap: () { if (mode != o[0]) { mode = o[0]; prev = false; _load(); } },
-          child: Container(padding: const EdgeInsets.symmetric(vertical: 10), alignment: Alignment.center, decoration: BoxDecoration(color: mode == o[0] ? _G : Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: mode == o[0] ? _G : kBd)),
+          child: Container(padding: const EdgeInsets.symmetric(vertical: 7), alignment: Alignment.center, decoration: BoxDecoration(color: mode == o[0] ? _G : Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: mode == o[0] ? _G : kBd)),
             child: Text(o[1], style: TextStyle(fontWeight: FontWeight.w900, color: mode == o[0] ? Colors.white : kInk)))))),
       ]),
       const SizedBox(height: 10),
-      Text(str(D['title']), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: kNavy)),
+      Text(str(D['title']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: kNavy)),
       const SizedBox(height: 6),
       Wrap(spacing: 6, runSpacing: 6, children: [
         pill('🏡 ${objs(D['villas']).length} فيلا', const Color(0xFFFFFBEB), const Color(0xFF92400E)),
@@ -85,7 +85,7 @@ class _UpdState extends State<UpdPage> {
         if (bk > 0) pill('🔒 $bk محجوزة', const Color(0xFFFFF7ED), const Color(0xFFC2410C)),
       ]),
       const SizedBox(height: 10),
-      FilledButton(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1D5FD1), minimumSize: const Size.fromHeight(48)), onPressed: _shareImg, child: const Text('📤 ابعت الصورة على الواتساب', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900))),
+      FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1D5FD1), minimumSize: const Size.fromHeight(42), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), onPressed: _shareImg, icon: const Icon(Icons.send_rounded, size: 18), label: const Text('ابعت الصورة على الواتساب', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800))),
       const SizedBox(height: 8),
       Row(children: [
         ic('👀', prev ? 'اخفي الصورة' : 'شوف الصورة', () => setState(() => prev = !prev), sel: prev),
@@ -103,28 +103,29 @@ class _UpdState extends State<UpdPage> {
   Widget _tiles(Map<String, dynamic> D) {
     final tot = _tot, bk = _bk; final P = Upd.PM(D);
     final vis = _colOrder(D).where((k) => obj(D['hc'])?[k] != true).length;
-    Widget t(String ic, String title, String big, String sub, Color c, VoidCallback on, {bool sm = false}) => InkWell(borderRadius: BorderRadius.circular(16), onTap: on, child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBd), boxShadow: [BoxShadow(color: kNavy.withOpacity(.05), blurRadius: 10, offset: const Offset(0, 4))]),
+    Widget t(String ic, String title, String big, String sub, Color c, VoidCallback on, {bool sm = false}) => InkWell(onTap: on, child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(children: [
+            Container(width: 34, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: c.withOpacity(.11), borderRadius: BorderRadius.circular(10)), child: Text(ic, style: const TextStyle(fontSize: 16))),
+            const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('$ic $title', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
-              const SizedBox(height: 2),
-              Text(big, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w900, fontSize: sm ? 15 : 22, color: c)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
               Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: kMuted)),
             ])),
-            Container(width: 4, height: 46, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(9))),
+            const SizedBox(width: 8),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 120), child: Text(big, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: c))),
+            const Icon(Icons.chevron_left_rounded, color: kMuted, size: 20),
           ]),
         ));
     final L = [
       t('🏡', 'الفلل والشقق', '$tot شقة', '${tot - bk} متاحة • $bk محجوزة', const Color(0xFF16A34A), _villas),
-      t('🧱', 'الأعمدة', '$vis', 'عمود ظاهر في الصورة', const Color(0xFF7C3AED), _colsEd),
-      t('📞', 'أرقام التواصل', '${_phs(D).length}', _phs(D).isEmpty ? 'ضيف رقم' : _phs(D).first, const Color(0xFF0284C7), _phones),
+      t('🧱', 'الأعمدة', '$vis ظاهرين', 'الأعمدة اللي في الصورة', const Color(0xFF7C3AED), _colsEd),
+      t('📞', 'أرقام التواصل', _phs(D).isEmpty ? 'ضيف رقم' : _phs(D).first, '${_phs(D).length} رقم', const Color(0xFF0284C7), _phones),
       t('🔤', 'كلام الصورة', str(D['title']), 'العنوان • التاريخ • التأمين', const Color(0xFFD97706), _texts, sm: true),
       t('⚙️', 'الأسعار والدفعات', P['m'] == 'sep' ? 'دفعات منفصلة' : P['m'] == 'range' ? 'من دفعة لكذا' : 'سعر ثابت', 'نظام الدفعات والإيجار', const Color(0xFF475569), _prices, sm: true),
       t('📊', 'تعديل حر', 'زي الإكسيل', 'كل الشقق في جدول واحد', const Color(0xFF2563EB), _grid, sm: true),
     ];
-    return Column(children: [for (var i = 0; i < L.length; i += 2) Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [Expanded(child: L[i]), const SizedBox(width: 8), Expanded(child: L[i + 1])]))]);
+    return Surf(pad: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [for (var i = 0; i < L.length; i++) ...[if (i > 0) const Divider(height: 1, indent: 56, endIndent: 12), L[i]]]));
   }
 
   /// صفحة كاملة للتعديل (بتتحدّث مع كل تغيير)

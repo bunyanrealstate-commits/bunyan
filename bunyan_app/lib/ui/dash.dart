@@ -308,7 +308,7 @@ class GroupPill extends StatelessWidget {
     final noG = objs(S['units']).any((u) => !truthy(u['g']));
     if (gs.isEmpty && !noG) return const SizedBox();
     final cur = Ws.I.resolve();
-    final name = cur == '-' ? Tr.t('بدون مجموعة') : str(gs.where((g) => g['id'] == cur).firstOrNull?['name']);
+    final nm0 = cur == '-' ? Tr.t('بدون مجموعة') : str(gs.where((g) => g['id'] == cur).firstOrNull?['name']); final name = nm0.isEmpty ? Tr.t('كل المجموعات') : nm0;
     return InkWell(
       borderRadius: BorderRadius.circular(99), onTap: () => openGroups(context),
       child: Container(
