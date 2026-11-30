@@ -56,7 +56,7 @@ void main() {
     try { await expectLater(find.byKey(k), matchesGoldenFile('goldens/$name.png')); } catch (_) {}
   }
 
-  for (final skin in ['classic', 'ps']) {
+  for (final skin in ['classic', 'ps', 'bank']) {
     testWidgets('📸 صور ($skin)', (t) async {
       Store.I.cfg['skin'] = skin;
       final gs = objs(Store.I.S['groups']).map((g) => str(g['id'])).toList();

@@ -27,7 +27,7 @@ class Skin {
   static bool get dark => id == 'ps';
   static Future<void> set(String v) async { Store.I.cfg['skin'] = v; await Store.I.saveCfg(); Store.I.notifyListeners(); }
   static Color get bg => switch (id) { 'ps' => const Color(0xFF0B1220), 'fb' => const Color(0xFFF0F2F5), 'wallet' => const Color(0xFFF2F2F7), 'bnb' => Colors.white, _ => kBg };
-  static Color get bar => switch (id) { 'ps' => const Color(0xFF0B1220), 'bank' => const Color(0xFF1C2533), _ => Colors.white };
+  static Color get bar => switch (id) { 'ps' => const Color(0xFF0B1220), 'bank' => const Color(0xFF0B3B44), _ => Colors.white };
   static Color get barFg => (id == 'ps' || id == 'bank') ? Colors.white : kNavy;
   static Color get acc => switch (id) { 'ps' => const Color(0xFF14B8A6), 'bank' => kAc, 'fb' => const Color(0xFF0F766E), 'bnb' => const Color(0xFFE11D48), _ => kAc };
 }
@@ -93,14 +93,14 @@ class SkinHero extends StatelessWidget {
   final Engine e;
   const SkinHero(this.e, {super.key});
 
-  Widget _quick(BuildContext context, Color c, {Color fg = kNavy, Color? bg}) {
-    final o = [[Icons.payments_outlined, 'إيجار', 1], [Icons.receipt_long_outlined, 'مصروف', 3], [Icons.description_outlined, 'عقد', 6], [Icons.smart_toy_outlined, 'اسأل', -1]];
+  Widget _quick(BuildContext context, Color c, {Color fg = kNavy, Color? bg, bool multi = false}) {
+    final o = [[Icons.payments_outlined, 'إيجار', 1, const Color(0xFF059669)], [Icons.receipt_long_outlined, 'مصروف', 3, const Color(0xFFEA580C)], [Icons.description_outlined, 'عقد', 6, const Color(0xFF4F46E5)], [Icons.smart_toy_outlined, 'اسأل', -1, const Color(0xFF9333EA)]];
     return Row(children: [
       for (final x in o) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () { final i = x[2] as int; if (i < 0) { Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())); } else { Shell.go(i); } },
         child: Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(color: bg ?? Colors.white, borderRadius: BorderRadius.circular(14)),
-          child: Column(children: [Icon(x[0] as IconData, color: c, size: 23), const SizedBox(height: 3), Text(Tr.t(x[1] as String), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fg))])),
+          child: Column(children: [if (multi) Container(width: 46, height: 46, decoration: BoxDecoration(color: (x[3] as Color).withOpacity(.13), borderRadius: BorderRadius.circular(15)), child: Icon(x[0] as IconData, color: x[3] as Color, size: 24)) else Icon(x[0] as IconData, color: c, size: 23), SizedBox(height: multi ? 6 : 3), Text(Tr.t(x[1] as String), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fg))])),
       ))),
     ]);
   }
@@ -152,12 +152,16 @@ class SkinHero extends StatelessWidget {
         ]);
       case 'bank':
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(padding: const EdgeInsets.fromLTRB(16, 16, 16, 44), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1C2533), Color(0xFF243447)]), borderRadius: BorderRadius.circular(20)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('الرصيد المتاح • ${Priv.on ? '••' : str(gs.where((g) => g['id'] == cur).firstOrNull?['name'])}', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12.5)),
+          Container(padding: const EdgeInsets.fromLTRB(16, 16, 16, 44), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF0F766E), Color(0xFF0E5A6B), Color(0xFF1E3A8A)]), borderRadius: BorderRadius.circular(22), boxShadow: const [BoxShadow(color: Color(0x330F766E), blurRadius: 18, offset: Offset(0, 8))]), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('الرصيد المتاح • ${Priv.on ? '••' : str(gs.where((g) => g['id'] == cur).firstOrNull?['name'])}', style: const TextStyle(color: Color(0xFFCCFBF1), fontSize: 12.5)),
             ptxt('AED ${_m(cash)}', style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900)),
-            ptxt('ربح ${_m(rp['profit']!)} • تقدر تسحب ${_m(wd)}', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12)),
+            const SizedBox(height: 10),
+            Row(children: [
+              for (final x in [['ربح', rp['profit']!, const Color(0xFF6EE7B7)], ['تقدر تسحب', wd, const Color(0xFFFCD34D)]]) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: Colors.white.withOpacity(.14), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white.withOpacity(.22))),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [Container(width: 8, height: 8, decoration: BoxDecoration(color: x[2] as Color, shape: BoxShape.circle)), const SizedBox(width: 6), Text(Tr.t(x[0] as String), style: const TextStyle(color: Color(0xFFE2F3F1), fontSize: 12)), const SizedBox(width: 5), ptxt(_m(x[1] as num), style: TextStyle(color: x[2] as Color, fontSize: 14, fontWeight: FontWeight.w900))]))),
+            ]),
           ])),
-          Transform.translate(offset: const Offset(0, -30), child: Container(margin: const EdgeInsets.symmetric(horizontal: 10), padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBd), boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 4))]), child: _quick(context, const Color(0xFF1E3A8A)))),
+          Transform.translate(offset: const Offset(0, -30), child: Container(margin: const EdgeInsets.symmetric(horizontal: 10), padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBd), boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 4))]), child: _quick(context, const Color(0xFF1E3A8A), multi: true))),
           Transform.translate(offset: const Offset(0, -18), child: BankMoves(e)),
         ]);
       case 'bnb':
@@ -320,7 +324,7 @@ class _BankMovesState extends State<BankMoves> {
     final L = _list(); const first = 4;
     final shown = all ? L : L.take(first).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Padding(padding: EdgeInsets.only(bottom: 6, right: 4, left: 4), child: Row(children: [Text('الحركات الجاية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)), Spacer(), Text('دوس على الحركة تسجّلها', style: TextStyle(color: kMuted, fontSize: 11.5))])),
+      const Padding(padding: EdgeInsets.only(bottom: 6, right: 4, left: 4), child: Row(children: [Text('📅 الحركات الجاية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)), Spacer(), Text('دوس على الحركة تسجّلها', style: TextStyle(color: kMuted, fontSize: 11.5))])),
       Container(decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: kBd)), child: Column(children: [
         for (var i = 0; i < shown.length; i++) ...[if (i > 0) const Divider(height: 1, indent: 54), _row(context, shown[i])],
         if (L.isEmpty) const Padding(padding: EdgeInsets.all(14), child: Text('مفيش حركات جاية', style: TextStyle(color: kMuted))),
