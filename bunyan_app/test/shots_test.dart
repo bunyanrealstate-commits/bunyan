@@ -1,0 +1,85 @@
+// 📸 صور لكل صفحات التطبيق (للمراجعة بالعين) — مش اختبار: بيكتب PNG في test/goldens
+// بيشتغل في الـ CI بـ --update-goldens ويترفع مع الـ APK
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:bunyan/core/store.dart';
+import 'package:bunyan/core/js.dart';
+import 'package:bunyan/ui/shell.dart';
+import 'package:bunyan/ui/home.dart';
+import 'package:bunyan/ui/units.dart';
+import 'package:bunyan/ui/expenses.dart';
+import 'package:bunyan/ui/more.dart';
+import 'package:bunyan/ui/accounts.dart';
+import 'package:bunyan/ui/cheques.dart';
+import 'package:bunyan/ui/forecast.dart';
+import 'package:bunyan/ui/groups.dart';
+import 'package:bunyan/ui/notif.dart';
+import 'package:bunyan/ui/ai.dart';
+import 'package:bunyan/ui/lease_edit.dart';
+import 'package:bunyan/ui/unit_edit.dart';
+import 'package:bunyan/ui/skins.dart';
+import 'package:bunyan/ui/theme.dart';
+
+Future<void> _font(String family, List<String> files) async {
+  final l = FontLoader(family);
+  for (final f in files) {
+    try {
+      if (File(f).existsSync()) { l.addFont(Future.value(ByteData.sublistView(Uint8List.fromList(File(f).readAsBytesSync())))); } else { l.addFont(rootBundle.load(f)); }
+    } catch (_) {}
+  }
+  try { await l.load(); } catch (_) {}
+}
+
+void main() {
+  setUpAll(() async {
+    await _font('Plex', ['fonts/PlexArabic-500.ttf', 'fonts/PlexArabic-700.ttf']);
+    final fr = Platform.environment['FLUTTER_ROOT'] ?? '';
+    await _font('MaterialIcons', ['$fr/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+  });
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await Store.I.initTest(jsonDecode(File('test/fixture.json').readAsStringSync()) as Map<String, dynamic>);
+  });
+
+  Future<void> shot(WidgetTester t, Widget w, String name, {bool nav = false, int tab = 0}) async {
+    t.view.physicalSize = const Size(1080, 2340); t.view.devicePixelRatio = 2.625;
+    final k = GlobalKey();
+    await t.pumpWidget(RepaintBoundary(key: k, child: MaterialApp(debugShowCheckedModeBanner: false, theme: bunyanTheme(), home: Directionality(textDirection: TextDirection.rtl,
+        child: Scaffold(backgroundColor: Skin.bg, body: SafeArea(child: w), bottomNavigationBar: nav && !Skin.classic ? SkinNav(tab, (_) {}) : null)))));
+    await t.pump(const Duration(milliseconds: 400));
+    t.takeException();
+    try { await expectLater(find.byKey(k), matchesGoldenFile('goldens/$name.png')); } catch (_) {}
+  }
+
+  for (final skin in ['classic', 'ps']) {
+    testWidgets('📸 صور ($skin)', (t) async {
+      Store.I.cfg['skin'] = skin;
+      final gs = objs(Store.I.S['groups']).map((g) => str(g['id'])).toList();
+      Ws.I.value = gs.isNotEmpty ? gs.first : 'all';
+      await shot(t, const HomePage(), '${skin}_01_home', nav: true, tab: 0);
+      await shot(t, const UnitsPage(), '${skin}_02_units', nav: true, tab: 1);
+      await shot(t, const AccountsPage(), '${skin}_03_accounts', nav: true, tab: 2);
+      await shot(t, const ExpensesPage(), '${skin}_04_expenses', nav: true, tab: 3);
+      await shot(t, const GroupsPage(), '${skin}_05_groups', nav: true, tab: 4);
+      await shot(t, const MorePage(), '${skin}_06_more', nav: true, tab: 5);
+      if (skin == 'classic') {
+        await shot(t, const ChequesPage(), '${skin}_07_cheques');
+        await shot(t, const ForecastPage(), '${skin}_08_forecast');
+        await shot(t, const NotifPage(), '${skin}_09_notif');
+        await shot(t, const AiPage(), '${skin}_10_ai');
+        final us = objs(Store.I.S['units']);
+        if (us.isNotEmpty) {
+          final u = us.first;
+          await shot(t, UnitDetail(u), '${skin}_11_unit');
+          await shot(t, UnitEdit(str(u['id'])), '${skin}_12_unitedit');
+          if (objs(u['leases']).isNotEmpty) await shot(t, LeaseEdit(u, 0), '${skin}_13_lease');
+        }
+      }
+    });
+  }
+}
