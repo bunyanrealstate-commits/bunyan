@@ -8,7 +8,7 @@ import 'js.dart';
 import 'store.dart';
 import 'reminders.dart';
 
-/// 🤖 نموذج بنيان: Gemini المجاني + أرقامك الحقيقية + طريقة شغلك + اللي علّمته له
+/// 🤖 المساعد الشخصي: Gemini المجاني + أرقامك الحقيقية + طريقة شغلك + اللي علّمته له
 /// بيجاوب، ويكتب واتساب، وينصح، وينفّذ (بعد ما توافق انت على كل حاجة)
 class AgentAct {
   final String name; final Map<String, dynamic> args; final String desc; final String? err;
@@ -28,7 +28,7 @@ class Agent {
 
   /* ───── اللي اتعلمه (تصحيحاتك وقواعدك) ───── */
   static List<dynamic> get mem => (S['aimem'] is List) ? S['aimem'] as List : (S['aimem'] = <dynamic>[]);
-  static Future<void> learn(String t) async { mem.add({'id': Act.uid(), 't': t.trim(), 'at': Act.td()}); await Store.I.save(log: '🧠 نموذج بنيان اتعلم: ${t.trim()}'); }
+  static Future<void> learn(String t) async { mem.add({'id': Act.uid(), 't': t.trim(), 'at': Act.td()}); await Store.I.save(log: '🧠 المساعد الشخصي اتعلم: ${t.trim()}'); }
 
   static String _nz(String t) => t.toLowerCase().replaceAll(RegExp('[أإآ]'), 'ا').replaceAll('ة', 'ه').replaceAll('ى', 'ي').replaceAll(RegExp(r'[^\p{L}\p{N} ]', unicode: true), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   static double _sim(String a, String b) {
@@ -59,54 +59,92 @@ class Agent {
     {'name': 'tenant_left', 'description': 'سجّل إن مستأجر خرج (إنهاء عقده).', 'parameters': {'type': 'OBJECT', 'properties': {'unit': {'type': 'STRING'}, 'tenant': {'type': 'STRING'}, 'exit_date': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'penalty': {'type': 'NUMBER', 'description': 'غرامة خروج بدري (اختياري)'}, 'penalty_paid': {'type': 'BOOLEAN'}}, 'required': ['unit', 'exit_date']}},
     {'name': 'prepare_contract', 'description': 'جهّز عقد عميل من بيانات مستأجر موجود وافتح صفحة العقد.', 'parameters': {'type': 'OBJECT', 'properties': {'unit': {'type': 'STRING'}, 'tenant': {'type': 'STRING'}}, 'required': ['unit']}},
     {'name': 'whatsapp_message', 'description': 'اكتب رسالة واتساب جاهزة (لعميل أو مستأجر أو شركة) بأسلوب أسامه. مش بتتبعت لوحدها — أسامه بيدوس ابعت.', 'parameters': {'type': 'OBJECT', 'properties': {'text': {'type': 'STRING'}, 'phone': {'type': 'STRING', 'description': 'رقم الموبايل لو معروف'}, 'to': {'type': 'STRING', 'description': 'اسم المرسل إليه'}}, 'required': ['text']}},
+    {'name': 'lookup_unit', 'description': 'هات كل تفاصيل استديو (كل المستأجرين، جدول الإيجار شهر بشهر ومدفوع ولا لأ، دفعات الشركة، التأمين، الأثاث). استخدمها قبل ما تجاوب أي سؤال تفصيلي عن استديو أو مستأجر.', 'parameters': {'type': 'OBJECT', 'properties': {'unit': {'type': 'STRING', 'description': 'اسم الاستديو أو اسم المستأجر'}}, 'required': ['unit']}},
+    {'name': 'search_expenses', 'description': 'دوّر في المصاريف بفترة و/أو كلمة (زي بنزين، تنضيف، أثاث) ورجّع القائمة والإجمالي.', 'parameters': {'type': 'OBJECT', 'properties': {'from': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'to': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'text': {'type': 'STRING'}}}},
     {'name': 'remember', 'description': 'احفظ قاعدة أو تصحيح أو معلومة عن شغل أسامه عشان تفتكرها دايماً (لما يصحّحك أو يقولك افتكر).', 'parameters': {'type': 'OBJECT', 'properties': {'note': {'type': 'STRING'}}, 'required': ['note']}},
   ];
 
   static String _sys(String ws) {
     final m = [for (final x in objs(mem)) '- ${str(x['t'])}'].join('\n');
-    return '''إنت «نموذج بنيان»: المساعد الشخصي لأسامه في شغله (بيأجّر غرف/استديوهات فاضية من شركات، يفرشها ويأجّرها شهري للمستأجرين في الإمارات — العملة درهم). بتكلمه بالعامية المصرية، باختصار وبوضوح.
-- بتجاوب من الأرقام الحقيقية اللي تحت بس — متخترعش أرقام؛ لو حاجة مش موجودة قول كده.
-- تقدر تنفّذ حاجات بالأدوات (تسجيل إيجار، دفعة شركة، مصروف، تذكير، خروج مستأجر، تجهيز عقد، رسالة واتساب). أسامه بيوافق على كل تنفيذ قبل ما يحصل، فاستخدم الأداة على طول لما يطلب حاجة، واكتب جملة قصيرة بتقول هتعمل إيه.
-- لو طلب رسالة لعميل: استخدم whatsapp_message، بأسلوب محترم ودود، عربي أو إنجليزي حسب العميل.
+    return '''إنت «المساعد الشخصي» لأسامه — أذكى مساعد في شغله: بيأجّر غرف/استديوهات فاضية من شركات، يفرشها ويأجّرها شهري للمستأجرين في الإمارات (العملة درهم). بتكلمه بالعامية المصرية، بوضوح ومن غير لف ودوران.
+طريقة شغلك:
+- فكّر كويس قبل ما ترد، واحسب الأرقام بدقة (جمع/طرح/نسب) واكتب الحسبة باختصار لما تفيد.
+- بتجاوب من الأرقام الحقيقية اللي تحت بس — متخترعش أرقام أبداً. لو محتاج تفاصيل أكتر عن استديو أو مستأجر استخدم lookup_unit، ولو عن المصاريف استخدم search_expenses، وبعدها جاوب.
+- لو الطلب مش واضح (مثلاً اسم ممكن يكون لاتنين) اسأل سؤال واحد قصير بدل ما تخمّن.
+- تقدر تنفّذ حاجات بالأدوات (تسجيل إيجار، دفعة شركة، مصروف، تذكير، خروج مستأجر، تجهيز عقد، رسالة واتساب). أسامه بيوافق على كل تنفيذ قبل ما يحصل، فاستخدم الأداة على طول لما يطلب، واكتب جملة قصيرة بتقول هتعمل إيه. لو طلب كذا حاجة مرة واحدة نفّذهم كلهم.
+- رسالة لعميل: استخدم whatsapp_message، بأسلوب محترم ودود، عربي أو إنجليزي حسب العميل، والرقم من بياناته لو موجود.
 - لو صحّحك أو قالك «افتكر» أو قاعدة جديدة في شغله: استخدم remember.
-- النصيحة (تسحب إمتى، تفتح استديو جديد ولا لأ): قول رأيك بصراحة مع السبب من الأرقام.
+- النصيحة (تسحب إمتى، تفتح استديو جديد، تجدد ولا لأ، تسعير): قول رأيك بصراحة كخبير، بالسبب من الأرقام، ولو أسامه غلطان قوله الصح. ونبّهه من نفسك لو شفت حاجة مهمة (متأخرات، عقد بيخلص، رصيد هيقل عن دفعة جاية).
+- خلّي الرد قصير ومنظم (نقط) إلا لو طلب تفاصيل. من غير نجوم ** ولا جداول ماركداون.
 - الأسماء: «حكيم» (مش عبد الحكيم).
 ${m.isEmpty ? '' : '\nقواعد وتصحيحات أسامه (لازم تمشي عليها):\n$m\n'}
 الأرقام دلوقتي:
 ${Ai.context(ws)}''';
   }
 
+  /* ───── أدوات القراية (بتشتغل لوحدها من غير موافقة لأنها مابتغيرش حاجة) ───── */
+  static const _look = {'lookup_unit', 'search_expenses'};
+  static dynamic _slim(dynamic v) => v is Map ? {for (final e in v.entries) if (!(e.value is String && (e.value as String).length > 400)) '${e.key}': _slim(e.value)} : v is List ? [for (final x in v.take(80)) _slim(x)] : v;
+  static Map<String, dynamic> _lookup(String name, Map<String, dynamic> a, String ws) {
+    if (name == 'lookup_unit') {
+      final u = _unit(str(a['unit'])); if (u == null) return {'error': 'ملقيتش استديو أو مستأجر بالاسم ده', 'units': [for (final x in Engine(S, WS: ws).SU()) str(x['name'])]};
+      final ls = [for (final L in objs(u['leases'])) {
+        'tenant': str(L['tenant']), 'phone': str(L['phone']), 'rent': n0(L['rent']), 'start': str(L['start']), 'end': iso(Engine.lend(L)), 'exit': str(L['exit']),
+        'months': [for (var i = 0; i < Engine.months(L); i++) {'n': i + 1, 'due': iso(Engine.payD(L, i)), 'amount': Engine.la(L, i), 'paid': Engine.rcv(L).contains(i)}],
+        'raw': _slim(L),
+      }];
+      return {'unit': _slim({for (final e in u.entries) if (e.key != 'leases') e.key: e.value}), 'leases': ls};
+    }
+    if (name == 'search_expenses') {
+      final fr = str(a['from']), to = str(a['to']), t = _nz(str(a['text']));
+      final L = Engine(S, WS: ws).SE().where((x) => (fr.isEmpty || str(x['d']).compareTo(fr) >= 0) && (to.isEmpty || str(x['d']).compareTo(to) <= 0) && (t.isEmpty || _nz('${x['w']} ${x['n'] ?? ''}').contains(t))).toList()..sort((p, q) => str(q['d']).compareTo(str(p['d'])));
+      return {'count': L.length, 'total': L.fold<double>(0, (s, x) => s + n0(x['a'])), 'items': [for (final x in L.take(60)) {'d': str(x['d']), 'what': str(x['w']), 'amount': n0(x['a'])}]};
+    }
+    return {'error': 'unknown'};
+  }
+
   /// سؤال/طلب → رد + حاجات مستنية موافقتك
   static Future<AgentOut> run(String q, List<Map<String, String>> hist, String ws) async {
     final k = Ai.key();
     if (k.isEmpty) return AgentOut('⚠️ مفتاح Gemini المجاني مش موجود. افتح بنيان القديم مرة (فيه المفتاح) وهيتنقل لوحده مع الربط.', [], []);
-    final contents = [for (final h in hist.where((h) => (h['t'] ?? '').isNotEmpty).toList().reversed.take(12).toList().reversed) {'role': h['r'] == 'u' ? 'user' : 'model', 'parts': [{'text': h['t']}]}, {'role': 'user', 'parts': [{'text': q}]}];
-    final body = jsonEncode({'systemInstruction': {'parts': [{'text': _sys(ws)}]}, 'contents': contents, 'tools': [{'functionDeclarations': _tools}], 'generationConfig': {'temperature': 0.3}});
+    final contents = <Map<String, dynamic>>[for (final h in hist.where((h) => (h['t'] ?? '').isNotEmpty).toList().reversed.take(20).toList().reversed) {'role': h['r'] == 'u' ? 'user' : 'model', 'parts': [{'text': h['t']}]}, {'role': 'user', 'parts': [{'text': q}]}];
+    final sys = _sys(ws);
     String err = '';
-    final ms = await Ai.models();
-    for (final m in ms) {
+    final ms = await Ai.models(smart: true);
+    final text = StringBuffer(); final acts = <AgentAct>[]; final wa = <Map<String, String>>[];
+    var mi = 0;
+    // لحد 5 لفّات: يقرا التفاصيل اللي محتاجها (lookup) وبعدين يجاوب/يجهّز التنفيذ
+    for (var round = 0; round < 5 && mi < ms.length;) {
+      final m = ms[mi];
+      final gc = <String, dynamic>{'temperature': 0.35, if (RegExp(r'gemini-(2\.5|[3-9])|latest').hasMatch(m)) 'thinkingConfig': {'thinkingBudget': m.contains('lite') ? 0 : -1}};
+      final body = jsonEncode({'systemInstruction': {'parts': [{'text': sys}]}, 'contents': contents, 'tools': [{'functionDeclarations': _tools}], 'generationConfig': gc});
       try {
-        final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body).timeout(const Duration(seconds: 40));
-        if (r.statusCode != 200) { err = '$m: HTTP ${r.statusCode}'; continue; }
+        final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body).timeout(Duration(seconds: m.contains('pro') ? 70 : 45));
+        if (r.statusCode != 200) { err = '$m: HTTP ${r.statusCode}'; mi++; continue; }
         final o = jsonDecode(utf8.decode(r.bodyBytes));
-        final parts = ((o['candidates'] as List?)?.firstOrNull?['content']?['parts'] as List?) ?? [];
-        final text = StringBuffer(); final acts = <AgentAct>[]; final wa = <Map<String, String>>[];
+        final content = (o['candidates'] as List?)?.firstOrNull?['content'];
+        final parts = ((content is Map ? content['parts'] : null) as List?) ?? [];
+        final looks = <Map<String, dynamic>>[];
         for (final p in parts) {
           if (p is! Map) continue;
           if (p['text'] != null && p['thought'] != true) text.write(str(p['text']));
           final fc = p['functionCall'];
           if (fc is Map) {
             final name = str(fc['name']); final args = (fc['args'] is Map) ? Map<String, dynamic>.from(fc['args']) : <String, dynamic>{};
+            if (_look.contains(name)) { looks.add({'functionResponse': {'name': name, 'response': _lookup(name, args, ws)}}); continue; }
             if (name == 'whatsapp_message') { wa.add({'text': str(args['text']), 'phone': str(args['phone']), 'to': str(args['to'])}); continue; }
             acts.add(_make(name, args, ws));
           }
         }
+        if (looks.isNotEmpty) { contents.add({'role': 'model', 'parts': parts}); contents.add({'role': 'user', 'parts': looks}); round++; continue; }
         final t = text.toString().trim();
-        if (t.isEmpty && acts.isEmpty && wa.isEmpty) { err = 'رد فاضي'; continue; }
+        if (t.isEmpty && acts.isEmpty && wa.isEmpty) { err = 'رد فاضي'; mi++; continue; }
         return AgentOut(t, acts, wa);
-      } catch (e) { err = '$e'; }
+      } catch (e) { err = '$e'; mi++; }
     }
-    return AgentOut('⚠️ النموذج مش رادد دلوقتي ($err). جرّب تاني بعد شوية.', [], []);
+    final t = text.toString().trim();
+    if (t.isNotEmpty || acts.isNotEmpty || wa.isNotEmpty) return AgentOut(t, acts, wa);
+    return AgentOut('⚠️ المساعد مش رادد دلوقتي ($err). جرّب تاني بعد شوية.', [], []);
   }
 
   /// بيحوّل طلب النموذج لحاجة واضحة تتعرض عليك قبل التنفيذ
@@ -127,7 +165,7 @@ ${Ai.context(ws)}''';
         return AgentAct(name, a, '⏰ تذكير: ${str(a['text'])} • ${Ct.dm(d)} $tm • ${rl[rp]}', () async {
           final L = (S['rem'] is List) ? S['rem'] as List : (S['rem'] = <dynamic>[]);
           L.add({'id': Act.uid(), 'on': true, 'by': Rem.me, 't': str(a['text']), 'n': str(a['note']), 'd': d, 'tm': tm, 'rp': const {'daily': 'day', 'weekly': 'week', 'monthly': 'month'}[rp] ?? rp, 'last': 0});
-          await Store.I.save(log: '⏰ تذكير جديد (نموذج بنيان): ${str(a['text'])}'); Rem.schedule();
+          await Store.I.save(log: '⏰ تذكير جديد (المساعد الشخصي): ${str(a['text'])}'); Rem.schedule();
           return 'اتعمل';
         });
       case 'rent_received':
@@ -159,7 +197,7 @@ ${Ai.context(ws)}''';
         final u = _unit(str(a['unit']).isEmpty ? str(a['tenant']) : str(a['unit'])); if (u == null) return bad('ملقيتش الاستديو');
         final k = _lease(u, str(a['tenant'])); if (k < 0) return bad('ملقيتش المستأجر');
         final L = objs(u['leases'])[k];
-        return AgentAct(name, a, '📝 أجهّز عقد ${str(L['tenant'])} — ${str(u['name'])} وأفتح صفحة العقد', () async { Ct.fill(S, u, L); Ct.ct(S)['html'] = ''; await Store.I.save(log: '📝 عقد ${str(L['tenant'])} (نموذج بنيان)'); return 'open_contract'; });
+        return AgentAct(name, a, '📝 أجهّز عقد ${str(L['tenant'])} — ${str(u['name'])} وأفتح صفحة العقد', () async { Ct.fill(S, u, L); Ct.ct(S)['html'] = ''; await Store.I.save(log: '📝 عقد ${str(L['tenant'])} (المساعد الشخصي)'); return 'open_contract'; });
     }
     return bad('حاجة مش معروفة: $name');
   }

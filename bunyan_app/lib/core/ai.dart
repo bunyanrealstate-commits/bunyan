@@ -1,15 +1,16 @@
-/// 🤖 المساعد — Gemini المجاني بنفس المفتاح اللي في بنيان القديم (بييجي مع كود الربط)
+/// 🤖 المساعد الشخصي — Gemini المجاني بنفس المفتاح اللي في بنيان القديم (بييجي مع كود الربط)
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'js.dart';
 import 'engine.dart';
 import 'store.dart';
+import 'reminders.dart';
 
 class Ai {
   static const fall = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
   /// الموديلات المتاحة فعلاً على المفتاح (جوجل بتغيّر الأسامي وبتلغي القديم) — بنسألها وبنختار الأحدث
   static List<String>? _ml; static DateTime? _mt;
-  static Future<List<String>> models({bool lite = false}) async {
+  static Future<List<String>> models({bool lite = false, bool smart = false}) async {
     if (_ml == null || _mt == null || DateTime.now().difference(_mt!).inHours > 6) {
       try {
         final r = await http.get(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${key()}')).timeout(const Duration(seconds: 10));
@@ -17,7 +18,7 @@ class Ai {
           final L = <String>[];
           for (final m in ((jsonDecode(r.body) as Map)['models'] as List? ?? [])) {
             final n = str(m['name']).replaceFirst('models/', ''); final g = (m['supportedGenerationMethods'] as List?)?.contains('generateContent') == true;
-            if (!g || !n.startsWith('gemini') || !n.contains('flash')) continue;
+            if (!g || !n.startsWith('gemini') || !(n.contains('flash') || n.contains('pro'))) continue;
             if (RegExp('image|tts|audio|live|embedding|thinking|computer|robotics|native').hasMatch(n)) continue;
             L.add(n);
           }
@@ -29,8 +30,10 @@ class Ai {
       } catch (_) {}
     }
     final all = <String>[...(_ml ?? const <String>[]), ...fall.where((m) => !(_ml ?? const <String>[]).contains(m))];
-    final full = all.where((m) => !m.contains('lite')).toList(), lt = all.where((m) => m.contains('lite')).toList();
-    return (lite ? [...lt, ...full] : [...full, ...lt]).take(6).toList();
+    final pro = all.where((m) => m.contains('pro')).toList(), flash = all.where((m) => m.contains('flash') && !m.contains('lite')).toList(), lt = all.where((m) => m.contains('lite')).toList();
+    if (lite) return [...lt, ...flash].take(6).toList();
+    // smart: أذكى موديل مجاني الأول (Pro)، ولو الحد خلص (429) بيكمل على Flash
+    return (smart ? [...pro.take(2), ...flash, ...lt] : [...flash, ...lt]).take(7).toList();
   }
 
   static String key() {
@@ -47,7 +50,8 @@ class Ai {
   static String context(String ws) {
     final S = Store.I.S; final e = Engine(S, WS: ws); final b = StringBuffer();
     final f = e.fpos(); final an = e.annW();
-    b.writeln('تاريخ النهارده: ${iso(today())}');
+    const wd = ['الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت', 'الحد'];
+    b.writeln('النهارده: ${wd[DateTime.now().weekday - 1]} ${iso(today())} الساعة ${DateTime.now().hour}:${DateTime.now().minute.toString().padLeft(2, '0')} • المجموعة: ${ws == 'all' ? 'كل المجموعات' : ws}');
     b.writeln('الرصيد النقدي: ${_r(e.cashNow())} • صافي الحقوق: ${_r(f['eq'] ?? 0)} • الربح المتوقع على مدة العقود: ${_r(an['p'] as double)} • الإشغال: ${((an['occ'] as double) * 100).round()}%');
     for (final u in e.SU()) {
       final o = e.occ(u);
@@ -59,6 +63,22 @@ class Ai {
         b.writeln('  👤 ${str(L['tenant'])} ${str(L['phone'])} • إيجار ${_r(n0(L['rent']))} • من ${str(L['start'])} لـ ${iso(Engine.lend(L))}${truthy(L['exit']) ? ' • خرج ${L['exit']}' : ''} • استلم ${Engine.rcv(L).length} من ${Engine.months(L)}${late.isNotEmpty ? ' • متأخر: ${late.join('، ')}' : ''}');
       }
     }
+    // 📅 عقود بتخلص قريب + استديوهات فاضية
+    final soon = <String>[], vac = <String>[];
+    for (final u in e.SU()) {
+      final act = objs(u['leases']).where((L) => !truthy(L['exit']) && !Engine.lend(L).isBefore(today())).toList();
+      if (act.isEmpty) vac.add(str(u['name']));
+      for (final L in act) { final d = Engine.lend(L); if (d.isBefore(addM(today(), 2))) soon.add('${str(L['tenant'])} (${str(u['name'])}) ${iso(d)}'); }
+    }
+    if (soon.isNotEmpty) b.writeln('\nعقود مستأجرين بتخلص خلال شهرين: ${soon.join(' | ')}');
+    if (vac.isNotEmpty) b.writeln('استديوهات فاضية دلوقتي (مفيش مستأجر ساري): ${vac.join('، ')}');
+    // 🧾 المصاريف شهر بشهر (آخر 3 شهور)
+    final byM = <String, double>{};
+    for (final x in e.SE()) { final m = str(x['d']).length >= 7 ? str(x['d']).substring(0, 7) : ''; if (m.isNotEmpty) byM[m] = (byM[m] ?? 0) + n0(x['a']); }
+    final ms = byM.keys.toList()..sort(); if (ms.isNotEmpty) b.writeln('إجمالي المصاريف بالشهر: ${ms.reversed.take(3).map((m) => '$m: ${_r(byM[m]!)}').join(' | ')}');
+    // ⏰ تذكيراتي الجاية
+    final rem = objs(S['rem']).where((r) => r['on'] != false && Rem.mine(r) && !pd(str(r['d']).isEmpty ? '2000-01-01' : str(r['d'])).isBefore(today())).take(8).map((r) => '${r['d']} ${r['tm'] ?? ''} ${str(r['t'])}').join(' | ');
+    if (rem.isNotEmpty) b.writeln('تذكيراتي الجاية: $rem');
     final ex = e.SE().toList()..sort((a, b) => str(b['d']).compareTo(str(a['d'])));
     if (ex.isNotEmpty) b.writeln('\nآخر المصاريف: ${ex.take(12).map((x) => '${x['d']} ${x['w']} ${_r(n0(x['a']))}').join(' | ')}');
     final up = e.items().where((x) => !pd(x['d']).isBefore(today()) && pd(x['d']).isBefore(addM(today(), 1))).take(20).map((x) => '${x['d']} ${x['label']} ${_r(x['amt'] as num)}').join(' | ');

@@ -11,7 +11,7 @@ import 'theme.dart';
 import 'dialogs.dart';
 import 'shell.dart';
 
-/// 🤖 نموذج بنيان — بيجاوب من أرقامك، يكتب واتساب، ينصح، وينفّذ بعد موافقتك، ويتعلم من تصحيحاتك
+/// 🤖 المساعد الشخصي — بيجاوب من أرقامك، يكتب واتساب، ينصح، وينفّذ بعد موافقتك، ويتعلم من تصحيحاتك
 class AiPage extends StatefulWidget {
   const AiPage({super.key});
   @override
@@ -22,7 +22,7 @@ class _Msg { final String r; final String t; final List<AgentAct> acts; final Li
 
 class _AiState extends State<AiPage> {
   final h = <_Msg>[]; final c = TextEditingController(); bool busy = false; final sc = ScrollController();
-  static const sug = ['لخّصلي وضعي المالي', 'مين متأخر في الإيجار؟', 'إيه الدفعات اللي عليا الشهر ده؟', 'أفتح استديو جديد ولا أستنى؟', 'اكتب رسالة لعميل عايز استديو مفروش 3500', 'فكّرني بكرة الساعة 10 أكلم الشركة'];
+  static const sug = ['لخّصلي وضعي المالي', 'مين متأخر في الإيجار؟', 'إيه الدفعات اللي عليا الشهر ده؟', 'رصيدي هيكفي دفعات الشهرين الجايين؟', 'عقود بتخلص قريب؟', 'صرفت كام على البنزين الشهر ده؟', 'أفتح استديو جديد ولا أستنى؟', 'اكتب رسالة لعميل عايز استديو مفروش 3500', 'فكّرني بكرة الساعة 10 أكلم الشركة'];
 
   Future<void> _send([String? q0]) async {
     final q = (q0 ?? c.text).trim(); if (q.isEmpty || busy) return;
@@ -94,17 +94,17 @@ class _AiState extends State<AiPage> {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => Directionality(textDirection: Tr.dir, child: StatefulBuilder(builder: (ctx, ss) {
       final M = objs(Agent.mem);
       return Scaffold(
-        appBar: AppBar(title: const Text('🧠 اللي نموذج بنيان اتعلمه')),
+        appBar: AppBar(title: const Text('🧠 اللي المساعد الشخصي اتعلمه')),
         floatingActionButton: FloatingActionButton.extended(onPressed: () async {
           final o = await formDlg(ctx, 'علّمه حاجة جديدة', [FieldSpec('t', 'القاعدة أو المعلومة')]);
           if (o == null || (o['t'] ?? '').trim().isEmpty) return; await Agent.learn(o['t']!); ss(() {});
         }, icon: const Icon(Icons.add), label: const Text('علّمه')),
         body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
-          const Text('كل اللي بتصحّحه أو تقوله «افتكر» بيتحفظ هنا، والنموذج بيمشي عليه في كل رد.', style: TextStyle(color: kMuted)),
+          const Text('كل اللي بتصحّحه أو تقوله «افتكر» بيتحفظ هنا، والمساعد بيمشي عليه في كل رد.', style: TextStyle(color: kMuted)),
           const SizedBox(height: 10),
           if (M.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('لسه ماتعلمش حاجة — صحّحه أو قوله «افتكر إن…»', textAlign: TextAlign.center)),
           for (final x in M) Card(child: ListTile(title: Text(str(x['t'])), subtitle: Text(str(x['at'])), trailing: IconButton(icon: const Icon(Icons.delete_outline, color: kRed), onPressed: () async {
-            Agent.mem.removeWhere((y) => y is Map && y['id'] == x['id']); await Store.I.save(log: '🧠 مسحت قاعدة من نموذج بنيان'); ss(() {});
+            Agent.mem.removeWhere((y) => y is Map && y['id'] == x['id']); await Store.I.save(log: '🧠 مسحت قاعدة من المساعد الشخصي'); ss(() {});
           }))),
         ]),
       );
@@ -114,7 +114,7 @@ class _AiState extends State<AiPage> {
 
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Tr.dir, child: Scaffold(
-        appBar: AppBar(title: const Text('🤖 نموذج بنيان'), actions: [
+        appBar: AppBar(title: const Text('🤖 المساعد الشخصي'), actions: [
           IconButton(tooltip: 'اللي اتعلمه', onPressed: _memPage, icon: Badge(isLabelVisible: Agent.mem.isNotEmpty, label: Text('${Agent.mem.length}'), child: const Icon(Icons.psychology_outlined))),
           if (h.isNotEmpty) IconButton(tooltip: 'محادثة جديدة', onPressed: () => setState(h.clear), icon: const Icon(Icons.refresh)),
         ]),
@@ -141,7 +141,7 @@ class _AiState extends State<AiPage> {
                 ]),
               ),
             ),
-            if (busy) const Padding(padding: EdgeInsets.all(12), child: Text('⏳ بيفكر…', style: TextStyle(color: kMuted))),
+            if (busy) const Padding(padding: EdgeInsets.all(12), child: Text('🧠 بيفكر ويراجع أرقامك…', style: TextStyle(color: kMuted))),
           ])),
           SafeArea(top: false, child: Padding(padding: const EdgeInsets.all(8), child: Row(children: [
             Expanded(child: TextField(controller: c, minLines: 1, maxLines: 4, textInputAction: TextInputAction.send, onSubmitted: (_) => _send(), decoration: const InputDecoration(hintText: 'اسأل أو قولي أعمل إيه…', border: OutlineInputBorder()))),

@@ -82,7 +82,7 @@ class SkinNav extends StatelessWidget {
 void quickAdd(BuildContext context) => showModalBottomSheet(context: context, builder: (ctx) => Directionality(textDirection: Tr.dir, child: SafeArea(child: Padding(padding: const EdgeInsets.all(14), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('➕ أضيف إيه؟', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
       const SizedBox(height: 8),
-      for (final o in [[Icons.payments_outlined, 'استلام إيجار', 1], [Icons.receipt_long_outlined, 'مصروف', 3], [Icons.description_outlined, 'عقد عميل', 6], [Icons.smart_toy_outlined, 'قول لنموذج بنيان', -1]])
+      for (final o in [[Icons.payments_outlined, 'استلام إيجار', 1], [Icons.receipt_long_outlined, 'مصروف', 3], [Icons.description_outlined, 'عقد عميل', 6], [Icons.smart_toy_outlined, 'قول للمساعد الشخصي', -1]])
         ListTile(leading: Icon(o[0] as IconData, color: kAc), title: Text(o[1] as String, style: const TextStyle(fontWeight: FontWeight.w800)), onTap: () { Navigator.pop(ctx); final i = o[2] as int; if (i < 0) { Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())); } else { Shell.go(i); } }),
     ])))));
 

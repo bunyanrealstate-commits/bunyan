@@ -105,8 +105,8 @@ class _ShellState extends State<Shell> {
       child: Stack(children: [Scaffold(
         backgroundColor: Skin.dark && tab == 0 ? Skin.bg : (Skin.classic ? null : (tab == 0 ? Skin.bg : kBg)),
         bottomNavigationBar: Skin.classic ? null : SkinNav(tab, (i) => setState(() { _dir = 0; tab = i; })),
-        // 🤖 نموذج بنيان: زرار عائم في كل الصفحات
-        floatingActionButton: kHakim || Skin.id == 'ps' ? null : FloatingActionButton.small(heroTag: 'ai', tooltip: 'نموذج بنيان', backgroundColor: kNavy, foregroundColor: Colors.white, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())), child: const Text('🤖', style: TextStyle(fontSize: 18))),
+        // 🤖 المساعد الشخصي: زرار عائم في كل الصفحات
+        floatingActionButton: kHakim || Skin.id == 'ps' ? null : FloatingActionButton.small(heroTag: 'ai', tooltip: 'المساعد الشخصي', backgroundColor: kNavy, foregroundColor: Colors.white, onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiPage())), child: const Text('🤖', style: TextStyle(fontSize: 18))),
         appBar: AppBar(
           backgroundColor: Skin.bar, surfaceTintColor: Skin.bar,
           toolbarHeight: 62,
