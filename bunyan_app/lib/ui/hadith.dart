@@ -14,55 +14,88 @@ class HadithOverlay extends StatefulWidget {
 
 class _HOState extends State<HadithOverlay> {
   DateTime _lt = DateTime(2000);
-  String? _id, _sh; bool _ld = false;
-  /// 💡 الشرح بيتجاب أول ما الكارت يظهر — ولو القول طلع مقصوص ومش مفهوم بيتشال ويطلع غيره
+  String? _id, _sh; bool _ld = false, _open = false;
+  /// 💡 الشرح بيتجهز في الخلفية أول ما الكارت يظهر (ومش بيبان غير لما تدوس) — ولو القول طلع مقصوص ومش مفهوم بيتشال ويطلع غيره
   Future<void> _load(HQItem o) async {
-    if (_id == o.id) return; _id = o.id; _sh = null; _ld = true;
+    if (_id == o.id) return; _id = o.id; _sh = null; _ld = true; _open = false;
     final r = await HQ.sharh(o);
     if (!mounted || _id != o.id) return;
-    if (r != null && r['ok'] == false && o.id.startsWith('q')) { await HQ.markBad(o.id); if (HQ.cur.value?.id == o.id) await HQ.skip(); return; }
+    if (r != null && r['ok'] == false && HQ.isQuote(o)) { await HQ.markBad(o.id); if (HQ.cur.value?.id == o.id) await HQ.skip(); return; }
     setState(() { _sh = r == null ? null : '${r['sharh']}'; _ld = false; });
   }
+
+  /// لون حسب النوع: أقوال السلف بني/عنبري • القرآن أزرق نيلي • الأحاديث أخضر زمردي
+  static ({Color a, Color bg, Color chip, String ic}) _pal(HQItem o) {
+    if (HQ.isQuote(o)) return (a: const Color(0xFF8A4B12), bg: const Color(0xFFFFF8EC), chip: const Color(0xFFFBE7C6), ic: '📜');
+    if (o.k.contains('القرآن') || o.id.startsWith('qur')) return (a: const Color(0xFF3730A3), bg: const Color(0xFFF4F5FF), chip: const Color(0xFFE0E3FF), ic: '📖');
+    return (a: const Color(0xFF0B6B4F), bg: const Color(0xFFF1FAF5), chip: const Color(0xFFD5F0E3), ic: 'ﷺ');
+  }
+
+  Widget _btn({required IconData i, required Color c, required Color bg, required String tip, required VoidCallback on}) =>
+      Tooltip(message: tip, child: InkWell(borderRadius: BorderRadius.circular(20), onTap: on, child: Container(width: 34, height: 34, decoration: BoxDecoration(color: bg, shape: BoxShape.circle), child: Icon(i, color: c, size: 17))));
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<HQItem?>(valueListenable: HQ.cur, builder: (ctx, o, __) {
         final on = o != null;
         if (o != null && _id != o.id) WidgetsBinding.instance.addPostFrameCallback((_) => _load(o));
-        final sh = o != null && _id == o.id ? _sh : null, ld = o != null && (_id != o.id || _ld);
+        final sh = o != null && _id == o.id ? _sh : null, ld = o != null && (_id != o.id || _ld), op = o != null && _id == o.id && _open;
         final bottom = MediaQuery.of(ctx).padding.bottom + 22;
+        final w = MediaQuery.of(ctx).size.width * .9 > 420 ? 420.0 : MediaQuery.of(ctx).size.width * .9;
         return Positioned(
           left: 0, right: 0, bottom: bottom,
           child: IgnorePointer(ignoring: !on, child: AnimatedSlide(
             offset: on ? Offset.zero : const Offset(0, .25), duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic,
-            child: AnimatedOpacity(opacity: on ? 1 : 0, duration: const Duration(milliseconds: 450), child: Center(child: o == null ? const SizedBox.shrink() : GestureDetector(
+            child: AnimatedOpacity(opacity: on ? 1 : 0, duration: const Duration(milliseconds: 450), child: Center(child: o == null ? const SizedBox.shrink() : Builder(builder: (_) {
+              final P = _pal(o);
+              final copyTxt = '${o.t}${o.s.isEmpty ? '' : '\n— ${o.s}'}${sh == null || sh.isEmpty ? '' : '\n\n💡 الشرح: $sh'}';
+              return GestureDetector(
               // المس مرتين ورا بعض للإخفاء (زي القديم)
               onTap: () { final n = DateTime.now(); if (n.difference(_lt).inMilliseconds < 450) { HQ.hide(); } else { _lt = n; } },
               child: Container(
-                width: MediaQuery.of(ctx).size.width * .86 > 400 ? 400 : MediaQuery.of(ctx).size.width * .86,
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF0F5132), Color(0xFF1A7F4B)]), boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 30, offset: Offset(0, 10))]),
-                child: Directionality(textDirection: TextDirection.rtl, child: Material(color: Colors.transparent, child: Stack(children: [
-                  Column(mainAxisSize: MainAxisSize.min, children: [
-                    Padding(padding: const EdgeInsets.symmetric(horizontal: 30), child: Text(o.k, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 11.5, fontWeight: FontWeight.w600))),
-                    const SizedBox(height: 3),
-                    ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .48), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(o.t, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.7)),
-                      if (o.s.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(o.s, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 11))),
-                      if (sh != null && sh.isNotEmpty) Container(width: double.infinity, margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
-                        decoration: BoxDecoration(color: const Color(0x26FFFFFF), borderRadius: BorderRadius.circular(10)),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Text('💡 الشرح', style: TextStyle(color: Color(0xFFFFE08A), fontSize: 11.5, fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 2),
-                          Text(sh, style: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.65)),
-                        ]))
-                      else if (ld) const Padding(padding: EdgeInsets.only(top: 6), child: Text('💡 بيجهّز الشرح…', style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 11))),
-                    ]))),
-                    const Padding(padding: EdgeInsets.only(top: 3), child: Text('المس مرتين ورا بعض للإخفاء', style: TextStyle(color: Color(0x99FFFFFF), fontSize: 9.5))),
-                  ]),
-                  Positioned(top: -6, left: -8, child: IconButton(tooltip: 'إخفاء', onPressed: HQ.hide, icon: const Icon(Icons.close_rounded, color: Colors.white, size: 19))),
-                  Positioned(top: -6, right: -8, child: IconButton(tooltip: 'نسخ', onPressed: () { Clipboard.setData(ClipboardData(text: '${o.t}${o.s.isEmpty ? '' : '\n— ${o.s}'}${sh == null || sh.isEmpty ? '' : '\n\n💡 الشرح: $sh'}')); toast(ctx, '📋 اتنسخ'); }, icon: const Icon(Icons.copy_rounded, color: Colors.white, size: 17))),
+                width: w,
+                decoration: BoxDecoration(color: P.bg, borderRadius: BorderRadius.circular(20), border: Border.all(color: P.a.withOpacity(.18)),
+                    boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 28, offset: Offset(0, 10))]),
+                clipBehavior: Clip.antiAlias,
+                child: Directionality(textDirection: TextDirection.rtl, child: Material(color: Colors.transparent, child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(height: 5, color: P.a), // شريط اللون فوق
+                  Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 0), child: Row(children: [
+                    _btn(i: Icons.copy_rounded, c: Colors.white, bg: P.a, tip: 'نسخ', on: () { Clipboard.setData(ClipboardData(text: copyTxt)); toast(ctx, '📋 اتنسخ'); }),
+                    const SizedBox(width: 8),
+                    Expanded(child: Center(child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: P.chip, borderRadius: BorderRadius.circular(30)),
+                        child: Text(o.k, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: P.a, fontSize: 11.5, fontWeight: FontWeight.w800))))),
+                    const SizedBox(width: 8),
+                    _btn(i: Icons.close_rounded, c: const Color(0xFF6B7280), bg: const Color(0x14000000), tip: 'إخفاء', on: HQ.hide),
+                  ])),
+                  ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .5), child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 4), child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(o.t, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF1F2430), fontSize: 16, fontWeight: FontWeight.w800, height: 1.75)),
+                    if (o.s.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Container(width: 18, height: 1.5, color: P.a.withOpacity(.4)), const SizedBox(width: 6),
+                      Flexible(child: Text(o.s, textAlign: TextAlign.center, style: TextStyle(color: P.a.withOpacity(.85), fontSize: 11.5, fontWeight: FontWeight.w600))),
+                      const SizedBox(width: 6), Container(width: 18, height: 1.5, color: P.a.withOpacity(.4)),
+                    ])),
+                    AnimatedSize(duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic, alignment: Alignment.topCenter, child: op && sh != null && sh.isNotEmpty
+                        ? Container(width: double.infinity, margin: const EdgeInsets.only(top: 12), padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                            decoration: BoxDecoration(color: const Color(0xFFFFF4D1), borderRadius: BorderRadius.circular(14), border: const Border(right: BorderSide(color: Color(0xFFE0A100), width: 4))),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              const Text('💡 الشرح', style: TextStyle(color: Color(0xFF9A6700), fontSize: 12.5, fontWeight: FontWeight.w900)),
+                              const SizedBox(height: 4),
+                              Text(sh, style: const TextStyle(color: Color(0xFF3B2F13), fontSize: 13.5, height: 1.75)),
+                            ]))
+                        : const SizedBox(width: double.infinity)),
+                  ]))),
+                  // زرار الشرح — بيفتح ويقفل
+                  if (ld || (sh != null && sh.isNotEmpty)) Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: SizedBox(width: double.infinity, child: TextButton(
+                    style: TextButton.styleFrom(backgroundColor: op ? const Color(0x14000000) : const Color(0xFFFFE08A), foregroundColor: op ? const Color(0xFF4B5563) : const Color(0xFF6B4500),
+                        padding: const EdgeInsets.symmetric(vertical: 9), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                    onPressed: ld ? null : () => setState(() => _open = !_open),
+                    child: ld
+                        ? const Row(mainAxisSize: MainAxisSize.min, children: [SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF9A6700))), SizedBox(width: 8), Text('بيجهّز الشرح…', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF9A6700)))])
+                        : Text(op ? 'إخفاء الشرح ▲' : '💡 اضغط لعرض الشرح', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                  ))),
+                  const Padding(padding: EdgeInsets.fromLTRB(0, 6, 0, 8), child: Text('المس مرتين ورا بعض للإخفاء', style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 9.5))),
                 ]))),
-              ),
-            ))),
+              ));
+            }))),
           )),
         );
       });

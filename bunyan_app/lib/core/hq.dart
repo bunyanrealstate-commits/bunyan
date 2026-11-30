@@ -128,6 +128,9 @@ class HQ {
   static final _fragRe = RegExp(r'^(?:(?:و|ف)(?:كان|كانت|قال|قالت|لما|إن|إذا|لم|لا|ما|هو|هي|ذلك|هذا|هذه|عزم|قد|لقد|لو|كيف|إني|أنا|منها|منهم|بينما|جعل|أخذ|رأى|رأيت|قلت|قيل)|ثم|أو|بل|يعني|أي|قال|قالت|قلت|قيل|فقلت|فقال|هذا|هذه|ذلك|هو|هي|هم|إليه|عليه|منه|له|حتى|لكن|ولكن|أنه|أنها|إنه|إنها)(?=\s|[:،,])');
   static bool frag(dynamic s) { final t = '$s'.trim(); return t.length < 35 || _fragRe.hasMatch(t) || t.endsWith('؟') || t.endsWith('?'); }
 
+  /// قول (مش حديث ولا آية) — آيات القرآن الـ id بتاعها بيبدأ بـ qur فبنفرّقها بالعنوان
+  static bool isQuote(HQItem o) => o.id.startsWith('q') && !o.k.startsWith('📖');
+
   static int _skips = 0;
   static Future<void> markBad(String id) async {
     final p = await SharedPreferences.getInstance(); final b = p.getStringList('hq_bad') ?? [];
@@ -145,7 +148,7 @@ class HQ {
     final p = await SharedPreferences.getInstance(); final ck = 'hq_sh_${o.id}';
     final c = p.getString(ck); if (c != null) { try { return jsonDecode(c); } catch (_) {} }
     final k = Ai.key(); if (k.isEmpty) return null;
-    final isQ = o.id.startsWith('q');
+    final isQ = isQuote(o);
     final prompt = 'ده نص بيظهر في تطبيق كتذكير يومي.\nالعنوان: ${o.k}\nالمصدر: ${o.s.isEmpty ? 'غير مذكور' : o.s}\nالنص: ${o.t}\n\n'
         '${isQ ? '1) احكم الأول: هل النص مفهوم ومكتمل المعنى لوحده؟ لو مقطوع من كلام أو قصة أكبر لدرجة إن القارئ مش هيفهم المقصود، أو ممكن يتفهم غلط، أو مجرد كلام عن رجال أو أسانيد أو مسألة جزئية مش نافعة للقارئ العادي ← ok=false.\n2) لو ok=true' : 'ok=true دايماً، و'} '
         'اكتب شرح في 2 لـ 4 جمل قصيرة بلغة عربية بسيطة قريبة من العامية المصرية: مين القائل باختصار لو معروف، والمقصود بالكلام، ومعنى أي كلمة صعبة، وإزاي الواحد يطبّقه في حياته وشغله. '
