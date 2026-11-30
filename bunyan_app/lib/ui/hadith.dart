@@ -26,9 +26,9 @@ class _HOState extends State<HadithOverlay> {
 
   /// لون حسب النوع: أقوال السلف بني/عنبري • القرآن أزرق نيلي • الأحاديث أخضر زمردي
   static ({Color a, Color bg, Color chip, String ic}) _pal(HQItem o) {
-    if (HQ.isQuote(o)) return (a: const Color(0xFF8A4B12), bg: const Color(0xFFFFF8EC), chip: const Color(0xFFFBE7C6), ic: '📜');
-    if (o.k.contains('القرآن') || o.id.startsWith('qur')) return (a: const Color(0xFF3730A3), bg: const Color(0xFFF4F5FF), chip: const Color(0xFFE0E3FF), ic: '📖');
-    return (a: const Color(0xFF0B6B4F), bg: const Color(0xFFF1FAF5), chip: const Color(0xFFD5F0E3), ic: 'ﷺ');
+    if (HQ.isQuote(o)) return (a: const Color(0xFF8A4B12), bg: const Color(0xFFF3D9A8), chip: const Color(0xD9FFFFFF), ic: '📜');
+    if (o.k.contains('القرآن') || o.id.startsWith('qur')) return (a: const Color(0xFF3730A3), bg: const Color(0xFFCDD3FA), chip: const Color(0xD9FFFFFF), ic: '📖');
+    return (a: const Color(0xFF0B6B4F), bg: const Color(0xFFBEE5CF), chip: const Color(0xD9FFFFFF), ic: 'ﷺ');
   }
 
   Widget _btn({required IconData i, required Color c, required Color bg, required String tip, required VoidCallback on}) =>
@@ -53,11 +53,11 @@ class _HOState extends State<HadithOverlay> {
               onTap: () { final n = DateTime.now(); if (n.difference(_lt).inMilliseconds < 450) { HQ.hide(); } else { _lt = n; } },
               child: Container(
                 width: w,
-                decoration: BoxDecoration(color: P.bg, borderRadius: BorderRadius.circular(20), border: Border.all(color: P.a.withOpacity(.18)),
+                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [P.bg, Color.lerp(P.bg, Colors.white, .35)!]), borderRadius: BorderRadius.circular(20), border: Border.all(color: P.a.withOpacity(.55), width: 2),
                     boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 28, offset: Offset(0, 10))]),
                 clipBehavior: Clip.antiAlias,
                 child: Directionality(textDirection: TextDirection.rtl, child: Material(color: Colors.transparent, child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(height: 5, color: P.a), // شريط اللون فوق
+                  Container(height: 7, color: P.a), // شريط اللون فوق
                   Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 0), child: Row(children: [
                     _btn(i: Icons.copy_rounded, c: Colors.white, bg: P.a, tip: 'نسخ', on: () { Clipboard.setData(ClipboardData(text: copyTxt)); toast(ctx, '📋 اتنسخ'); }),
                     const SizedBox(width: 8),
