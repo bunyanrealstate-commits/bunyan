@@ -210,10 +210,13 @@ class _UnitDetailState extends State<UnitDetail> {
       _kv(Tr.t('من'), '${str(L['start'])} لـ ${iso(Engine.lend(L))}'),
       _kv(Tr.t('الإيجار'), money(n0(L['rent']))),
       if (_depOf(L) != null) _kv(Tr.t('🔐 التأمين'), '${money(n0(_depOf(L)!['a']))} ${str(_depOf(L)!['mode']) == 'chq' ? '(شيك ضمان)' : 'كاش'}${truthy(_depOf(L)!['r']) ? ' • اترد ${_depOf(L)!['r']}' : ''}'),
-      for (final (q, c) in Chq.list(L).indexed) InkWell(onTap: () async { await Chq.edit(context, L, q); if (mounted) setState(() {}); }, onLongPress: () async { await Chq.del(context, L, q); if (mounted) setState(() {}); },
+      if (Chq.list(L).isNotEmpty) Fold('📑 ${Tr.t('الشيكات')}', sub: '${Chq.list(L).length}', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final (q, c) in Chq.list(L).indexed) InkWell(onTap: () async { await Chq.edit(context, L, q); if (mounted) setState(() {}); }, onLongPress: () async { await Chq.del(context, L, q); if (mounted) setState(() {}); },
         child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Text('📑 ${str(c['no']).isEmpty ? 'شيك' : 'شيك ${c['no']}'} • ${c['d']} • ${money(n0(c['a']))}', style: const TextStyle(fontSize: 12, color: kMuted)))),
-      const Divider(),
-      Text(Tr.t('دوس على الشهر علشان تسجّل إنه اتدفع'), style: TextStyle(color: kMuted, fontSize: 12)),
+      ])),
+      Builder(builder: (_) { final rc = Engine.rcv(L); final nm = Engine.months(L); int? nx; for (var i = 0; i < nm; i++) { if (!rc.contains(i)) { nx = i; break; } }
+        return Fold('🗓 ${Tr.t('دفعات المستأجر')}', sub: '${rc.length} ${Tr.t('من')} $nm ${Tr.t('اتدفعت')}${nx == null ? '' : ' • ${Tr.t('الجاية')} ${iso(Engine.payD(L, nx))}'}', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(Tr.t('دوس على الشهر علشان تسجّل إنه اتدفع'), style: const TextStyle(color: kMuted, fontSize: 12)),
       for (var i = 0; i < Engine.months(L); i++) Builder(builder: (_) {
         final d = Engine.payD(L, i); final got = Engine.rcv(L).contains(i);
         return InkWell(onTap: () => _rent(k, i, got), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
@@ -223,6 +226,7 @@ class _UnitDetailState extends State<UnitDetail> {
           ptxt(moneyRaw(Engine.rv(L, i) + Engine.ppA(L, i)), style: TextStyle(fontWeight: FontWeight.bold, color: got ? kGreen : kInk)),
         ])));
       }),
+      ])); }),
     ])));
   }
 

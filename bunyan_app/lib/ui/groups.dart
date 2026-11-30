@@ -46,7 +46,7 @@ class _GroupsPageState extends State<GroupsPage> {
         for (final g in gs) _group(g),
         if (objs(S['units']).any((u) => !truthy(u['g']))) Card(child: ListTile(title: Text(Tr.t('بدون مجموعة')), subtitle: Text('${objs(S['units']).where((u) => !truthy(u['g'])).length} استديو يحتاج ينتقل لمجموعة (افتح الاستديو ← ✎ ← اختار المجموعة)'))),
         const SizedBox(height: 8),
-        FilledButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add), label: Text(Tr.t('مجموعة جديدة'))),
+        Center(child: OutlinedButton.icon(onPressed: () => _edit(null), icon: const Icon(Icons.add, size: 18), label: Text(Tr.t('مجموعة جديدة')))),
         const SizedBox(height: 30),
       ]),
     ));

@@ -60,20 +60,28 @@ class ChequesPage extends StatelessWidget {
       return Directionality(textDirection: Tr.dir, child: Scaffold(
         appBar: AppBar(title: Text(Tr.t('📑 الشيكات اللي معايا'))),
         body: ListView(padding: const EdgeInsets.all(12), children: [
-          Text(Tr.t('للعلم فقط: الشيك ضمان لالتزام المستأجر بالدفع، ومش بيغيّر الحسابات. دوس على الشيك تعدّله، ودوس مطوّل تمسحه.'), style: TextStyle(color: kMuted)),
+          Row(children: [
+            for (final x in [[Tr.t('شيكات الإيجار'), R.length, R.fold<double>(0, (s, x) => s + n0((x['c'] as Map)['a'])), const Color(0xFF0F766E)], [Tr.t('شيكات التأمين'), sc.length, sc.fold<double>(0, (s, x) => s + n0(x['a'])), const Color(0xFF4F46E5)]])
+              Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Surf(pad: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${x[0]} (${x[1]})', style: const TextStyle(fontSize: 12, color: kMuted)),
+                ptxt(moneyRaw(x[2] as double), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: x[3] as Color)),
+              ])))),
+          ]),
+          const SizedBox(height: 6),
+          Text(Tr.t('للعلم بس — الشيك مش بيغيّر الحسابات. دوس تعدّل، ومطوّل تمسح.'), style: const TextStyle(color: kMuted, fontSize: 11.5)),
           const SizedBox(height: 8),
-          Card(child: ListTile(title: Text('شيكات الإيجار: ${R.length}'), subtitle: ptxt(moneyRaw(R.fold<double>(0, (s, x) => s + n0((x['c'] as Map)['a'])))))),
-          if (sc.isNotEmpty) Card(child: ListTile(title: Text('شيكات التأمين: ${sc.length}'), subtitle: ptxt(moneyRaw(sc.fold<double>(0, (s, x) => s + n0(x['a'])))))),
-          for (final x in R.take(200)) Card(child: ListTile(
-            dense: true,
-            leading: Text(str((x['c'] as Map)['d']).compareTo(td) <= 0 ? '🟢' : '📑'),
-            title: Text('${str((x['L'] as Obj)['tenant']).isEmpty ? 'مستأجر' : str((x['L'] as Obj)['tenant'])} • ${Priv.un((x['u'] as Obj)['name'])}'),
-            subtitle: Text('${str((x['c'] as Map)['no']).isEmpty ? '' : 'رقم ${(x['c'] as Map)['no']} • '}${(x['c'] as Map)['d']}'),
-            trailing: ptxt(moneyRaw(n0((x['c'] as Map)['a'])), style: const TextStyle(fontWeight: FontWeight.bold)),
-            onTap: () => Chq.edit(context, x['L'] as Obj, x['q'] as int),
-            onLongPress: () => Chq.del(context, x['L'] as Obj, x['q'] as int),
-          )),
-          for (final d in sc) Card(child: ListTile(dense: true, leading: const Text('🔐'), title: Text('شيك ضمان — ${str(d['w'])}'), subtitle: Text(str(d['no'])), trailing: ptxt(moneyRaw(n0(d['a']))))),
+          if (R.isNotEmpty || sc.isNotEmpty) Surf(pad: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [
+            for (final (n, x) in R.take(200).indexed) ...[if (n > 0) const Divider(height: 1, indent: 14, endIndent: 14), ListTile(
+              dense: true,
+              leading: Text(str((x['c'] as Map)['d']).compareTo(td) <= 0 ? '🟢' : '📑'),
+              title: Text('${str((x['L'] as Obj)['tenant']).isEmpty ? 'مستأجر' : str((x['L'] as Obj)['tenant'])} • ${Priv.un((x['u'] as Obj)['name'])}', maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text('${str((x['c'] as Map)['no']).isEmpty ? '' : 'رقم ${(x['c'] as Map)['no']} • '}${(x['c'] as Map)['d']}'),
+              trailing: ptxt(moneyRaw(n0((x['c'] as Map)['a'])), style: const TextStyle(fontWeight: FontWeight.bold)),
+              onTap: () => Chq.edit(context, x['L'] as Obj, x['q'] as int),
+              onLongPress: () => Chq.del(context, x['L'] as Obj, x['q'] as int),
+            )],
+            for (final (n, d) in sc.indexed) ...[if (n > 0 || R.isNotEmpty) const Divider(height: 1, indent: 14, endIndent: 14), ListTile(dense: true, leading: const Text('🔐'), title: Text('${Tr.t('شيك ضمان')} — ${str(d['w'])}', maxLines: 1, overflow: TextOverflow.ellipsis), subtitle: str(d['no']).isEmpty ? null : Text(str(d['no'])), trailing: ptxt(moneyRaw(n0(d['a'])), style: const TextStyle(fontWeight: FontWeight.bold)))],
+          ])),
         ]),
       ));
     });

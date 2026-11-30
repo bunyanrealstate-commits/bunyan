@@ -40,8 +40,9 @@ class ForecastPage extends StatelessWidget {
           ])),
         ]))),
         const SizedBox(height: 8),
-        Text(Tr.t('📋 الحركات'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+        Fold(Tr.t('📋 الحركات'), sub: '${ev.length}', child: Column(children: [
         for (final x in ev.take(80)) ListTile(dense: true, title: Text(str(x['l'])), subtitle: Text(iso(x['d'] as DateTime)), trailing: ptxt(moneyRaw(x['a'] as double), style: TextStyle(color: sign(x['a'] as double), fontWeight: FontWeight.bold))),
+        ])),
       ]),
     ));
   }
