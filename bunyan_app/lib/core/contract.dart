@@ -1,4 +1,5 @@
 /// عقد العميل — نفس disp/ctFill/upd في بنيان القديم: بنحدّث الخانات [data-f] جوه نص العقد المحفوظ (S.ct.html)
+import 'dart:convert';
 import 'dart:math' as math;
 import 'js.dart';
 import 'engine.dart';
@@ -260,5 +261,26 @@ class Ct {
     final c = ct(S), f = F(S);
     S['ct'] = {'sig': c['sig'] ?? '', 'lang': c['lang'] ?? 'ar', 'tpl': c['tpl'] ?? 'a', 'lay': c['lay'], 'd': dmy(),
       'f': {'ll': f['ll'] ?? '', 'lid': f['lid'] ?? '', 'nat': '', 'tn': '', 'tid': '', 'ph': '', 'sub': f['sub'] ?? '', 'st': '', 'en': '', 'due': '', 'rent': '', 'mo': '', 'chq': '', 'cx': ''}, 'html': ''};
+  }
+
+  /* ───── 📑 نماذج العقود: تحفظ نسخة من العقد باسم وترجعلها في أي وقت ───── */
+  static List<dynamic> tpls(Obj S) { final a = S['ctTpls']; if (a is List) return a; final l = <dynamic>[]; S['ctTpls'] = l; return l; }
+  /// [blank] = نموذج من غير بيانات العميل والإيجار (الشكل والبنود واللغة بس)
+  static void saveTpl(Obj S, String name, {bool blank = false}) {
+    final c = jsonDecode(jsonEncode(ct(S))) as Map<String, dynamic>..remove('html')..remove('aid')..remove('img')..remove('ids')..remove('tsig')..remove('wsig');
+    if (blank) { c['f'] = <String, dynamic>{}; for (final k in ['f_a', 'f_b', 'clr', 'paysMan', 'dueMan']) { c.remove(k); } }
+    tpls(S).insert(0, {'id': DateTime.now().microsecondsSinceEpoch.toRadixString(36), 'n': name.trim().isEmpty ? 'نموذج' : name.trim(), 'at': DateTime.now().millisecondsSinceEpoch, 'blank': blank, 'ct': c});
+  }
+  static void loadTpl(Obj S, Map e) {
+    final c = jsonDecode(jsonEncode(e['ct'])) as Map<String, dynamic>;
+    final cur = ct(S); if (!truthy(c['sig']) && truthy(cur['sig'])) c['sig'] = cur['sig'];
+    c['html'] = ''; c['d'] = dmy(); c.remove('aid');
+    S['ct'] = c;
+  }
+  /// 🆕 عقد فاضي تماماً: من غير مؤجر ولا مستأجر ولا موضوع ولا شهور ولا دفعات (الشكل والبنود اللي عدّلتها بتفضل)
+  static void blankContract(Obj S) {
+    final c = ct(S);
+    final keep = <String, dynamic>{for (final k in c.keys) if (k.startsWith('ed_') || const ['sig', 'lang', 'tpl', 'lay', 'cl'].contains(k)) k: c[k]};
+    S['ct'] = {...keep, 'd': dmy(), 'html': '', 'f': <String, dynamic>{}, 'clr': {for (final k in ['ll', 'lid', 'nat', 'tn', 'tid', 'ph', 'sub', 'st', 'en', 'due', 'rent', 'mo', 'chq', 'cx', 'tot', 'dep']) k: true}};
   }
 }

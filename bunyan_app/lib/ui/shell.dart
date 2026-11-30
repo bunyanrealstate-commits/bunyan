@@ -214,12 +214,12 @@ class _UpdBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<String?>(valueListenable: Updater.state, builder: (_, v, __) {
         if (v == null) return const SizedBox.shrink();
-        final t = {'perm': Tr.t('⬆️ فيه نسخة جديدة — دوس هنا ووافق مرة واحدة على «السماح من هذا المصدر» وارجع'), 'dl': Tr.t('⏳ بنزّل النسخة الجديدة…'), 'inst': Tr.t('⬆️ بيتسطّب — التطبيق هيقفل ثواني ويفتح لوحده (لو مفتحش دوس على إشعار «بنيان اتحدّث»)'), 'new': Tr.t('⬆️ فيه نسخة جديدة — دوس هنا تتحدث')}[v] ?? '';
+        final t = {'perm': Tr.t('⬆️ فيه نسخة جديدة — دوس هنا ووافق مرة واحدة على «السماح من هذا المصدر» وارجع'), 'dl': Tr.t('⏳ بنزّل النسخة الجديدة…'), 'inst': Tr.t('⬆️ بيتسطّب — التطبيق هيقفل ثواني ويفتح لوحده (لو مفتحش دوس على إشعار «بنيان اتحدّث»)'), 'new': Tr.t('⬆️ فيه نسخة جديدة — دوس هنا تتحدث'), 'ready': '⬆️ التحديث جاهز — مستني لحد ما تخلص العقد عشان شغلك مايضيعش. دوس هنا لما تحب تسطّبه'}[v] ?? '';
         return Material(color: v == 'perm' ? kTerra : kAc, child: InkWell(
-          onTap: () async { if (v == 'perm') { await Updater.askPerm(); } else if (v == 'new') { await Updater.check(force: true); } },
+          onTap: () async { if (v == 'perm') { await Updater.askPerm(); } else if (v == 'ready') { await Updater.installPending(); } else if (v == 'new') { await Updater.check(force: true, user: true); } },
           child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), child: Row(children: [
             Expanded(child: Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800))),
-            if (v == 'perm' || v == 'new') const Icon(Icons.chevron_left, color: Colors.white),
+            if (v == 'perm' || v == 'new' || v == 'ready') const Icon(Icons.chevron_left, color: Colors.white),
           ])),
         ));
       });

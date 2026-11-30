@@ -17,6 +17,7 @@ import '../core/js.dart';
 import '../core/ai.dart';
 import '../core/idocr.dart';
 import '../core/ctarc.dart';
+import '../core/updater.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../core/native.dart';
@@ -43,6 +44,7 @@ class _CtState extends State<ContractPage> {
   // لو خرجت من الصفحة وانت لسه بتكتب/بتمسح → يتحفظ برضه
   @override
   void dispose() {
+    Updater.hold--; if (Updater.hold < 0) Updater.hold = 0;
     if (_deb?.isActive == true) { _deb!.cancel(); var ch = false; for (final e in tc.entries) { if (e.value.text != str(f[e.key])) { f[e.key] = e.value.text; ch = true; } } if (ch) Store.I.save(); }
     super.dispose();
   }
@@ -50,7 +52,7 @@ class _CtState extends State<ContractPage> {
   bool busy = false;
 
   @override
-  void initState() { super.initState(); CtPdf.loader ??= rootBundle.load; if (!truthy(c['d'])) c['d'] = Ct.dmy(); }
+  void initState() { super.initState(); Updater.hold++; CtPdf.loader ??= rootBundle.load; if (!truthy(c['d'])) c['d'] = Ct.dmy(); }
 
   TextEditingController _c(String k) => tc.putIfAbsent(k, () => TextEditingController(text: str(f[k])));
   String? _editing; // الخانة اللي انت بتكتب فيها دلوقتي — مانلمسهاش عشان المؤشر مايتنقلش
@@ -96,6 +98,55 @@ class _CtState extends State<ContractPage> {
     for (final e in tc.entries) { if (e.value.text != str(f[e.key])) f[e.key] = e.value.text; }
     final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => CtWritePage(S: S)));
     if (ok == true) { _sync(); await _save('✍️ تعديل في ورقة العقد'); if (mounted) toast(context, '✅ اتحفظ في العقد'); }
+  }
+
+  /// 📑 النماذج: احفظ نسخة من العقد باسم، رجّعها بعدين، أو ابدأ عقد فاضي تماماً
+  Future<void> _tplSheet() async {
+    FocusManager.instance.primaryFocus?.unfocus(); _deb?.cancel();
+    for (final e in tc.entries) { if (e.value.text != str(f[e.key])) f[e.key] = e.value.text; }
+    await showModalBottomSheet(context: context, isScrollControlled: true, showDragHandle: true, builder: (ctx) => Directionality(textDirection: Tr.dir, child: StatefulBuilder(builder: (ctx, ss) {
+      final L = objs(Ct.tpls(S));
+      Future<void> save(bool blank) async {
+        final o = await formDlg(ctx, blank ? '💾 احفظ نموذج فاضي (الشكل والبنود بس)' : '💾 احفظ نسخة من العقد ده', [FieldSpec('n', 'اسم النسخة (مثلاً: عقد شهري مفروش)')]);
+        if (o == null) return; Ct.saveTpl(S, o['n'] ?? '', blank: blank); await _save('📑 نموذج عقد: ${o['n'] ?? ''}'); ss(() {});
+        if (ctx.mounted) toast(ctx, '✅ اتحفظ في النماذج');
+      }
+      return SafeArea(child: Padding(padding: EdgeInsets.fromLTRB(14, 0, 14, 14 + MediaQuery.of(ctx).viewInsets.bottom), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('📑 نماذج العقود', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: kNavy)),
+        const SizedBox(height: 4),
+        const Text('احفظ نسخة من العقد وارجعلها في أي وقت — أو ابدأ عقد فاضي لعميل بنظام مختلف.', style: TextStyle(color: kMuted, fontSize: 12.5, height: 1.5)),
+        const SizedBox(height: 12),
+        FilledButton.icon(onPressed: () => save(false), icon: const Icon(Icons.save_outlined), label: const Text('احفظ نسخة من العقد ده (بكل بياناته)'), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: const Color(0xFF7C3AED))),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(onPressed: () => save(true), icon: const Icon(Icons.layers_outlined), label: const Text('احفظ الشكل والبنود بس (من غير بيانات)'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44))),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(onPressed: () async {
+          if (!await confirmDlg(ctx, 'تبدأ عقد فاضي تماماً؟ من غير مؤجر ولا مستأجر ولا موضوع ولا شهور ولا دفعات. (العقد الحالي محفوظ في «العقود المحفوظة»، والبنود والشكل اللي عدّلتهم بيفضلوا)', ok: '🆕 عقد فاضي')) return;
+          CtArc.upsert(S, c); Ct.blankContract(S); tc.clear(); await _save('🆕 عقد فاضي تماماً');
+          if (ctx.mounted) Navigator.pop(ctx);
+        }, icon: const Icon(Icons.note_add_outlined), label: const Text('🆕 ابدأ عقد فاضي تماماً'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44))),
+        const SizedBox(height: 14),
+        Text(L.isEmpty ? 'لسه مفيش نسخ محفوظة' : 'النسخ المحفوظة (${L.length})', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF3D5568))),
+        const SizedBox(height: 6),
+        ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .4), child: ListView(shrinkWrap: true, children: [
+          for (final e in L) Card(child: ListTile(
+            leading: Text(e['blank'] == true ? '📄' : '📝', style: const TextStyle(fontSize: 22)),
+            title: Text(str(e['n']), style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text('${e['blank'] == true ? 'شكل وبنود بس' : 'بكل البيانات'} • ${Ct.dm(iso(DateTime.fromMillisecondsSinceEpoch(n0(e['at']).toInt())))}'),
+            onTap: () async {
+              if (!await confirmDlg(ctx, 'تفتح «${str(e['n'])}»؟ العقد اللي قدامك دلوقتي محفوظ في «العقود المحفوظة».', ok: 'افتح')) return;
+              CtArc.upsert(S, c); Ct.loadTpl(S, e); tc.clear(); await _save('📑 فتحت نموذج: ${str(e['n'])}');
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            trailing: IconButton(icon: const Icon(Icons.delete_outline, color: kRed), onPressed: () async {
+              if (!await confirmDlg(ctx, 'تمسح «${str(e['n'])}»؟', ok: '🗑 امسح')) return;
+              Ct.tpls(S).removeWhere((x) => x is Map && x['id'] == e['id']); await _save('🗑 نموذج عقد'); ss(() {});
+            }),
+          )),
+        ])),
+      ])));
+    })));
+    if (mounted) setState(() {});
   }
 
   /* ───────── PDF ───────── */
@@ -685,6 +736,8 @@ class _CtState extends State<ContractPage> {
         Expanded(child: _quick(Icons.folder_open_rounded, 'العقود المحفوظة', '${CtArc.all(S).length}', const Color(0xFF0F766E), _arcPage)),
         const SizedBox(width: 8),
         Expanded(child: _quick(Icons.person_search_rounded, 'من عقد مستأجر', 'تعبئة سريعة', const Color(0xFF2563EB), _fill)),
+        const SizedBox(width: 8),
+        Expanded(child: _quick(Icons.library_books_rounded, 'النماذج', '${Ct.tpls(S).length} نسخة', const Color(0xFF7C3AED), _tplSheet)),
       ]),
       // ───── 0) إعدادات العقد ─────
       _step(1, 'نوع العقد ولغته', const Color(0xFF14213D)),
@@ -1069,6 +1122,7 @@ class _CtWriteState extends State<CtWritePage> {
   @override
   void initState() {
     super.initState();
+    Updater.hold++;
     final b = Ct.tpl(S) == 'b';
     tAr = _t(str(E['tAr']).isEmpty ? 'عقد إيجار' : str(E['tAr']));
     tEn = _t(str(E['tEn']).isEmpty ? (b ? 'Tenant Contract' : 'Tenancy Contract') : str(E['tEn']));
@@ -1084,6 +1138,9 @@ class _CtWriteState extends State<CtWritePage> {
     for (var i = 0; i < cr.length; i++) { final x = obj(cr[i]) ?? {}; rows.add(_WRow('@c$i', '', '', _t(str(x['ar'])), _t(str(x['en'])), {'v': _t(str(x['v']))})); }
     for (final t in T0) { terms.add([_t(str(t['ar'])), _t(str(t['en']))]); }
   }
+
+  @override
+  void dispose() { Updater.hold--; if (Updater.hold < 0) Updater.hold = 0; super.dispose(); }
 
   void _save() {
     E['tAr'] = tAr.text.trim(); E['tEn'] = tEn.text.trim();

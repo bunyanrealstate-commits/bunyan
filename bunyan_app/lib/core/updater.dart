@@ -16,11 +16,20 @@ class Updater {
   static final state = ValueNotifier<String?>(null);
   static bool needPerm = false;
   static int mine = 0, latest = 0;
+  /// ✋ وانت شغال في العقد: التحديث يتنزّل بس مايتسطبش لحد ما تخلص (مايقفلش التطبيق وانت بتكتب)
+  static int hold = 0;
+  static String? _pend;
+  static Future<void> installPending() async {
+    final p = _pend; if (p == null) { await check(force: true, user: true); return; }
+    _pend = null; state.value = 'inst';
+    try { await _ch.invokeMethod('install', {'path': p}); } catch (_) { state.value = 'new'; }
+  }
 
   static Future<int> myVersion() async { try { mine = await _ch.invokeMethod<int>('version') ?? 0; } catch (_) {} return mine; }
 
-  static Future<String?> check({bool force = false}) async {
+  static Future<String?> check({bool force = false, bool user = false}) async {
     if (kIsWeb || _busy) return null;
+    if (_pend != null) { if (hold > 0 && !user) { state.value = 'ready'; return null; } await installPending(); return null; }
     _busy = true;
     try {
       final p = await SharedPreferences.getInstance();
@@ -40,6 +49,8 @@ class Updater {
       if (a.statusCode != 200 || a.bodyBytes.length < 1000000) { state.value = 'new'; return null; }
       final f = File('${(await getTemporaryDirectory()).path}/upd.apk');
       await f.writeAsBytes(a.bodyBytes, flush: true);
+      if (hold > 0 && !user) { _pend = f.path; state.value = 'ready'; return null; }
+      _pend = null;
       await _ch.invokeMethod('install', {'path': f.path});
       state.value = 'inst';
       return '⬆️ بنزّل نسخة جديدة من بنيان…';
