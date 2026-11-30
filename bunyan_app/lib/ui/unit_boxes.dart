@@ -98,6 +98,6 @@ class GraceBox extends StatelessWidget {
       if (now && nx == null) Text('🔴 الاستديو فاضي من ${iso(since!)}${B > 0 ? ' — قدامك $B يوم وبعدها كل يوم فاضي خسارة ${money(c)}' : ' — كل يوم فاضي دلوقتي خسارة ${money(c)}'}', style: const TextStyle(color: kRed)),
       if (!now && vf > 0 && lastOut != null && lastOut.isBefore(ce)) Text('⏳ بعد ما عقد المستأجر يخلص (${iso(lastOut)}) لو مالقيتش مستأجر: ${B > 0 ? 'معاك $B يوم سماح، وبعدها ' : ''}كل يوم خسارة ${money(c)}'),
     ];
-    return Padding(padding: const EdgeInsets.only(bottom: 10), child: Surf(color: const Color(0xFFF4FBF7), border: const Color(0xFFCFE8DA), pad: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final w in lines) Padding(padding: const EdgeInsets.only(bottom: 3), child: w)])));
+    return Padding(padding: const EdgeInsets.only(bottom: 10), child: Fold('🎁 ${Tr.t('أيام السماح')}: $g ${Tr.t('يوم')}', sub: B >= 0 ? '${Tr.t('فاضلك')} $B ${Tr.t('يوم')}' : Tr.t('خلصت أيام السماح'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final w in lines.skip(1)) Padding(padding: const EdgeInsets.only(bottom: 3), child: w)])));
   }
 }

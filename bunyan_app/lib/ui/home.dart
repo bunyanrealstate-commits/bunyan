@@ -68,7 +68,10 @@ class HomePage extends StatelessWidget {
       // ───── 🏠 الاستديوهات ─────
       SecHead(Tr.t('🏠 الاستديوهات'), sub: '${e.SU().length} ${Tr.t('استديو')}'),
       StatusTiles(e),
+      _Renew(e),
+      _Upcoming(e),
       const SizedBox(height: 10),
+      Fold(Tr.t('📊 الأداء والتوقعات'), sub: '${Tr.t('الإشغال')} ${((an['occ'] as double) * 100).round()}% • ${Tr.t('الربح المتوقع')} ${_mf(an['p'] as double)}', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: BStat(Tr.t('🏠 نسبة الإشغال'), 0, c: const Color(0xFF2563EB), text: '${((an['occ'] as double) * 100).round()}%', onTap: () => kpis(e)[1].open(context))),
         const SizedBox(width: 10),
@@ -79,8 +82,7 @@ class HomePage extends StatelessWidget {
         if (lp >= 1 && lf >= 1) const SizedBox(width: 10),
         if (lf >= 1) Expanded(child: _Stat(Tr.t('⏳ أيام فاضية جاية'), -lf, sub: Tr.t('لو ما اتأجرتش'))),
       ])),
-      // ───── 📊 الأداء والتوقعات ─────
-      SecHead(Tr.t('📊 الأداء والتوقعات')),
+      const SizedBox(height: 10),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: _Stat(Tr.t('🎯 الربح المتوقع على مدة العقود'), an['p'] as double, c: kOk, sub: Tr.t('بعد كل التكاليف والمصاريف'), onTap: () => eqProj(context, e))),
         const SizedBox(width: 10),
@@ -90,8 +92,8 @@ class HomePage extends StatelessWidget {
       _Stat(Tr.t('🏦 صافي حقوقك'), f['eq']!, c: const Color(0xFF7C3AED), onTap: () => eqSheet(context, Tr.t('وضعي المالي اليوم'), [kvTable(fpRows(e)), eqMu('صافي رصيدك بيتغير بنفس مقدار ربحك المحاسبي، زائد أي فلوس تضيفها أو تسحبها.')], icon: '🏦')),
       const SizedBox(height: 14),
       PerUnitCard(e),
-      // ───── كروت بتفتح شاشات (زي القديم) ─────
-      SecHead(Tr.t('⚡ شاشات سريعة')),
+      ])),
+      Fold(Tr.t('⚡ شاشات سريعة'), child: Column(children: [
       tRow([
         TCard('📅', '${Tr.t('الدفعات القادمة')}', sub: Tr.t('كل دفعة شركة هتتغطى منين'), c: kTerra, onTap: () => coverageSheet(context, e)),
         TCard('🧭', Tr.t('خطة السحب'), sub: Tr.t('تسحب إمتى وقد إيه'), c: kOk, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ForecastPage()))),
@@ -100,13 +102,8 @@ class HomePage extends StatelessWidget {
         TCard('📊', Tr.t('التحليل المالي'), sub: Tr.t('الإيراد والمصاريف والربح'), c: const Color(0xFF2563EB), onTap: () => analysisSheet(context, e)),
         TCard('🕘', Tr.t('آخر التعديلات'), sub: Tr.t('مين عدّل إيه'), c: const Color(0xFF7C3AED), onTap: () => lastEditsSheet(context)),
       ]),
-      // ───── 📅 المواعيد ─────
-      SecHead(Tr.t('📅 المواعيد')),
-      _Renew(e),
-      _Upcoming(e),
-      const SizedBox(height: 10),
-      // ───── 🏦 المركز المالي ─────
-      SecHead(Tr.t('🏦 المركز المالي')),
+      ])),
+      Fold(Tr.t('🏦 المركز المالي'), sub: '${Tr.t('صافي حقوقك')} ${_mf(f['eq']!)}', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const CapitalCard(),
       BCard(c: const Color(0xFF7C3AED), title: Tr.t('📊 المركز المالي'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(Tr.t('اللي ليك'), style: TextStyle(color: kGreen, fontWeight: FontWeight.bold)),
@@ -119,6 +116,8 @@ class HomePage extends StatelessWidget {
         const Divider(),
         _row(Tr.t('صافي حقوقك'), f['eq']!, bold: true),
       ])),
+      ])),
+      const SizedBox(height: 10),
       const MonBanner(),
       const SizedBox(height: 10),
       Text(Store.I.syncMsg.isEmpty ? '' : 'المزامنة: ${Store.I.syncMsg}', style: const TextStyle(color: kMuted, fontSize: 12), textAlign: TextAlign.center),
@@ -208,3 +207,5 @@ class _Upcoming extends StatelessWidget {
   }
 }
 
+
+String _mf(num v) => money(v);

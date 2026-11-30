@@ -39,13 +39,9 @@ class _GroupsPageState extends State<GroupsPage> {
     return Directionality(textDirection: Tr.dir, child: Scaffold(
       appBar: widget.inTab ? null : AppBar(title: Text(Tr.t('📂 المجموعات والشراكة'))),
       body: ListView(padding: const EdgeInsets.all(14), children: [
-        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(Tr.t('🧮 طريقة حساب الأرقام'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-          Text(mine ? Tr.t('الأرباح والتوقعات محسوبة بحصتي الشخصية بس.') : Tr.t('الأرباح والتوقعات محسوبة للمجموعة كاملة (كل الشركاء).'), style: const TextStyle(color: kMuted)),
-          const SizedBox(height: 8),
-          SegmentedButton<String>(segments: [ButtonSegment(value: 'grp', label: Text(Tr.t('👥 للمجموعة كاملة'))), ButtonSegment(value: 'me', label: Text(Tr.t('👤 حصتي بس')))], selected: {mine ? 'me' : 'grp'},
-            onSelectionChanged: (v) async { S['pmode'] = v.first; await Store.I.save(); }),
-        ]))),
+        Row(children: [Text(Tr.t('🧮 الأرقام محسوبة:'), style: const TextStyle(fontWeight: FontWeight.w700, color: kMuted, fontSize: 13)), const SizedBox(width: 8), Expanded(child: Align(alignment: AlignmentDirectional.centerEnd, child: 
+          SegmentedButton<String>(segments: [ButtonSegment(value: 'grp', label: Text(Tr.t('للمجموعة'))), ButtonSegment(value: 'me', label: Text(Tr.t('حصتي بس')))], selected: {mine ? 'me' : 'grp'},
+            onSelectionChanged: (v) async { S['pmode'] = v.first; await Store.I.save(); })))]),
         const SizedBox(height: 6),
         for (final g in gs) _group(g),
         if (objs(S['units']).any((u) => !truthy(u['g']))) Card(child: ListTile(title: Text(Tr.t('بدون مجموعة')), subtitle: Text('${objs(S['units']).where((u) => !truthy(u['g'])).length} استديو يحتاج ينتقل لمجموعة (افتح الاستديو ← ✎ ← اختار المجموعة)'))),
@@ -61,26 +57,30 @@ class _GroupsPageState extends State<GroupsPage> {
     final t = tot(id); final nm = names(g); final sh = Engine.shares(g);
     final e = Engine(S, WS: id); final cashAll = e.cashNow(); final cashMine = e.cashBase() + e.mvO(0, true);
     final P = pots(id);
-    return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Padding(padding: const EdgeInsets.only(bottom: 10), child: Surf(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Expanded(child: Text(str(g['name']), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))),
-        TextButton(onPressed: () { Ws.I.pick(id); Navigator.pop(context); }, child: Text(Tr.t('فتح'))),
-        IconButton(onPressed: () => _edit(g), icon: const Icon(Icons.edit_outlined)),
-        IconButton(onPressed: () => _del(g), icon: const Icon(Icons.delete_outline, color: kRed)),
+        IcoBox(icon: Icons.groups_rounded, c: const Color(0xFF0891B2), size: 36),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(Priv.on ? '••' : str(g['name']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+          Text('$cnt ${Tr.t('استديو')} • ${Tr.t('حصتي')} ${str(truthy(g['share']) ? g['share'] : 100)}%', style: const TextStyle(fontSize: 12, color: kMuted)),
+        ])),
+        PopupMenuButton<String>(icon: const Icon(Icons.more_vert_rounded, color: kMuted), onSelected: (v) { if (v == 'o') { Ws.I.pick(id); if (!widget.inTab) Navigator.pop(context); } else if (v == 'e') { _edit(g); } else if (v == 'n') { _names(g); } else { _del(g); } }, itemBuilder: (_) => [
+          PopupMenuItem(value: 'o', child: Text(Tr.t('فتح'))),
+          PopupMenuItem(value: 'e', child: Text(Tr.t('تعديل'))),
+          PopupMenuItem(value: 'n', child: Text(Tr.t('👥 الأسماء'))),
+          PopupMenuItem(value: 'd', child: Text(Tr.t('حذف'), style: const TextStyle(color: kRed))),
+        ]),
       ]),
-      Text('$cnt استديو • حصتي ${str(truthy(g['share']) ? g['share'] : 100)}% ${n0(g['n']) > 1 ? '(من ${str(g['n'])} شركاء${truthy(g['custom']) ? '، نسبة مخصصة' : '، بالتساوي'})' : (n0(g['n']) == 1 ? '(وحدك)' : '')}', style: const TextStyle(color: kMuted, fontSize: 12.5)),
-      Text('الرصيد النقدي: ${money(cashAll)}${S['pmode'] == 'me' ? ' • نصيبي: ${money(cashMine)}' : ''}', style: const TextStyle(fontSize: 13)),
-      const Divider(),
-      Text(Tr.t('🤝 فلوس الشراكة'), style: TextStyle(fontWeight: FontWeight.bold)),
-      Text(Tr.t('دعم مالي خارجي مشترك بين الشركاء، منفصل عن الرصيد النقدي — بيتدفع منه أول دفعة للشركة وتكلفة الفرش.'), style: TextStyle(color: kMuted, fontSize: 12)),
-      const SizedBox(height: 6),
-      Text('الإجمالي: ${money(t)}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: sign(t))),
-      Wrap(spacing: 10, children: [for (var i = 0; i < nm.length; i++) Chip(label: Text('${nm[i]} (${(sh[i] * 100).round() / 100}%): ${money(t * sh[i] / 100)}'))]),
-      Wrap(spacing: 8, children: [
-        FilledButton(onPressed: () => _pot(id, 1, str(g['name'])), child: Text(Tr.t('➕ دعم مالي'))),
-        OutlinedButton(onPressed: () => _pot(id, -1, str(g['name'])), child: Text(Tr.t('➖ سحب / صرف'))),
-        OutlinedButton(onPressed: () => _names(g), child: Text(Tr.t('👥 الأسماء'))),
+      const Divider(height: 20),
+      Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(Tr.t('الرصيد النقدي'), style: const TextStyle(fontSize: 11.5, color: kMuted)), ptxt(money(S['pmode'] == 'me' ? cashMine : cashAll), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: deep(cashAll < 0 ? kRed : kGreen)))])),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(Tr.t('🤝 فلوس الشراكة'), style: const TextStyle(fontSize: 11.5, color: kMuted)), ptxt(money(t), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: sign(t)))])),
+        SizedBox(width: 62, child: MiniBtn(Tr.t('دعم'), Icons.add_rounded, () => _pot(id, 1, str(g['name'])), c: kGreen)),
+        const SizedBox(width: 6),
+        SizedBox(width: 62, child: MiniBtn(Tr.t('سحب'), Icons.remove_rounded, () => _pot(id, -1, str(g['name'])), c: kTerra)),
       ]),
+      if (t != 0 && nm.length > 1) Padding(padding: const EdgeInsets.only(top: 6), child: Text([for (var i = 0; i < nm.length; i++) '${nm[i]}: ${money(t * sh[i] / 100)}'].join(' • '), style: const TextStyle(fontSize: 12, color: kMuted))),
       if (P.isNotEmpty) ExpansionTile(tilePadding: EdgeInsets.zero, title: Text('الحركات (${P.length})'), children: [
         for (var i = P.length - 1; i >= 0; i--) Builder(builder: (_) { final x = obj(P[i]) ?? {}; final a = n0(x['a']); return ListTile(dense: true, contentPadding: EdgeInsets.zero,
           title: Text(str(x['w']).isEmpty ? (a > 0 ? Tr.t('دعم مالي') : Tr.t('سحب/صرف')) : str(x['w'])), subtitle: Text(str(x['d'])),

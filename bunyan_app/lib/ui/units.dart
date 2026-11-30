@@ -142,34 +142,43 @@ class _UnitDetailState extends State<UnitDetail> {
       body: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 90), children: [
         RenBox(u, () { if (mounted) setState(() {}); }),
         GraceBox(u),
-        Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _kv(Tr.t('الشركة'), str(u['company'])),
-          _kv(Tr.t('بداية العقد'), str(u['start'])),
-          _kv(Tr.t('مدة العقد'), '${str(u['cm'])} شهر'),
-          _kv(Tr.t('إجمالي الإيجار'), money(truthy(u['total']) ? n(u['total']) : Engine.isumOf(u))),
-          _kv(Tr.t('الأثاث'), money(n0(u['furn']))),
-          Builder(builder: (_) { final e = Engine(Store.I.S, WS: 'all'); final p = e.projU(u); final a = e.ua(u); final o = e.occ(u);
-            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Builder(builder: (_) { final e = Engine(Store.I.S, WS: 'all'); final p = e.projU(u); final a = e.ua(u); final o = e.occ(u);
+          final paid = insts.where((x) => truthy(x['p'])).length; final nx = insts.where((x) => !truthy(x['p'])).firstOrNull;
+          Widget st(String l, String v, Color c) => Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l, style: const TextStyle(fontSize: 11.5, color: kMuted)), ptxt(v, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: deep(c)))]));
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Surf(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [IcoBox(icon: Icons.business_rounded, c: const Color(0xFF4F46E5), size: 34), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(Priv.on ? '••' : str(u['company']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                Text('${str(u['start'])} • ${str(u['cm'])} ${Tr.t('شهر')}', style: const TextStyle(fontSize: 12, color: kMuted)),
+              ]))]),
+              const Divider(height: 22),
+              Row(children: [
+                st(Tr.t('إجمالي الإيجار'), money(truthy(u['total']) ? n(u['total']) : Engine.isumOf(u)), kInk),
+                st(Tr.t('الأثاث'), money(n0(u['furn'])), kInk),
+                if (p != null) st(Tr.t('الربح المتوقع'), money(p['p'] as double), (p['p'] as double) < 0 ? kRed : kGreen),
+              ]),
+            ])),
+            Fold(Tr.t('📊 تفاصيل أكتر'), sub: '${Tr.t('أيام فاضية')}: ${o['vac']} • ${Tr.t('شهور مأجّرة')}: ${((a['occ']! * 10).round() / 10)}', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _kv(Tr.t('📉 سعر اليوم عند الشركة'), money(o['c'] as double)),
               _kv(Tr.t('أيام فاضية'), '${o['vac']} يوم'),
               if ((o['lossPast'] as double) > 0) _kv(Tr.t('اتخسر في أيام فاتت'), money(o['lossPast'] as double)),
               if ((o['lossFut'] as double) > 0) _kv(Tr.t('هيتخسر لو فضل فاضي'), money(o['lossFut'] as double)),
               if ((o['free'] as int) > 0) _kv(Tr.t('🎁 أيام إيجار قبل بداية الشركة'), '${o['free']} يوم = ${money(o['freeVal'] as double)}'),
               for (final g in (o['gaps'] as List).take(6)) Text('   • فاضي من ${g['a']} لـ ${g['b']} (${g['dys']} يوم)', style: const TextStyle(fontSize: 12, color: kMuted)),
-              if (p != null) _kv(Tr.t('🎯 الربح المتوقع'), money(p['p'] as double)),
               _kv(Tr.t('🏠 شهور مأجّرة'), '${((a['occ']! * 10).round() / 10)} من ${str(u['cm'])}'),
               if (a['vac']! > 0 && a['need']! > 0) _kv(Tr.t('أقل إيجار للشهور الفاضية'), '${money(a['need']!)} / شهر'),
-            ]); }),
-          const Divider(),
-          Text(Tr.t('💳 دفعات الشركة — دوس على الدفعة علشان تسجّلها'), style: TextStyle(fontWeight: FontWeight.bold)),
-          for (var k = 0; k < insts.length; k++) InkWell(
-            onTap: () => _inst(k),
-            child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
-              Expanded(child: Text(str(insts[k]['d']))), ptxt(moneyRaw(n0(insts[k]['a']))), const SizedBox(width: 8),
-              _pill(truthy(insts[k]['p']) ? Tr.t('✅ مدفوعة') : (pd(insts[k]['d']).isAfter(t) ? Tr.t('⏳ لسه') : Tr.t('⚠️ مستحقة')), truthy(insts[k]['p']) ? kGreen : kTerra),
             ])),
-          ),
-        ]))),
+            Fold(Tr.t('💳 دفعات الشركة'), sub: '$paid ${Tr.t('من')} ${insts.length} ${Tr.t('مدفوعة')}${nx == null ? '' : ' • ${Tr.t('الجاية')} ${str(nx['d'])}'}', child: Column(children: [
+              for (var k = 0; k < insts.length; k++) InkWell(
+                onTap: () => _inst(k),
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
+                  Expanded(child: Text(str(insts[k]['d']))), ptxt(moneyRaw(n0(insts[k]['a']))), const SizedBox(width: 8),
+                  _pill(truthy(insts[k]['p']) ? Tr.t('✅ مدفوعة') : (pd(insts[k]['d']).isAfter(t) ? Tr.t('⏳ لسه') : Tr.t('⚠️ مستحقة')), truthy(insts[k]['p']) ? kGreen : kTerra),
+                ])),
+              ),
+            ])),
+            const SizedBox(height: 10),
+          ]); }),
         for (var k = 0; k < objs(u['leases']).length; k++) _lease(k, t),
       ]),
     ));

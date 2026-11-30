@@ -57,16 +57,16 @@ class _AccState extends State<AccountsPage> {
             ])),
             IconButton(onPressed: _setCash, tooltip: Tr.t('عدّل الرصيد'), icon: const Icon(Icons.edit_outlined)),
           ])),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: FilledButton(onPressed: () => Shell.go(3), child: Text(Tr.t('💸 مصروف')))),
-            const SizedBox(width: 8),
-            Expanded(child: OutlinedButton(onPressed: () => _draw(true), child: Text(Tr.t('🙋 سحب ليا')))),
+            Expanded(child: MiniBtn(Tr.t('مصروف'), Icons.receipt_long_rounded, () => Shell.go(3), c: const Color(0xFFEA580C))),
+            const SizedBox(width: 6),
+            Expanded(child: MiniBtn(Tr.t('سحب ليا'), Icons.account_balance_wallet_rounded, () => _draw(true), c: const Color(0xFF0F766E))),
+            const SizedBox(width: 6),
+            Expanded(child: MiniBtn(Tr.t('سحب لشريك'), Icons.handshake_rounded, () => _draw(false), c: const Color(0xFF4F46E5))),
+            const SizedBox(width: 6),
+            Expanded(child: MiniBtn(Tr.t('حجز استديو'), Icons.add_home_work_rounded, _hold, c: const Color(0xFF9333EA))),
           ]),
-          const SizedBox(height: 8),
-          OutlinedButton(onPressed: () => _draw(false), child: Text(Tr.t('🤝 سحب لشريك'))),
-          const SizedBox(height: 8),
-          OutlinedButton(onPressed: _hold, child: Text(Tr.t('🏗️ حجز استديو جديد (سحب لحد ما أضيفه)'))),
           Builder(builder: (_) {
             final hs = UnitOps.holds(S, (ws == 'all' || ws == '-') ? '' : ws);
             if (hs.isEmpty) return const SizedBox.shrink();
@@ -86,33 +86,30 @@ class _AccState extends State<AccountsPage> {
           const SizedBox(height: 10),
           Builder(builder: (_) { final gk = (ws == 'all' || ws == '-') ? '' : ws; final nt = str(obj(S['cnote'])?[gk]);
             return InkWell(borderRadius: BorderRadius.circular(14), onTap: () => _note(gk, nt), child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFFFFF9E6), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFF0D68A))),
-              child: Text(nt.isEmpty ? Tr.t('📝 اضغط هنا واكتب ملاحظة تفضل ظاهرة دايماً…') : '📝 $nt', style: TextStyle(color: nt.isEmpty ? kMuted : kInk, fontWeight: FontWeight.w700)),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(color: const Color(0xFFFFF9E6), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFF0D68A))),
+              child: Text(nt.isEmpty ? Tr.t('📝 ملاحظة…') : '📝 $nt', style: TextStyle(color: nt.isEmpty ? kMuted : kInk, fontWeight: FontWeight.w700)),
             )); }),
         ])),
-        SecHead(Tr.t('🏦 وضعي المالي اليوم')),
-        BCard(c: const Color(0xFF2563EB), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [kvTable(fpRows(e)), Builder(builder: (_) { final fu = e.fpos()['fut']!; return fu.abs() < 1 ? const SizedBox.shrink() : eqMu('دفعات شركة جاية عليك (لسه ميعادها مجاش): ${money(fu)}'); })])),
+        Fold(Tr.t('🏦 وضعي المالي اليوم'), sub: Tr.t('كل اللي ليك واللي عليك'), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [kvTable(fpRows(e)), Builder(builder: (_) { final fu = e.fpos()['fut']!; return fu.abs() < 1 ? const SizedBox.shrink() : eqMu('دفعات شركة جاية عليك (لسه ميعادها مجاش): ${money(fu)}'); })])),
         ArrearsCard(e),
-        SecHead(Tr.t('📂 التقارير')),
+        Fold(Tr.t('📂 التقارير'), child: Column(children: [
         tRow([TCard('📊', Tr.t('التحليل المالي'), onTap: () => analysisSheet(context, e)), TCard('🏆', Tr.t('مقارنة الاستديوهات'), c: kOk, onTap: () => compareSheet(context, e))]),
         tRow([TCard('📤', Tr.t('تصدير للمحاسب'), sub: Tr.t('دفتر الحسابات CSV (يفتح في Excel)'), onTap: () => exportCsv(e)), TCard('📋', Tr.t('الحركة النقدية (ما دخل وخرج فعلياً)'), c: kOk, onTap: () => cashflowSheet(context, e))]),
         tRow([TCard('📋', Tr.t('الربح المحاسبي (موزع على الشهور)'), c: const Color(0xFF7C3AED), onTap: () => accrualSheet(context, e)), TCard('🧾', Tr.t('سندات القبض'), c: kTerra, onTap: () => receiptsSheet(context, e))]),
-        SecHead(Tr.t('🗂 التفاصيل')),
+        ])),
         Builder(builder: (_) {
           final g = (ws == 'all' || ws == '-') ? '' : ws;
           final ad = objs(S['adj']).where((a) => ws == 'all' || str(a['g']) == g).toList()..sort((a, b) => n0(b['at']).compareTo(n0(a['at'])));
           if (ad.isEmpty) return const SizedBox.shrink();
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _h(Tr.t('💸 حركات النقدي (سحب / تمويل / دفعات)')),
+          return Fold(Tr.t('💸 حركات النقدي'), sub: Tr.t('سحب / تمويل / دفعات'), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (final a in ad.take(60)) ListTile(dense: true, title: Text(str(a['w']), maxLines: 2, overflow: TextOverflow.ellipsis),
               subtitle: Text(iso(DateTime.fromMillisecondsSinceEpoch(n0(a['at']).toInt()))),
               trailing: ptxt(moneyRaw(n0(a['a'])), style: TextStyle(fontWeight: FontWeight.bold, color: n0(a['a']) < 0 ? kRed : kGreen)),
               onLongPress: (a['k'] == 'draw' || a['k'] == 'hold') ? () => _delAdj(a) : null),
-          ]);
+          ]));
         }),
-        _h(Tr.t('🔐 التأمينات'), action: TextButton.icon(onPressed: () => _dep(null), icon: const Icon(Icons.add), label: Text(Tr.t('تأمين')))),
-        Card(child: Padding(padding: const EdgeInsets.all(10), child: Text('محجوز عندك: ${money(held)}  •  عدد: ${deps.length}'))),
+        Fold(Tr.t('🔐 التأمينات'), sub: 'محجوز عندك ${money(held)} • ${deps.length}', action: TextButton.icon(onPressed: () => _dep(null), icon: const Icon(Icons.add), label: Text(Tr.t('تأمين'))), child: Column(children: [
         for (final d in deps) Card(child: ListTile(
           dense: true,
           title: Text('${str(d['w'])} — ${money(n0(d['a']))}'),
@@ -120,15 +117,15 @@ class _AccState extends State<AccountsPage> {
           onTap: () => _dep(d),
           onLongPress: () => _delDep(d),
         )),
-        _h(Tr.t('🔒 قفل الشهور')),
-        Wrap(spacing: 6, runSpacing: 6, children: [
+        ])),
+        Fold(Tr.t('🔒 قفل الشهور'), child: Align(alignment: AlignmentDirectional.centerStart, child:         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final ym in ymK.take(18)) FilterChip(
             label: Text('$ym  ${money(months[ym]!)}'), selected: locks.contains(ym),
             avatar: Icon(locks.contains(ym) ? Icons.lock : Icons.lock_open, size: 16),
             onSelected: (_) => _lock(ym, months[ym]!),
           ),
-        ]),
-        _h('📒 الدفتر (${lg.length})'),
+        ]))),
+        Fold('📒 ${Tr.t('الدفتر')}', sub: '${lg.length}', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         TextField(decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: Tr.t('دوّر'), border: OutlineInputBorder(), isDense: true), onChanged: (v) => setState(() => q = v.trim())),
         const SizedBox(height: 6),
         for (final x in lg.take(400)) ListTile(
@@ -138,6 +135,7 @@ class _AccState extends State<AccountsPage> {
           subtitle: Text('${x['d']}${str(x['u']).isEmpty ? '' : ' • ${x['u']}'}'),
           trailing: ptxt(moneyRaw(x['a'] as double), style: TextStyle(fontWeight: FontWeight.bold, color: (x['a'] as double) < 0 ? kRed : kGreen)),
         ),
+        ])),
       ]),
     ));
   }

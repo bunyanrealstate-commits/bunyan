@@ -9,6 +9,7 @@ class Tr {
   static String t(String s) => en ? (_en[s] ?? _en[s.trim()] ?? s) : s;
   static Future<void> set(String l) async { Store.I.cfg['lang'] = l; await Store.I.saveCfg(); Store.I.notify(); }
   static const Map<String, String> _en = {
+    'التبويبات': 'Tabs', 'طلّع أي صفحة تبويب بره المزيد ورتّبهم': 'Pin any page as a tab and reorder', '🗂 التبويبات': '🗂 Tabs', 'علّم على الصفحات اللي عايزها تبويب، واسحب ☰ ترتّبها': 'Tick the pages you want as tabs, drag ☰ to reorder', 'الشريط اللي تحت بيساع 6 — الزيادة هتفضل في المزيد': 'The bottom bar fits 6 — extras stay in More', 'رجّع الأصلي': 'Reset', 'التوقعات': 'Forecast', 'التنبيهات': 'Alerts', 'تقرير اليوم': 'Daily report', 'السيارة': 'Car', 'المحاكي': 'Simulator', 'الرئيسية': 'Home', 
     'الأدوات': 'Tools', 'المحتوى': 'Reading', 'الإعدادات والأمان': 'Settings & security', 'سجّل أي مصروف (صيانة، كهرباء، عمولة…) من زرار «مصروف» تحت': 'Record any expense (maintenance, power, commission…) with the «Expense» button below',
     'شهرياً': '/month', 'تقدر تسحب دلوقتي من غير عجز': 'You can withdraw now without a shortfall',
   '(بتتصلح بإيدك)': '(fix it manually)',

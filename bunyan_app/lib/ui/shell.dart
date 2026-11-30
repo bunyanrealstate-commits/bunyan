@@ -23,6 +23,7 @@ import 'daily.dart';
 import '../core/daily.dart';
 import 'ai_bot.dart';
 import 'skins.dart';
+import 'tabs.dart';
 import 'expenses.dart';
 import '../core/native.dart';
 import '../core/updater.dart';
@@ -99,7 +100,7 @@ class _ShellState extends State<Shell> {
   double _dir = 0;
   Offset? _p0; DateTime _t0 = DateTime(2000); bool _hs = false;
   /// ترتيب التبويبات زي ما هي ظاهرة (الكلاسيك فوق، والأشكال التانية في الشريط اللي تحت)
-  List<int> get _order => Skin.classic ? const [0, 1, 2, 3, 4, 6, 7, 5] : [for (final x in SkinNav.items) x[0] as int];
+  List<int> get _order => Skin.classic ? Tabs.order : Tabs.bottom;
   void _swipe(double v) {
     final o = _order; var i = o.indexOf(tab); if (i < 0) i = 0;
     // في العربي (يمين لشمال): السحب لليمين = التبويب اللي بعده
@@ -117,10 +118,6 @@ class _ShellState extends State<Shell> {
     if (!st.loaded) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (!st.linked && lst(st.S['units']).isEmpty) return const LinkScreen();
     // مش const: لازم الصفحة تتبني من جديد لما المجموعة أو البيانات تتغير
-    final tabs = [
-      [Icons.home_outlined, Tr.t('الداشبورد')], [Icons.apartment_outlined, Tr.t('الاستديوهات')], [Icons.bar_chart, Tr.t('الحسابات')],
-      [Icons.receipt_long_outlined, Tr.t('المصاريف')], [Icons.groups_outlined, Tr.t('المجموعات')], [Icons.menu, Tr.t('المزيد')], [Icons.description_outlined, Tr.t('عقد العميل')], [Icons.campaign_outlined, Tr.t('الأبديت')],
-    ];
     return Directionality(
       textDirection: Tr.dir,
       // 📖 كارت الحديث الأخضر بيطلع فوق كل حاجة (زي القديم)
@@ -150,15 +147,15 @@ class _ShellState extends State<Shell> {
           bottom: !Skin.classic ? null : PreferredSize(preferredSize: const Size.fromHeight(50), child: Container(
             height: 50, decoration: const BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: kBd))),
             child: SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(8, 6, 8, 8), child: Row(children: [
-              for (final i in const [0, 1, 2, 3, 4, 6, 7, 5]) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: InkWell(
-                borderRadius: BorderRadius.circular(99), onTap: () => setState(() { _dir = 0; tab = i; }),
+              for (final i in Tabs.order) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: InkWell(
+                borderRadius: BorderRadius.circular(99), onTap: () => setState(() { _dir = 0; tab = i; }), onLongPress: () => tabsEditor(context),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180), padding: const EdgeInsets.symmetric(horizontal: 13),
                   decoration: BoxDecoration(color: tab == i ? kNavy : const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(99)),
                   child: Row(children: [
-                    Icon(tabs[i][0] as IconData, size: 17, color: tab == i ? const Color(0xFF5EEAD4) : kMuted),
+                    Icon(Tabs.of(i).icon, size: 17, color: tab == i ? const Color(0xFF5EEAD4) : kMuted),
                     const SizedBox(width: 6),
-                    Text(tabs[i][1] as String, style: TextStyle(fontSize: 13.5, fontWeight: tab == i ? FontWeight.w800 : FontWeight.w600, color: tab == i ? Colors.white : const Color(0xFF334155))),
+                    Text(Tr.t(Tabs.of(i).label), style: TextStyle(fontSize: 13.5, fontWeight: tab == i ? FontWeight.w800 : FontWeight.w600, color: tab == i ? Colors.white : const Color(0xFF334155))),
                   ]),
                 ),
               )),
@@ -167,7 +164,7 @@ class _ShellState extends State<Shell> {
         ),
         body: RefreshIndicator(onRefresh: () async { await st.sync(); }, child: ListenableBuilder(listenable: Listenable.merge([Store.I, Ws.I]), builder: (_, __) {
           final w = Ws.I.resolve();
-          final page = [const HomePage(), const UnitsPage(), const AccountsPage(inTab: true), const ExpensesPage(), const GroupsPage(inTab: true), const MorePage(), const ContractPage(inTab: true), const UpdPage(inTab: true)][tab];
+          final page = Tabs.page(tab);
           return Column(children: [
             const _UpdBar(),
             // 👆 اسحب يمين/شمال تتنقل بين التبويبات

@@ -29,7 +29,7 @@ ThemeData bunyanTheme() => ThemeData(
       outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(foregroundColor: kInk, backgroundColor: Colors.white, minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), side: const BorderSide(color: kBd), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w700))),
       textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: kAc, textStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)))),
       segmentedButtonTheme: SegmentedButtonThemeData(style: ButtonStyle(side: const WidgetStatePropertyAll(BorderSide(color: kBd)), shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w700, fontSize: 13)))),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: kAc, foregroundColor: Colors.white, elevation: 2, highlightElevation: 4, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)), extendedTextStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w800, fontSize: 14.5)),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(backgroundColor: kAc, foregroundColor: Colors.white, elevation: 2, highlightElevation: 4, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), extendedSizeConstraints: const BoxConstraints.tightFor(height: 44), extendedPadding: const EdgeInsets.symmetric(horizontal: 16), extendedIconLabelSpacing: 6, iconSize: 20, extendedTextStyle: const TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w800, fontSize: 13.5)),
       inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: Colors.white, isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), labelStyle: const TextStyle(color: kMuted, fontWeight: FontWeight.w600), floatingLabelStyle: const TextStyle(color: kAc, fontWeight: FontWeight.w700), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBd)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kBd)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: kAc, width: 1.6))),
       chipTheme: ChipThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)), side: const BorderSide(color: kBd), backgroundColor: Colors.white, selectedColor: kAc, checkmarkColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), labelStyle: TextStyle(fontFamily: 'Plex', fontWeight: FontWeight.w700, fontSize: 13, color: WidgetStateColor.resolveWith((st) => st.contains(WidgetState.selected) ? Colors.white : kInk))),
       dividerTheme: const DividerThemeData(color: Color(0xFFEDF0F4), thickness: 1, space: 18),
@@ -134,4 +134,45 @@ class BStat extends StatelessWidget {
       ]),
     );
   }
+}
+
+
+/// 🔽 قسم بيتقفل ويتفتح — عشان الصفحة ماتبقاش زحمة (بيفتكر حالته طول ما التطبيق مفتوح)
+class Fold extends StatefulWidget {
+  final String t; final String? sub; final Widget child; final bool open; final Widget? action;
+  const Fold(this.t, {super.key, required this.child, this.sub, this.open = false, this.action});
+  static final _m = <String, bool>{};
+  @override
+  State<Fold> createState() => _FoldState();
+}
+
+class _FoldState extends State<Fold> {
+  bool get o => Fold._m[widget.t] ?? widget.open;
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(top: 10), child: Surf(pad: EdgeInsets.zero, r: 16, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        InkWell(borderRadius: BorderRadius.circular(16), onTap: () => setState(() => Fold._m[widget.t] = !o), child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 10, 12), child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(widget.t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: kInk)),
+            if (widget.sub != null) Text(widget.sub!, style: const TextStyle(fontSize: 12, color: kMuted)),
+          ])),
+          if (widget.action != null && o) widget.action!,
+          AnimatedRotation(turns: o ? .5 : 0, duration: const Duration(milliseconds: 180), child: const Icon(Icons.expand_more_rounded, color: kMuted)),
+        ]))),
+        if (o) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: widget.child),
+      ])));
+}
+
+/// زرار صغير شيك (أيقونة + كلمة) بدل الزراير العريضة
+class MiniBtn extends StatelessWidget {
+  final String t; final IconData i; final VoidCallback onTap; final Color c; final bool solid;
+  const MiniBtn(this.t, this.i, this.onTap, {super.key, this.c = kAc, this.solid = false});
+  @override
+  Widget build(BuildContext context) => Material(color: solid ? c : c.withOpacity(.08), borderRadius: BorderRadius.circular(12), child: InkWell(
+        borderRadius: BorderRadius.circular(12), onTap: onTap,
+        child: Padding(padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4), child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(i, size: 20, color: solid ? Colors.white : c),
+          const SizedBox(height: 3),
+          Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: solid ? Colors.white : c)),
+        ])),
+      ));
 }
