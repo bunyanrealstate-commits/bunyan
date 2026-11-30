@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'ai.dart';
@@ -103,16 +104,17 @@ ${Ai.context(ws)}''';
     return {'error': 'unknown'};
   }
 
+  static String _short(String m) => m.replaceFirst('gemini-', '');
+
   /// سؤال/طلب → رد + حاجات مستنية موافقتك
   static Future<AgentOut> run(String q, List<Map<String, String>> hist, String ws) async {
     final k = Ai.key();
-    if (k.isEmpty) return AgentOut('⚠️ مفتاح Gemini المجاني مش موجود. افتح بنيان القديم مرة (فيه المفتاح) وهيتنقل لوحده مع الربط.', [], []);
+    if (k.isEmpty) return AgentOut('⚠️ مفتاح Gemini المجاني مش موجود على الجهاز ده. قول لـ Claude ينقله لبنيان الجديد.', [], []);
     final contents = <Map<String, dynamic>>[for (final h in hist.where((h) => (h['t'] ?? '').isNotEmpty).toList().reversed.take(20).toList().reversed) {'role': h['r'] == 'u' ? 'user' : 'model', 'parts': [{'text': h['t']}]}, {'role': 'user', 'parts': [{'text': q}]}];
     final sys = _sys(ws);
-    String err = '';
     final ms = await Ai.models(smart: true);
     final text = StringBuffer(); final acts = <AgentAct>[]; final wa = <Map<String, String>>[];
-    var mi = 0;
+    var mi = 0, tries = 0; final errs = <String>[];
     // لحد 5 لفّات: يقرا التفاصيل اللي محتاجها (lookup) وبعدين يجاوب/يجهّز التنفيذ
     for (var round = 0; round < 5 && mi < ms.length;) {
       final m = ms[mi];
@@ -120,7 +122,12 @@ ${Ai.context(ws)}''';
       final body = jsonEncode({'systemInstruction': {'parts': [{'text': sys}]}, 'contents': contents, 'tools': [{'functionDeclarations': _tools}], 'generationConfig': gc});
       try {
         final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body).timeout(Duration(seconds: m.contains('pro') ? 70 : 45));
-        if (r.statusCode != 200) { err = '$m: HTTP ${r.statusCode}'; mi++; continue; }
+        if (r.statusCode != 200) {
+          errs.add('${_short(m)}: ${r.statusCode}');
+          // 503/500 = جوجل عليها ضغط لحظي، 429 = حد الدقيقة: نستنى شوية ونجرب نفس الموديل مرة كمان قبل ما ننقل للي بعده
+          if ((r.statusCode == 503 || r.statusCode == 500 || r.statusCode == 429) && tries < 1) { tries++; await Future.delayed(Duration(milliseconds: r.statusCode == 429 ? 2500 : 1500)); continue; }
+          tries = 0; mi++; continue;
+        }
         final o = jsonDecode(utf8.decode(r.bodyBytes));
         final content = (o['candidates'] as List?)?.firstOrNull?['content'];
         final parts = ((content is Map ? content['parts'] : null) as List?) ?? [];
@@ -138,13 +145,13 @@ ${Ai.context(ws)}''';
         }
         if (looks.isNotEmpty) { contents.add({'role': 'model', 'parts': parts}); contents.add({'role': 'user', 'parts': looks}); round++; continue; }
         final t = text.toString().trim();
-        if (t.isEmpty && acts.isEmpty && wa.isEmpty) { err = 'رد فاضي'; mi++; continue; }
+        if (t.isEmpty && acts.isEmpty && wa.isEmpty) { errs.add('${_short(m)}: رد فاضي'); tries = 0; mi++; continue; }
         return AgentOut(t, acts, wa);
-      } catch (e) { err = '$e'; mi++; }
+      } catch (e) { errs.add('${_short(m)}: ${e is TimeoutException ? 'مهلة' : 'نت'}'); tries = 0; mi++; }
     }
     final t = text.toString().trim();
     if (t.isNotEmpty || acts.isNotEmpty || wa.isNotEmpty) return AgentOut(t, acts, wa);
-    return AgentOut('⚠️ المساعد مش رادد دلوقتي ($err). جرّب تاني بعد شوية.', [], []);
+    return AgentOut(Ai.why(errs), [], []);
   }
 
   /// بيحوّل طلب النموذج لحاجة واضحة تتعرض عليك قبل التنفيذ

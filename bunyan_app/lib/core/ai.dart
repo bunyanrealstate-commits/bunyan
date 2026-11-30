@@ -87,18 +87,41 @@ class Ai {
   }
 
   static Future<String> ask(String q, List<Map<String, String>> hist, String ws) async {
-    final k = key(); if (k.isEmpty) return '⚠️ مفتاح Gemini مش موجود. افتح بنيان القديم مرة (فيه المفتاح) وهيتنقل لوحده مع الربط.';
+    final k = key(); if (k.isEmpty) return '⚠️ مفتاح Gemini المجاني مش موجود على الجهاز ده. قول لـ Claude ينقله لبنيان الجديد.';
     final sys = 'إنت مساعد بنيان Furnished لأسامه (تأجير استديوهات مفروشة في الإمارات، العملة درهم). جاوب بالعامية المصرية باختصار وبوضوح، ومن الأرقام دي بس — متخترعش أرقام. لو المعلومة مش موجودة قول كده.\n\n${context(ws)}';
     final contents = [for (final h in hist.take(10)) {'role': h['r'] == 'u' ? 'user' : 'model', 'parts': [{'text': h['t']}]}, {'role': 'user', 'parts': [{'text': q}]}];
     final body = jsonEncode({'systemInstruction': {'parts': [{'text': sys}]}, 'contents': contents, 'generationConfig': {'temperature': 0.3}});
-    String err = '';
+    final errs = <String>[];
     for (final m in await models()) {
-      try {
-        final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body).timeout(const Duration(seconds: 40));
-        if (r.statusCode == 200) { final o = jsonDecode(utf8.decode(r.bodyBytes)); final t = (((o['candidates'] as List?)?.firstOrNull?['content']?['parts'] as List?) ?? []).map((p) => str(p['text'])).join(); if (t.trim().isNotEmpty) return t.trim(); }
-        err = 'HTTP ${r.statusCode}'; if (r.statusCode == 400 || r.statusCode == 403) break;
-      } catch (e) { err = '$e'; }
+      for (var tr = 0; tr < 2; tr++) {
+        try {
+          final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body).timeout(const Duration(seconds: 40));
+          if (r.statusCode == 200) { final o = jsonDecode(utf8.decode(r.bodyBytes)); final t = (((o['candidates'] as List?)?.firstOrNull?['content']?['parts'] as List?) ?? []).map((p) => str(p['text'])).join(); if (t.trim().isNotEmpty) return t.trim(); errs.add('${m.replaceFirst('gemini-', '')}: رد فاضي'); break; }
+          errs.add('${m.replaceFirst('gemini-', '')}: ${r.statusCode}');
+          if (r.statusCode == 400 || r.statusCode == 403) return why(errs);
+          if (r.statusCode == 503 || r.statusCode == 500 || r.statusCode == 429) { if (tr == 0) { await Future.delayed(const Duration(milliseconds: 1500)); continue; } }
+          break;
+        } catch (e) { errs.add('${m.replaceFirst('gemini-', '')}: نت'); break; }
+      }
     }
-    return '⚠️ المساعد مش رادد دلوقتي ($err). جرب تاني بعد شوية.';
+    return why(errs);
+  }
+
+  /// رسالة واضحة بالمصري لما كل الموديلات تفشل، ومعاها السبب التقني صغير في الآخر عشان التصليح
+  static String why(List<String> errs) {
+    final e = errs.join(' ');
+    final String msg;
+    if (e.contains('400') || e.contains('403')) {
+      msg = 'مفتاح Gemini فيه مشكلة (يمكن اتلغى أو اتقفل). قول لـ Claude يشوفه.';
+    } else if (errs.isNotEmpty && errs.every((x) => x.endsWith('429'))) {
+      msg = 'الحد المجاني بتاع جوجل خلص دلوقتي. استنى دقيقة وجرّب، ولو فضل كده يبقى خلص لحد بكرة.';
+    } else if (e.contains('503') || e.contains('500')) {
+      msg = 'سيرفرات جوجل عليها ضغط دلوقتي. جرّب تاني بعد دقيقة.';
+    } else if (e.contains('نت') || e.contains('مهلة')) {
+      msg = 'النت ضعيف أو مقطوع. اتأكد من النت وجرّب تاني.';
+    } else {
+      msg = 'المساعد مش رادد دلوقتي. جرّب تاني بعد شوية.';
+    }
+    return '⚠️ $msg\n(${errs.take(6).join('، ')})';
   }
 }
