@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>مصاريفي</title>
+<title>مصاريف البيت</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5b4bdb">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -22,7 +25,7 @@ body{padding-bottom:110px}
 header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}
 header h1{font-size:22px;margin:0;font-weight:800}
 header .sub{font-size:12px;color:var(--muted)}
-.sync{font-size:11px;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:4px 10px;border-radius:99px}
+.sync{font:600 11px "Cairo";cursor:pointer;color:var(--muted);color:var(--muted);background:var(--card);border:1px solid var(--line);padding:4px 10px;border-radius:99px}
 
 .hero{background:linear-gradient(135deg,var(--pri),var(--pri2) 60%,#ec4899);color:#fff;border-radius:24px;padding:20px;box-shadow:0 12px 30px rgba(91,75,219,.35);position:relative;overflow:hidden}
 .hero:after{content:"";position:absolute;inset:auto -40px -60px auto;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.12)}
@@ -103,10 +106,10 @@ header .sub{font-size:12px;color:var(--muted)}
 <div class="wrap">
   <header>
     <div>
-      <h1>مصاريفي 💸</h1>
+      <h1>مصاريف البيت 🏠</h1>
       <div class="sub" id="today"></div>
     </div>
-    <div class="sync" id="sync">جاري التحميل…</div>
+    <button class="sync" id="sync">جاري التحميل…</button>
   </header>
 
   <section class="hero">
@@ -216,22 +219,28 @@ function loadLocal(){
   }catch(e){}
 }
 async function putEntry(e){
-  entries[e.id]=e; saveLocal(); render();
+  e.u=Date.now(); entries[e.id]=e; saveLocal(); render(); cloudSoon();
   if(mode==="db"){
     try{ await db.doc(colPath+"/"+e.id).set(e); }
     catch(err){ goLocal("مش قادر يحفظ أونلاين، بيحفظ على الجهاز"); }
   }
 }
 async function removeEntry(id){
-  delete entries[id]; saveLocal(); render();
+  entries[id]={id, del:true, u:Date.now()}; saveLocal(); render(); cloudSoon();
   if(mode==="db"){ try{ await db.doc(colPath+"/"+id).delete(); }catch(err){ goLocal(); } }
 }
 async function putSettings(){
-  saveLocal(); render();
+  saveLocal(); render(); cloudSoon();
   if(mode==="db"){ try{ await db.doc(colPath+"/_settings").set(Object.assign({kind:"settings"},settings)); }catch(e){ goLocal(); } }
 }
 function goLocal(msg){ mode="local"; setSync(); if(msg) toast(msg); }
-function setSync(){ $("#sync").textContent = mode==="db" ? "☁️ محفوظ أونلاين" : "📱 محفوظ على الجهاز"; }
+function setSync(){
+  let t;
+  if(mode==="db") t="☁️ محفوظ أونلاين";
+  else if(cloud.code) t = cloud.state==="ok" ? "🔗 مربوط ومتزامن" : cloud.state==="busy" ? "🔄 بيتزامن…" : cloud.state==="err" ? "⚠️ مفيش نت، هيتزامن بعدين" : "🔗 مربوط";
+  else t="📱 على الموبايل ده بس";
+  $("#sync").textContent=t;
+}
 
 async function initDb(){
   if(!window.claude || !window.claude.use){ setSync(); return; }
@@ -255,7 +264,7 @@ async function initDb(){
       mode="db"; setSync();
       // first connect: push anything saved only on this device
       if(firstTime){
-        Object.values(entries).forEach(e=>{ if(!fresh[e.id]){ fresh[e.id]=e; db.doc(colPath+"/"+e.id).set(e).catch(()=>{}); } });
+        Object.values(entries).forEach(e=>{ if(!e.del && !fresh[e.id]){ fresh[e.id]=e; db.doc(colPath+"/"+e.id).set(e).catch(()=>{}); } });
         if(!st && settings.customCats && settings.customCats.length){ st=settings; db.doc(colPath+"/_settings").set(Object.assign({kind:"settings"},settings)).catch(()=>{}); }
       }
       entries = fresh; if(st) settings = st;
@@ -264,9 +273,105 @@ async function initDb(){
   }catch(e){ clearTimeout(timer); setSync(); }
 }
 
+
+/* ---------- ربط الموبايلين (jsonblob) ---------- */
+const API="https://jsonblob.com/api/jsonBlob";
+const cloud={code:"", state:"", busy:false, again:false, t:null, last:0};
+try{ cloud.code = localStorage.getItem("masarefy_code")||""; }catch(e){}
+function packData(){ return {app:"masarefy", v:1, entries, customCats:settings.customCats||[]}; }
+function mergeIn(rem){
+  let changed=false;
+  const re = (rem && rem.entries) || {};
+  Object.keys(re).forEach(id=>{
+    const r=re[id], l=entries[id];
+    if(!l || (+r.u||0) > (+l.u||0)){ entries[id]=r; changed=true; }
+  });
+  const have = new Set((settings.customCats||[]).map(c=>c.k));
+  ((rem && rem.customCats)||[]).forEach(c=>{ if(c && c.k && !have.has(c.k)){ settings.customCats=(settings.customCats||[]).concat([c]); have.add(c.k); changed=true; } });
+  return changed;
+}
+function sameAsRemote(rem){
+  const re=(rem&&rem.entries)||{};
+  const ids=Object.keys(entries);
+  if(ids.length!==Object.keys(re).length) return false;
+  for(const id of ids){ if(!re[id] || (+re[id].u||0)!==(+entries[id].u||0)) return false; }
+  return ((rem.customCats||[]).length===(settings.customCats||[]).length);
+}
+async function cloudSync(){
+  if(!cloud.code || mode==="db") return;
+  if(cloud.busy){ cloud.again=true; return; }
+  cloud.busy=true; cloud.state="busy"; setSync();
+  try{
+    const r = await fetch(API+"/"+encodeURIComponent(cloud.code), {headers:{"Accept":"application/json"}, cache:"no-store"});
+    if(r.status===404){ throw new Error("gone"); }
+    if(!r.ok) throw new Error("http "+r.status);
+    const rem = await r.json();
+    if(mergeIn(rem)){ saveLocal(); render(); }
+    if(!sameAsRemote(rem)){
+      const w = await fetch(API+"/"+encodeURIComponent(cloud.code), {method:"PUT", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(packData())});
+      if(!w.ok) throw new Error("put "+w.status);
+    }
+    cloud.state="ok"; cloud.last=Date.now();
+  }catch(e){
+    cloud.state="err";
+    if(String(e.message)==="gone") toast("الكود ده مش موجود أونلاين");
+  }
+  cloud.busy=false; setSync();
+  if(cloud.again){ cloud.again=false; cloudSync(); }
+}
+function cloudSoon(){ if(!cloud.code) return; clearTimeout(cloud.t); cloud.t=setTimeout(cloudSync, 800); }
+async function cloudCreate(){
+  const r = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(packData())});
+  if(!r.ok) throw new Error("post "+r.status);
+  let id = r.headers.get("x-jsonblob-id") || "";
+  if(!id){ const loc=r.headers.get("location")||""; id = loc.split("/").pop(); }
+  if(!id) throw new Error("noid");
+  return id;
+}
+function setCode(c){ cloud.code=c; try{ c?localStorage.setItem("masarefy_code",c):localStorage.removeItem("masarefy_code"); }catch(e){} setSync(); }
+function openLink(){
+  if(mode==="db"){ toast("النسخة دي محفوظة أونلاين على حسابك"); return; }
+  let h='<h2>ربط الموبايلين 🔗</h2>';
+  if(cloud.code){
+    h+='<div class="hint" style="text-align:right;font-size:13px">الموبايل ده مربوط. اكتب الكود ده في «مصاريف البيت» على الموبايل التاني، وأي حاجة تتسجل على أي واحد فيهم هتظهر عند التاني.</div>'+
+       '<div class="field"><label>الكود السري</label><input id="lCode" readonly value="'+esc(cloud.code)+'" style="direction:ltr;text-align:center;font-weight:800"></div>'+
+       '<div class="row2"><button class="btn ghost go" id="lCopy">انسخ الكود</button><button class="btn in go" id="lNow">زامن دلوقتي</button></div>'+
+       '<div class="hint">متديش الكود ده لحد غير اللي عايزه يشوف الحسابات.</div>'+
+       '<button class="btn del go" id="lOff">فك الربط من الموبايل ده</button>';
+  }else{
+    h+='<div class="hint" style="text-align:right;font-size:13px">عشان الموبايلين يشوفوا نفس الحسابات: على موبايل واحد دوس «اعمل كود جديد»، وعلى التاني اكتب نفس الكود.</div>'+
+       '<button class="btn in go" id="lNew">اعمل كود جديد</button>'+
+       '<div class="field"><label>أو عندك كود من الموبايل التاني؟</label><input id="lIn" placeholder="اكتب الكود هنا" style="direction:ltr;text-align:center"></div>'+
+       '<button class="btn ghost go" id="lJoin">اربط بالكود ده</button>';
+  }
+  openSheet(h);
+  if(cloud.code){
+    $("#lCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(cloud.code); toast("اتنسخ"); }catch(e){ const i=$("#lCode"); i.select(); try{document.execCommand("copy"); toast("اتنسخ");}catch(_){} } };
+    $("#lNow").onclick=()=>{ cloudSync(); closeSheet(); };
+    $("#lOff").onclick=()=>{ if(!confirm("تفك الربط؟ الحسابات هتفضل على الموبايل ده.")) return; setCode(""); closeSheet(); };
+  }else{
+    $("#lNew").onclick=async()=>{
+      $("#lNew").textContent="ثانية…";
+      try{ const id=await cloudCreate(); setCode(id); cloud.state="ok"; setSync(); openLink(); }
+      catch(e){ $("#lNew").textContent="اعمل كود جديد"; toast("مش قادر يوصل للنت، جرب تاني"); }
+    };
+    $("#lJoin").onclick=async()=>{
+      const c=($("#lIn").value||"").trim().replace(/\s+/g,"");
+      if(!/^[A-Za-z0-9-]{6,}$/.test(c)){ toast("الكود مش مظبوط"); return; }
+      $("#lJoin").textContent="ثانية…";
+      try{
+        const r=await fetch(API+"/"+encodeURIComponent(c),{headers:{"Accept":"application/json"},cache:"no-store"});
+        if(!r.ok) throw new Error(r.status===404?"gone":"net");
+        const rem=await r.json(); if(!rem || rem.app!=="masarefy") throw new Error("bad");
+        setCode(c); mergeIn(rem); saveLocal(); render(); closeSheet(); toast("اتربط ✓"); cloudSync();
+      }catch(e){ $("#lJoin").textContent="اربط بالكود ده"; toast(e.message==="gone"||e.message==="bad"?"الكود ده مش صح":"مش قادر يوصل للنت، جرب تاني"); }
+    };
+  }
+}
+
 /* ---------- render ---------- */
 function render(){
-  const list = Object.values(entries);
+  const list = Object.values(entries).filter(e=>!e.del);
   const today = dateKey(new Date());
   let tin=0,tout=0,tday=0;
   list.forEach(e=>{ if(e.kind==="in") tin+=+e.amount; else { tout+=+e.amount; if(e.date===today) tday+=+e.amount; } });
@@ -396,7 +501,13 @@ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
 });
 const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear();
 
-loadLocal(); render(); initDb();
+$("#sync").onclick=openLink;
+
+if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js").catch(()=>{}); }
+loadLocal(); render(); setSync(); initDb();
+cloudSync();
+setInterval(()=>{ if(!document.hidden) cloudSync(); }, 20000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) cloudSync(); });
 })();
 </script>
 </body>

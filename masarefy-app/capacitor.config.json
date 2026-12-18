@@ -1,7 +1,12 @@
 {
  "appId": "com.osama.masarefy",
- "appName": "مصاريفي",
+ "appName": "مصاريف البيت",
  "webDir": "www",
  "backgroundColor": "#5b4bdb",
- "server": { "androidScheme": "https", "cleartext": false }
+ "server": {
+  "url": "https://bunyanrealstate-commits.github.io/bunyan/masarefy/",
+  "androidScheme": "https",
+  "cleartext": false
+ },
+ "plugins": { "CapacitorHttp": { "enabled": true } }
 }
