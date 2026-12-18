@@ -605,7 +605,7 @@ class UpdTable extends StatelessWidget {
           ]),
         ),
         Table(columnWidths: cw, defaultVerticalAlignment: TableCellVerticalAlignment.middle, border: const TableBorder(horizontalInside: _ln, verticalInside: _ln), children: [
-          TableRow(decoration: const BoxDecoration(color: Color(0xFFF0F8F3)), children: [for (final (i, h) in const ['VILLA NO', 'UNIT', 'DESCRIPTION', 'PRICE'].indexed) cell(Text(h, textAlign: TextAlign.center, style: hs), v: 7, head: true, first: i == 0)]),
+          TableRow(decoration: const BoxDecoration(color: Color(0xFFF0F8F3)), children: [for (final (i, h) in const ['VILLA NO', 'UNIT', 'TYPE', 'PRICE'].indexed) cell(Text(h, textAlign: TextAlign.center, style: hs), v: 7, head: true, first: i == 0)]),
           for (final r in rows) _row(r[0] as Map, r[1] as Map, cell),
         ]),
       ]),
