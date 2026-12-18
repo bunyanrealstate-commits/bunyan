@@ -455,7 +455,8 @@ function entryForm(kind, e){
     '<input class="amt" id="fAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+(e&&e.amount!==""&&e.amount!=null?esc(fmtTyping(String(e.amount))):"")+'">'+
     '<div class="hint">المبلغ بالجنيه</div>';
   if(isOut){
-    h+='<div class="field"><label>على إيه؟</label><div class="cats" id="fCats"><div class="cat add" id="fNewCat"><span class="e">➕</span>بند جديد</div>';
+    h+='<div class="field"><label>اكتب المصروف لو مش موجود تحت</label><input id="fType" placeholder="مثلاً: عيش، فاكهة، حلاق…" maxlength="20"></div>';
+    h+='<div class="field"><label>أو اختار من دول</label><div class="cats" id="fCats"><div class="cat add" id="fNewCat"><span class="e">➕</span>بند جديد</div>';
     allCats().filter(c=>!c.hidden).forEach(c=>{ h+='<div class="cat'+(c.k===selCat?' on':'')+'" data-k="'+esc(c.k)+'"><span class="e">'+esc(c.e)+'</span>'+esc(c.n)+'</div>'; });
     h+='</div></div>';
   }
@@ -475,8 +476,9 @@ function entryForm(kind, e){
   if(isOut){
     $("#fCats").querySelectorAll(".cat[data-k]").forEach(el=>el.onclick=()=>{
       $("#fCats").querySelectorAll(".cat").forEach(x=>x.classList.remove("on"));
-      el.classList.add("on"); selCat=el.dataset.k;
+      el.classList.add("on"); selCat=el.dataset.k; $("#fType").value="";
     });
+    $("#fType").addEventListener("input", ()=>{ if($("#fType").value.trim()){ $("#fCats").querySelectorAll(".cat").forEach(x=>x.classList.remove("on")); selCat=null; } });
     $("#fNewCat").onclick=()=>{
       const n=(prompt("اسم البند الجديد؟")||"").trim(); if(!n) return;
       const em=(prompt("ايموجي للبند (اختياري)","🏷️")||"🏷️").trim().slice(0,4);
@@ -489,7 +491,16 @@ function entryForm(kind, e){
   $("#fSave").onclick=()=>{
     const amount=parseFloat(String($("#fAmt").value).replace(/,/g,""));
     if(!(amount>0)){ toast("اكتب المبلغ"); $("#fAmt").focus(); return; }
-    if(isOut && !selCat){ toast("اختار المصروف على إيه"); return; }
+    const typed = isOut ? ($("#fType").value||"").trim().slice(0,20) : "";
+    if(isOut && typed){
+      const hit = allCats().find(c=>c.n===typed);
+      if(hit){ selCat=hit.k; }
+      else{
+        const nc={k:"c_"+uid(), n:typed, e:"🏷️", c:PALETTE[(settings.customCats||[]).length%PALETTE.length]};
+        settings.customCats=(settings.customCats||[]).concat([nc]); putSettings(); selCat=nc.k;
+      }
+    }
+    if(isOut && !selCat){ toast("اكتب المصروف أو اختاره"); return; }
     const date=$("#fDate").value||dateKey(new Date());
     const obj={ id:(e&&e.id)||uid(), kind, amount, note:$("#fNote").value.trim().slice(0,80), date, ts:(e&&e.ts)||Date.now() };
     if(isOut) obj.cat=selCat;
