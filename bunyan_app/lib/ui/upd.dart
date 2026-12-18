@@ -644,8 +644,8 @@ class UpdTable extends StatelessWidget {
     );
     final ar = _tbS(d, 'tbAr');
     return Container(
-      width: 740, color: const Color(0xFFF8FBF9), padding: const EdgeInsets.only(bottom: 16),
-      child: Directionality(textDirection: TextDirection.ltr, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      width: 600, constraints: const BoxConstraints(minHeight: 750), color: const Color(0xFFF8FBF9), padding: const EdgeInsets.only(bottom: 16), // طولي 4:5 عشان الواتساب يكبّرها من غير قص
+      child: IntrinsicHeight(child: Directionality(textDirection: TextDirection.ltr, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.fromLTRB(22, 14, 22, 14),
           decoration: const BoxDecoration(gradient: _band, border: Border(bottom: BorderSide(color: _gold, width: 4))),
@@ -654,7 +654,7 @@ class UpdTable extends StatelessWidget {
             Text(_tbS(d, 'tbTa'), textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: const TextStyle(color: Color(0xFFFFF1C4), fontSize: 18, fontWeight: FontWeight.w700)),
           ]),
         ),
-        Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 0), child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (final e in groups.entries) card(e.key, e.value),
           if (groups.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Add villas and units', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, color: kMuted))),
           Container(
@@ -678,8 +678,8 @@ class UpdTable extends StatelessWidget {
               Text(_tbS(d, 'tbPh'), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: 2)),
             ]),
           ),
-        ])),
-      ])),
+        ]))),
+      ]))),
     );
   }
 
