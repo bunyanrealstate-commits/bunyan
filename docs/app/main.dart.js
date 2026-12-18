@@ -74593,7 +74593,7 @@ if(i!=null){h=A.f(J.j(l,"gname"))
 i=i.T(t.q)
 i.toString
 i.f.bo(A.bq(null,null,null,null,null,B.L,null,A.i("\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u062c\u0631\u0648\u0628 \xab"+h+"\xbb \u0645\u0646 \u0642\u0627\u064a\u0645\u0629 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629",null,null,null,null,null,null,null),null,B.a0,null,null,null,null,null,null,null,null,null))}case 9:s=11
-return A.n(A.Nv(A.a([A.aSd(m,"image/png",k)],t.FQ),A.l(J.j(l,"title"))),$async$yD)
+return A.n(A.Nv(A.a([A.aSd(m,"image/png",k)],t.FQ),null),$async$yD)
 case 11:p=2
 s=6
 break
