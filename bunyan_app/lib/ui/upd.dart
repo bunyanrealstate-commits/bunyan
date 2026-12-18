@@ -32,7 +32,7 @@ List<String> _colOrder(Map d) {
 }
 Map<String, dynamic> _m(Map d, String k) => (d[k] is Map<String, dynamic>) ? d[k] as Map<String, dynamic> : (d[k] = <String, dynamic>{});
 String _lb(Map d, String k, String def) { final v = str(obj(d['lab'])?[k]).trim(); return v.isEmpty ? def : v; }
-const _tbDef = {'tbHead': 'Riyadh City', 'tbAr': 'العقد شامل الماء والكهرباء والصيانة', 'tbEn': 'The Contract Includes Water, Electricity and Maintenance', 'tbName': 'Abd Elhakeem', 'tbPh': '0528091984'};
+const _tbDef = {'tbT': 'Furnished Studios', 'tbTa': 'استديوهات مفروشة', 'tbHead': 'Riyadh City', 'tbAr': 'العقد شامل الماء والكهرباء والصيانة', 'tbEn': 'The Contract Includes Water, Electricity and Maintenance', 'tbName': 'Abd Elhakeem', 'tbPh': '0528091984'};
 String _tbS(Map d, String k) { final v = str(d[k]).trim(); return v.isEmpty ? _tbDef[k]! : v; }
 String _tbHead(Map d) => _tbS(d, 'tbHead');
 List<String> _phs(Map d) => [d['phone'], ...lst(d['phones'])].map((x) => str(x).replaceAll('​', '').trim()).where((x) => x.isNotEmpty).toList();
@@ -254,13 +254,13 @@ class _UpdState extends State<UpdPage> {
   Future<void> _editVilla(Map<String, dynamic>? v) async {
     final x = v ?? {};
     final o = await formDlg(context, v == null ? 'فيلا جديدة' : 'الفيلا', [
-      FieldSpec('name', 'اسم الفيلا ورقمها (مثال: VILLA AL RASHED 44)', v: str(x['name'])), FieldSpec('vno', 'رقم الفيلا في الجدول البسيط (Villa No) — فاضي = آخر رقم في الاسم', v: str(x['vno'])), FieldSpec('area', 'المنطقة (مثال: Al Shamkha South)', v: str(x['area'])),
+      FieldSpec('name', 'اسم الفيلا ورقمها (مثال: VILLA AL RASHED 44)', v: str(x['name'])), FieldSpec('zone', 'رقم الحوض (مثال: Zone 16) — الفلل اللي في نفس الحوض بتتجمع في كارت واحد', v: str(x['zone'])), FieldSpec('vno', 'رقم الفيلا في الجدول البسيط (Villa No) — فاضي = آخر رقم في الاسم', v: str(x['vno'])), FieldSpec('area', 'المنطقة (مثال: Al Shamkha South)', v: str(x['area'])),
       FieldSpec('loc', 'لينك اللوكيشن (جوجل ماب ← مشاركة ← نسخ الرابط)', v: str(x['loc'])), FieldSpec('note', 'ملاحظة على الفيلا (تظهر في الصورة)', v: str(x['note'])),
     ]);
     if (o == null) return;
     if ((o['name'] ?? '').trim().isEmpty && v == null) { if (mounted) toast(context, 'اكتب اسم الفيلا'); return; }
     final t = v ?? <String, dynamic>{'id': Upd.uid(), 'units': <dynamic>[]};
-    for (final k in ['name', 'vno', 'area', 'loc', 'note']) { t[k] = (o[k] ?? '').trim(); }
+    for (final k in ['name', 'zone', 'vno', 'area', 'loc', 'note']) { t[k] = (o[k] ?? '').trim(); }
     if (v == null) { (d!['villas'] as List).add(t); _openV = str(t['id']); }
   }
 
@@ -364,7 +364,9 @@ class _UpdState extends State<UpdPage> {
         return ListView(padding: const EdgeInsets.all(12), children: [
           const Text('🧾 الجدول البسيط', style: TextStyle(fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
-          f('الكلام اللي في النص فوق', _tbHead(D), (x) => D['tbHead'] = x),
+          f('العنوان فوق (إنجليزي)', _tbS(D, 'tbT'), (x) => D['tbT'] = x),
+          f('العنوان فوق (عربي)', _tbS(D, 'tbTa'), (x) => D['tbTa'] = x),
+          f('اسم المنطقة (بيظهر فوق كل حوض)', _tbHead(D), (x) => D['tbHead'] = x),
           f('سطر العقد بالعربي', _tbS(D, 'tbAr'), (x) => D['tbAr'] = x),
           f('سطر العقد بالإنجليزي', _tbS(D, 'tbEn'), (x) => D['tbEn'] = x),
           f('الاسم تحت', _tbS(D, 'tbName'), (x) => D['tbName'] = x),
@@ -600,66 +602,81 @@ class UpdPoster extends StatelessWidget {
   }
 }
 
-/* ═══════════ الجدول البسيط (أسود وذهبي): Villa No • Unit • Description • Price ═══════════ */
+/* ═══════════ الجدول البسيط: كل حوض في كارت لوحده • Villa No • Unit • Description • Price ═══════════ */
 class UpdTable extends StatelessWidget {
   final Map d;
   const UpdTable(this.d, {super.key});
-  static const _gold = Color(0xFFC9A24B), _gl = Color(0xFFE9D49A), _dk = Color(0xFF14211B), _ln = Color(0xFFE6D6A8);
-  static const _bg = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0F1A15), Color(0xFF17261F)]);
+  static const _tq = Color(0xFF0E7C66), _ln = Color(0xFF9CD3C1), _ink = Color(0xFF1F2D27), _rd = Color(0xFFC0262D);
   @override
   Widget build(BuildContext context) {
-    final rows = <List>[for (final v in objs(d['villas'])) for (final a in objs(v['units']).where((a) => Upd.shown(d, a))) [v, a]];
-    const hs = TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: _dk, letterSpacing: 1.5);
-    Widget c(Widget w) => Padding(padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 8), child: Center(child: w));
+    // نجمّع الفلل حسب الحوض (بنفس ترتيبها)
+    final groups = <String, List<List>>{};
+    for (final v in objs(d['villas'])) {
+      final U = objs(v['units']).where((a) => Upd.shown(d, a)).toList(); if (U.isEmpty) continue;
+      (groups[str(v['zone']).trim()] ??= []).addAll([for (final a in U) [v, a]]);
+    }
+    const hs = TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _tq, letterSpacing: 1.5);
+    Widget c(Widget w, {double v = 12}) => Padding(padding: EdgeInsets.symmetric(vertical: v, horizontal: 6), child: Center(child: w));
+    const cw = {0: FlexColumnWidth(17), 1: FlexColumnWidth(14), 2: FlexColumnWidth(44), 3: FlexColumnWidth(25)};
+    Widget card(String zone, List<List> rows) => Container(
+      margin: const EdgeInsets.only(bottom: 16), clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: _tq, width: 2)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(color: _tq, padding: const EdgeInsets.symmetric(vertical: 9), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(_tbHead(d), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: 1)),
+          if (zone.isNotEmpty) ...[const SizedBox(width: 10), Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)), child: Text(zone, style: const TextStyle(color: _rd, fontSize: 17, fontWeight: FontWeight.w800)))],
+        ])),
+        Table(
+          border: const TableBorder(horizontalInside: BorderSide(color: _ln, width: 1.5), verticalInside: BorderSide(color: _ln, width: 1.5)),
+          columnWidths: cw, defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          children: [
+            TableRow(decoration: const BoxDecoration(color: Color(0xFFE3F4EE)), children: [for (final h in const ['VILLA NO', 'UNIT', 'DESCRIPTION', 'PRICE']) c(Text(h, textAlign: TextAlign.center, style: hs), v: 10)]),
+            for (var i = 0; i < rows.length; i++) _row(rows[i][0] as Map, rows[i][1] as Map, i, c),
+          ],
+        ),
+      ]),
+    );
     return Container(
-      width: 900, color: const Color(0xFFFFFCF5),
+      width: 740, color: Colors.white,
       child: Directionality(textDirection: TextDirection.ltr, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(decoration: const BoxDecoration(gradient: _bg), padding: const EdgeInsets.fromLTRB(24, 26, 24, 22), child: Column(children: [
-          const Text('AVAILABLE UNITS', style: TextStyle(color: _gold, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 6)),
-          const SizedBox(height: 10),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [Container(width: 90, height: 1.5, color: _gold), const SizedBox(width: 12), Transform.rotate(angle: .785, child: Container(width: 9, height: 9, color: _gold)), const SizedBox(width: 12), Container(width: 90, height: 1.5, color: _gold)]),
-          const SizedBox(height: 10),
-          Text(_tbHead(d), textAlign: TextAlign.center, style: const TextStyle(color: _gl, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: 2)),
+        Container(color: _tq, padding: const EdgeInsets.fromLTRB(20, 18, 20, 16), child: Column(children: [
+          Text(_tbS(d, 'tbT').toUpperCase(), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 2)),
+          const SizedBox(height: 3),
+          Text(_tbS(d, 'tbTa'), textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: const TextStyle(color: Color(0xFFCFF3E8), fontSize: 18, fontWeight: FontWeight.w800)),
         ])),
-        Padding(padding: const EdgeInsets.all(24), child: Container(
-          clipBehavior: Clip.antiAlias, decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: _gold, width: 1.5)),
-          child: Table(
-            border: const TableBorder(horizontalInside: BorderSide(color: _ln), verticalInside: BorderSide(color: _ln)),
-            columnWidths: const {0: FlexColumnWidth(15), 1: FlexColumnWidth(13), 2: FlexColumnWidth(48), 3: FlexColumnWidth(24)},
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-            children: [
-              TableRow(decoration: const BoxDecoration(color: _gold), children: [for (final h in const ['VILLA NO', 'UNIT', 'DESCRIPTION', 'PRICE']) c(Text(h, textAlign: TextAlign.center, style: hs))]),
-              for (var i = 0; i < rows.length; i++) _row(rows[i][0] as Map, rows[i][1] as Map, i, c),
-            ],
-          ),
-        )),
-        if (rows.isEmpty) const Padding(padding: EdgeInsets.only(bottom: 24), child: Text('Add villas and units', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, color: kMuted))),
-        Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF17261F), Color(0xFF0F1A15)])), padding: const EdgeInsets.fromLTRB(24, 20, 24, 24), child: Column(children: [
-          Text(_tbS(d, 'tbAr'), textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFFEFE6CF))),
-          const SizedBox(height: 4),
-          Text(_tbS(d, 'tbEn'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, color: Color(0xFFD8CCAD))),
-          const SizedBox(height: 14),
-          Text(_tbS(d, 'tbName').toUpperCase(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _gold, letterSpacing: 3)),
-          Text(_tbS(d, 'tbPh'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 2)),
+        Padding(padding: const EdgeInsets.fromLTRB(23, 18, 23, 4), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final e in groups.entries) card(e.key, e.value),
+          if (groups.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Add villas and units', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, color: kMuted))),
         ])),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 23), child: Column(children: [
+          Text(_tbS(d, 'tbAr'), textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _ink)),
+          const SizedBox(height: 2),
+          Text(_tbS(d, 'tbEn'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Color(0xFF3F524A))),
+        ])),
+        Container(
+          margin: const EdgeInsets.fromLTRB(23, 13, 23, 21), padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          decoration: BoxDecoration(color: const Color(0xFFECF8F4), borderRadius: BorderRadius.circular(11), border: Border.all(color: _tq, width: 1.5)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(_tbS(d, 'tbName').toUpperCase(), style: const TextStyle(color: _tq, fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 2)),
+            Container(width: 2, height: 23, margin: const EdgeInsets.symmetric(horizontal: 15), color: const Color(0xFFA7DCCB)),
+            Text(_tbS(d, 'tbPh'), style: const TextStyle(color: Color(0xFF0B2E26), fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 2)),
+          ]),
+        ),
       ])),
     );
   }
 
-  TableRow _row(Map v, Map a, int i, Widget Function(Widget) c) {
+  TableRow _row(Map v, Map a, int i, Widget Function(Widget, {double v}) c) {
     final bk = truthy(a['booked']); final nums = RegExp(r'\d+').allMatches(str(v['name'])).map((m) => m.group(0)!).toList();
     final vn = str(v['vno']).trim().isNotEmpty ? str(v['vno']).trim() : nums.isNotEmpty ? nums.last : str(v['name']);
-    final pr = n0(a['mo']) > 0 ? n0(a['mo']) : n0(a['price']); final mo = n0(a['mo']) > 0;
-    final cs = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: bk ? const Color(0xFF9AA5A0) : _dk);
-    return TableRow(decoration: BoxDecoration(color: bk ? const Color(0xFFF1F1EE) : i.isEven ? Colors.white : const Color(0xFFF8F1E0)), children: [
+    final pr = n0(a['mo']) > 0 ? n0(a['mo']) : n0(a['price']);
+    final cs = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: bk ? const Color(0xFF9AA5A0) : _ink);
+    return TableRow(decoration: BoxDecoration(color: i.isEven ? const Color(0xFFF7FCFA) : Colors.white), children: [
       c(Text(vn, textAlign: TextAlign.center, style: cs)),
-      c(Container(width: 44, height: 44, alignment: Alignment.center, decoration: BoxDecoration(color: bk ? const Color(0xFF9AA5A0) : _dk, shape: BoxShape.circle), child: Text(str(a['no']).isEmpty ? '—' : str(a['no']), style: const TextStyle(color: _gl, fontSize: 20, fontWeight: FontWeight.w900)))),
+      c(Text(str(a['no']).isEmpty ? '—' : str(a['no']), textAlign: TextAlign.center, style: cs)),
       c(Text(Upd.tbDesc(a), textAlign: TextAlign.center, style: cs)),
-      c(bk ? Transform.rotate(angle: -.05, child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), decoration: BoxDecoration(border: Border.all(color: _RD, width: 2.2), borderRadius: BorderRadius.circular(8)), child: const Text('BOOKED', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _RD, letterSpacing: 3))))
-          : pr == 0 ? Text('—', style: cs) : Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(Upd.nf(pr), style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: _G)),
-              Text(mo ? 'AED / MONTH' : 'AED / YEAR', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF9A7B34), letterSpacing: 2)),
-            ])),
+      c(bk ? const Text('BOOKED', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _rd, letterSpacing: 2))
+          : Text(pr == 0 ? '—' : Upd.nf(pr), textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: _rd))),
     ]);
   }
 }

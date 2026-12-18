@@ -65,8 +65,8 @@ class Upd {
   /// الوصف في الجدول البسيط: اللي اتكتب، أو النوع + الدور (مثال: Furnished Studio – Ground F)
   static String tbDesc(Map a) {
     final t = str(a['desc']).trim(); if (t.isNotEmpty) return t;
-    const fl = {'G': 'Ground F', '1': '1st F', '2': '2nd F', '3': '3rd F', 'R': 'Roof'};
-    final ty = typeEn(a).toLowerCase().split(' ').map((w) => w.isEmpty ? w : (w == 'bhk' ? 'BHK' : w[0].toUpperCase() + w.substring(1))).join(' ');
+    const fl = {'G': 'Ground Floor', '1': '1st Floor', '2': '2nd Floor', '3': '3rd Floor', 'R': 'Roof'};
+    final ty = (a['type'] == 'x' ? str(a['tx']).toUpperCase() : lab(TY, a['type'], 2)).toLowerCase().split(' ').map((w) => w.isEmpty ? w : (w == 'bhk' ? 'BHK' : w[0].toUpperCase() + w.substring(1))).join(' ');
     final f = fl['${a['floor']}'] ?? '';
     return f.isEmpty ? ty : '$ty – $f';
   }
