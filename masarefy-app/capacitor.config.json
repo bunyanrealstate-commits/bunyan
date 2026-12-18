@@ -1,0 +1,7 @@
+{
+ "appId": "com.osama.masarefy",
+ "appName": "مصاريفي",
+ "webDir": "www",
+ "backgroundColor": "#5b4bdb",
+ "server": { "androidScheme": "https", "cleartext": false }
+}
