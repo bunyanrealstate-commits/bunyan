@@ -82,6 +82,7 @@ header .sub{font-size:12px;color:var(--muted)}
 .sheet{background:var(--card);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .22s ease}
 @keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
 .sheet h2{margin:0 0 12px;font-size:19px}
+.sheet .back{border:0;background:var(--bg);color:var(--ink);font:700 14px "Cairo";padding:7px 14px;border-radius:99px;cursor:pointer;margin-bottom:10px}
 .amt{width:100%;font:800 34px "Cairo";border:0;border-bottom:2px solid var(--line);background:none;color:var(--ink);padding:6px 0;text-align:center;direction:ltr;outline:none}
 .amt:focus{border-color:var(--pri)}
 .field{margin-top:12px}
@@ -444,8 +445,30 @@ function render(){
 }
 
 /* ---------- sheets ---------- */
-function openSheet(html){ $("#sheet").innerHTML=html; $("#ov").classList.add("show"); }
-function closeSheet(){ $("#ov").classList.remove("show"); }
+let sheetOpen=false;
+function openSheet(html){
+  $("#sheet").innerHTML='<button class="back" id="sBackTop" aria-label="رجوع">→ رجوع</button>'+html+'<button class="btn ghost go" id="sBackBottom">رجوع</button>';
+  $("#sBackTop").onclick=()=>closeSheet(); $("#sBackBottom").onclick=()=>closeSheet();
+  $("#ov").classList.add("show");
+  if(!sheetOpen){ sheetOpen=true; try{ history.pushState({sheet:1},""); }catch(e){} }
+}
+function closeSheet(fromPop){
+  if(!sheetOpen) return;
+  sheetOpen=false; $("#ov").classList.remove("show");
+  if(!fromPop && history.state && history.state.sheet){ try{ history.back(); }catch(e){} }
+}
+window.addEventListener("popstate", ()=>{ if(sheetOpen) closeSheet(true); });
+/* اسحب من الشمال لليمين أو لتحت عشان ترجع */
+(function(){
+  let x0=null,y0=null;
+  const sh=document.getElementById("sheet");
+  sh.addEventListener("touchstart",e=>{ const t=e.touches[0]; x0=t.clientX; y0=t.clientY; },{passive:true});
+  sh.addEventListener("touchend",e=>{
+    if(x0===null) return; const t=e.changedTouches[0]; const dx=t.clientX-x0, dy=t.clientY-y0; x0=null;
+    if(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if((dx>90 && Math.abs(dy)<60) || (dy>120 && Math.abs(dx)<60 && sh.scrollTop<=0)) closeSheet();
+  },{passive:true});
+})();
 $("#ov").addEventListener("click", e=>{ if(e.target.id==="ov") closeSheet(); });
 
 function entryForm(kind, e){
