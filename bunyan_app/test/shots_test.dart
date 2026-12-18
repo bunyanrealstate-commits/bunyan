@@ -96,6 +96,14 @@ void main() {
         await shot(t, const SimPage(), '${skin}_19_sim');
         await shot(t, const MonitorPage(), '${skin}_20_monitor');
         await shot(t, const TrashPage(), '${skin}_21_trash');
+        // صورة الجدول البسيط ببيانات تجريبية (للتأكد إن الصفوف ظاهرة)
+        await shot(t, Center(child: FittedBox(fit: BoxFit.scaleDown, child: UpdTable({'villas': [
+          {'id': 'v1', 'name': 'فيلا', 'vno': '30', 'zone': 'Zone 87', 'units': [
+            {'id': 'a', 'no': '4', 'floor': '1', 'type': 'st', 'furn': true, 'mo': 3500},
+            {'id': 'b', 'no': '6', 'floor': '1', 'type': 'st', 'furn': true, 'mo': 3500, 'booked': true},
+          ]},
+          {'id': 'v2', 'name': 'المصعبي', 'zone': 'Zone 20', 'units': [{'id': 'c', 'no': '2', 'floor': 'G', 'type': 'st', 'furn': true, 'mo': 3100}]},
+        ]}))), '${skin}_22_updtable');
       }
     });
   }
