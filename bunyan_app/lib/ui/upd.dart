@@ -43,7 +43,7 @@ class _UpdState extends State<UpdPage> {
   Future<void> _save([String? m]) async {
     setState(() {});
     final ok = await Upd.save(mode, d!);
-    if (mounted) setState(() => msg = ok ? '☁️ اتحفظ واتزامن مع بنيان القديم' : '💾 اتحفظ على الموبايل');
+    if (mounted) setState(() => msg = ok ? '☁️ اتحفظ واتزامن' : '💾 اتحفظ على الموبايل');
     if (m != null && mounted) toast(context, m);
   }
 
@@ -55,7 +55,9 @@ class _UpdState extends State<UpdPage> {
     final D = d;
     final body = busy || D == null ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.fromLTRB(10, 10, 10, 90), children: [
           _head(D),
-          const SizedBox(height: 10),
+          _villasSec(D),
+          const SizedBox(height: 14),
+          const Padding(padding: EdgeInsets.fromLTRB(6, 0, 6, 8), child: Text('⚙️ إعدادات الصورة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: kInk))),
           _tiles(D),
         ]));
     if (widget.inTab) return Directionality(textDirection: Tr.dir, child: body);
@@ -101,7 +103,7 @@ class _UpdState extends State<UpdPage> {
 
   /* ───── الكروت الستة ───── */
   Widget _tiles(Map<String, dynamic> D) {
-    final tot = _tot, bk = _bk; final P = Upd.PM(D);
+    final P = Upd.PM(D);
     final vis = _colOrder(D).where((k) => obj(D['hc'])?[k] != true).length;
     Widget t(String ic, String title, String big, String sub, Color c, VoidCallback on, {bool sm = false}) => InkWell(onTap: on, child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -118,7 +120,6 @@ class _UpdState extends State<UpdPage> {
           ]),
         ));
     final L = [
-      t('🏡', 'الفلل والشقق', '$tot شقة', '${tot - bk} متاحة • $bk محجوزة', const Color(0xFF16A34A), _villas),
       t('🧱', 'الأعمدة', '$vis ظاهرين', 'الأعمدة اللي في الصورة', const Color(0xFF7C3AED), _colsEd),
       t('📞', 'أرقام التواصل', _phs(D).isEmpty ? 'ضيف رقم' : _phs(D).first, '${_phs(D).length} رقم', const Color(0xFF0284C7), _phones),
       t('🔤', 'كلام الصورة', str(D['title']), 'العنوان • التاريخ • التأمين', const Color(0xFFD97706), _texts, sm: true),
@@ -126,6 +127,53 @@ class _UpdState extends State<UpdPage> {
       t('📊', 'تعديل حر', 'زي الإكسيل', 'كل الشقق في جدول واحد', const Color(0xFF2563EB), _grid, sm: true),
     ];
     return Surf(pad: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [for (var i = 0; i < L.length; i++) ...[if (i > 0) const Divider(height: 1, indent: 56, endIndent: 12), L[i]]]));
+  }
+
+  /* ───── 🏡 الفلل — كل فيلا في كارت لوحدها ───── */
+  Widget _villasSec(Map<String, dynamic> D) {
+    final V = objs(D['villas']);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(6, 0, 2, 6), child: Row(children: [
+        const Text('🏡 الفلل', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: kInk)),
+        const SizedBox(width: 6),
+        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFE8F5EE), borderRadius: BorderRadius.circular(99)), child: Text('${V.length}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: _G2))),
+        const Spacer(),
+        TextButton.icon(onPressed: () async { await _editVilla(null); if (mounted) setState(() {}); await _save(); }, icon: const Icon(Icons.add_rounded, size: 18), label: const Text('فيلا', style: TextStyle(fontWeight: FontWeight.w800))),
+      ])),
+      if (V.isEmpty) Surf(onTap: () async { await _editVilla(null); if (mounted) setState(() {}); await _save(); }, child: const Text('مفيش فلل لسه — دوس هنا وضيف أول فيلا', textAlign: TextAlign.center, style: TextStyle(color: kMuted))),
+      for (final v in V) Padding(padding: const EdgeInsets.only(bottom: 10), child: _villaCard(v)),
+    ]);
+  }
+
+  Widget _villaCard(Map<String, dynamic> v) {
+    final U = objs(v['units']); final nb = U.where((a) => truthy(a['booked'])).length; final av = U.length - nb;
+    Widget chip(String t, Color bg, Color fg) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)), child: Text(t, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: fg)));
+    return Surf(pad: EdgeInsets.zero, onTap: () { _openV = str(v['id']); _villas(); }, child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Container(width: 5, decoration: const BoxDecoration(color: _G2, borderRadius: BorderRadiusDirectional.horizontal(start: Radius.circular(18)))),
+      Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(str(v['name']).isEmpty ? 'فيلا' : str(v['name']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: _G)),
+            if (truthy(v['area'])) Text('📍 ${v['area']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kMuted)),
+          ])),
+          const Icon(Icons.chevron_left_rounded, color: kMuted, size: 20),
+        ]),
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          chip('🚪 ${U.length} شقة', const Color(0xFFF1F5F9), const Color(0xFF334155)),
+          if (av > 0) chip('✅ $av متاحة', const Color(0xFFDCFCE7), const Color(0xFF15803D)),
+          if (nb > 0) chip('🔒 $nb محجوزة', const Color(0xFFFFEDD5), const Color(0xFFC2410C)),
+        ]),
+        if (U.isNotEmpty) const Padding(padding: EdgeInsets.only(top: 8), child: Divider(height: 1)),
+        for (final a in U) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
+          CircleAvatar(radius: 12, backgroundColor: truthy(a['booked']) ? const Color(0xFF9AA5A0) : _G, child: Text(str(a['no']).isEmpty ? '—' : str(a['no']), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900))),
+          const SizedBox(width: 8),
+          Expanded(child: Text('${Upd.typeAr(a)} • ${Upd.lab(Upd.FL, a['floor'], 1)}${truthy(a['hide']) ? ' (مخفية)' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: truthy(a['booked']) || truthy(a['hide']) ? kMuted : kInk))),
+          if (truthy(a['booked'])) const Text('محجوزة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFC2410C)))
+          else if (n0(a['mo']) > 0) Text('${Upd.nf(a['mo'])} شهري', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: _RD)),
+        ])),
+      ]))),
+    ])));
   }
 
   /// صفحة كاملة للتعديل (بتتحدّث مع كل تغيير)
