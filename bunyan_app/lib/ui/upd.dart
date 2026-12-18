@@ -32,6 +32,9 @@ List<String> _colOrder(Map d) {
 }
 Map<String, dynamic> _m(Map d, String k) => (d[k] is Map<String, dynamic>) ? d[k] as Map<String, dynamic> : (d[k] = <String, dynamic>{});
 String _lb(Map d, String k, String def) { final v = str(obj(d['lab'])?[k]).trim(); return v.isEmpty ? def : v; }
+const _tbDef = {'tbHead': 'Riyadh City', 'tbAr': 'العقد شامل الماء والكهرباء والصيانة', 'tbEn': 'The Contract Includes Water, Electricity and Maintenance', 'tbName': 'Abd Elhakeem', 'tbPh': '0528091984'};
+String _tbS(Map d, String k) { final v = str(d[k]).trim(); return v.isEmpty ? _tbDef[k]! : v; }
+String _tbHead(Map d) => _tbS(d, 'tbHead');
 List<String> _phs(Map d) => [d['phone'], ...lst(d['phones'])].map((x) => str(x).replaceAll('​', '').trim()).where((x) => x.isNotEmpty).toList();
 
 class _UpdState extends State<UpdPage> {
@@ -77,8 +80,14 @@ class _UpdState extends State<UpdPage> {
           child: Container(padding: const EdgeInsets.symmetric(vertical: 7), alignment: Alignment.center, decoration: BoxDecoration(color: mode == o[0] ? _G : Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: mode == o[0] ? _G : kBd)),
             child: Text(o[1], style: TextStyle(fontWeight: FontWeight.w900, color: mode == o[0] ? Colors.white : kInk)))))),
       ]),
+      const SizedBox(height: 8),
+      Row(children: [
+        for (final o in const [['tb', '🧾 جدول بسيط'], ['big', '🎨 الشكل الكبير']]) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () { if (Upd.tpl(D) != o[0]) { D['tpl'] = o[0]; setState(() {}); _save(); } },
+          child: Container(padding: const EdgeInsets.symmetric(vertical: 6), alignment: Alignment.center, decoration: BoxDecoration(color: Upd.tpl(D) == o[0] ? const Color(0xFFE8F5EE) : Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: Upd.tpl(D) == o[0] ? _G2 : kBd)),
+            child: Text(o[1], style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Upd.tpl(D) == o[0] ? _G : kInk)))))),
+      ]),
       const SizedBox(height: 10),
-      Text(str(D['title']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: kNavy)),
+      Text(Upd.tpl(D) == 'tb' ? 'صورة الجدول — ${_tbHead(D)}' : str(D['title']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: kNavy)),
       const SizedBox(height: 6),
       Wrap(spacing: 6, runSpacing: 6, children: [
         pill('🏡 ${objs(D['villas']).length} فيلا', const Color(0xFFFFFBEB), const Color(0xFF92400E)),
@@ -97,7 +106,7 @@ class _UpdState extends State<UpdPage> {
       ]),
       if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(msg, style: const TextStyle(color: kMuted, fontSize: 11.5))),
       // المعاينة: الصورة نفسها (بتتعمل منها الصورة اللي بتتبعت)
-      Offstage(offstage: !prev, child: Padding(padding: const EdgeInsets.only(top: 10), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: FittedBox(child: RepaintBoundary(key: key, child: UpdPoster(D, mode)))))),
+      Offstage(offstage: !prev, child: Padding(padding: const EdgeInsets.only(top: 10), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: FittedBox(child: RepaintBoundary(key: key, child: Upd.tpl(D) == 'tb' ? UpdTable(D) : UpdPoster(D, mode)))))),
     ]));
   }
 
@@ -122,7 +131,7 @@ class _UpdState extends State<UpdPage> {
     final L = [
       t('🧱', 'الأعمدة', '$vis ظاهرين', 'الأعمدة اللي في الصورة', const Color(0xFF7C3AED), _colsEd),
       t('📞', 'أرقام التواصل', _phs(D).isEmpty ? 'ضيف رقم' : _phs(D).first, '${_phs(D).length} رقم', const Color(0xFF0284C7), _phones),
-      t('🔤', 'كلام الصورة', str(D['title']), 'العنوان • التاريخ • التأمين', const Color(0xFFD97706), _texts, sm: true),
+      t('🔤', 'كلام الصورة', Upd.tpl(D) == 'tb' ? _tbHead(D) : str(D['title']), 'العنوان • التاريخ • التأمين', const Color(0xFFD97706), _texts, sm: true),
       t('⚙️', 'الأسعار والدفعات', P['m'] == 'sep' ? 'دفعات منفصلة' : P['m'] == 'range' ? 'من دفعة لكذا' : 'سعر ثابت', 'نظام الدفعات والإيجار', const Color(0xFF475569), _prices, sm: true),
       t('📊', 'تعديل حر', 'زي الإكسيل', 'كل الشقق في جدول واحد', const Color(0xFF2563EB), _grid, sm: true),
     ];
@@ -245,13 +254,13 @@ class _UpdState extends State<UpdPage> {
   Future<void> _editVilla(Map<String, dynamic>? v) async {
     final x = v ?? {};
     final o = await formDlg(context, v == null ? 'فيلا جديدة' : 'الفيلا', [
-      FieldSpec('name', 'اسم الفيلا ورقمها (مثال: VILLA AL RASHED 44)', v: str(x['name'])), FieldSpec('area', 'المنطقة (مثال: Al Shamkha South)', v: str(x['area'])),
+      FieldSpec('name', 'اسم الفيلا ورقمها (مثال: VILLA AL RASHED 44)', v: str(x['name'])), FieldSpec('vno', 'رقم الفيلا في الجدول البسيط (Villa No) — مثال: 87', v: str(x['vno'])), FieldSpec('area', 'المنطقة (مثال: Al Shamkha South)', v: str(x['area'])),
       FieldSpec('loc', 'لينك اللوكيشن (جوجل ماب ← مشاركة ← نسخ الرابط)', v: str(x['loc'])), FieldSpec('note', 'ملاحظة على الفيلا (تظهر في الصورة)', v: str(x['note'])),
     ]);
     if (o == null) return;
     if ((o['name'] ?? '').trim().isEmpty && v == null) { if (mounted) toast(context, 'اكتب اسم الفيلا'); return; }
     final t = v ?? <String, dynamic>{'id': Upd.uid(), 'units': <dynamic>[]};
-    for (final k in ['name', 'area', 'loc', 'note']) { t[k] = (o[k] ?? '').trim(); }
+    for (final k in ['name', 'vno', 'area', 'loc', 'note']) { t[k] = (o[k] ?? '').trim(); }
     if (v == null) { (d!['villas'] as List).add(t); _openV = str(t['id']); }
   }
 
@@ -260,7 +269,7 @@ class _UpdState extends State<UpdPage> {
     final D = d!; final P = Upd.PM(D); final a = a0 ?? <String, dynamic>{'floor': 'G', 'type': 'st', 'furn': mode == 'f'};
     var fl = str(a['floor']).isEmpty ? 'G' : str(a['floor']), ty = str(a['type']).isEmpty ? 'st' : str(a['type']);
     var furn = truthy(a['furn']), bk = truthy(a['booked']), hd = truthy(a['hide']);
-    final c = {for (final k in ['no', 'tx', 'price', 'mo', 'note', 'p1', 'p2', 'p3', 'p4']) k: TextEditingController(text: str(a[k]) == '0' ? '' : str(a[k]))};
+    final c = {for (final k in ['no', 'tx', 'price', 'mo', 'note', 'desc', 'p1', 'p2', 'p3', 'p4']) k: TextEditingController(text: str(a[k]) == '0' ? '' : str(a[k]))};
     InputDecoration dec(String l) => InputDecoration(labelText: l, border: const OutlineInputBorder(), isDense: true);
     final n = P['n'] as int;
     final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(textDirection: Tr.dir, child: StatefulBuilder(builder: (ctx, ss) => AlertDialog(
@@ -280,6 +289,8 @@ class _UpdState extends State<UpdPage> {
         TextField(controller: c['mo'], keyboardType: TextInputType.number, decoration: dec('الإيجار الشهري')),
         const SizedBox(height: 8),
         TextField(controller: c['note'], decoration: dec('ملاحظة على الشقة (تظهر في عمود الملاحظات)')),
+        const SizedBox(height: 8),
+        TextField(controller: c['desc'], decoration: dec('الوصف في الجدول البسيط (Description) — فاضي = ${Upd.tbDesc(a)}')),
         CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true, value: furn, onChanged: (x) => ss(() => furn = x!), title: const Text('مفروشة')),
         CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true, value: bk, onChanged: (x) => ss(() => bk = x!), title: const Text('محجوزة (BOOKED)')),
         CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true, value: hd, onChanged: (x) => ss(() => hd = x!), title: const Text('اخفيها من الصورة مؤقتاً')),
@@ -290,7 +301,7 @@ class _UpdState extends State<UpdPage> {
     num nn(String k) { final x = double.tryParse(c[k]!.text.replaceAll(',', '').trim()) ?? 0; return x == x.roundToDouble() ? x.toInt() : x; }
     a['floor'] = fl; a['type'] = ty; a['no'] = c['no']!.text.trim(); a['tx'] = ty == 'x' ? c['tx']!.text.trim() : ''; a['furn'] = furn; a['booked'] = bk; a['hide'] = hd;
     a['price'] = P['m'] == 'sep' ? nn('p1') : nn('price'); for (var i = 1; i <= 4; i++) { if (P['m'] == 'sep') a['p$i'] = nn('p$i'); }
-    a['mo'] = nn('mo'); a['note'] = c['note']!.text.trim();
+    a['mo'] = nn('mo'); a['note'] = c['note']!.text.trim(); a['desc'] = c['desc']!.text.trim();
     if (a0 == null) { a['id'] = Upd.uid(); a['at'] = DateTime.now().millisecondsSinceEpoch; ((v['units'] as List?) ?? (v['units'] = <dynamic>[])).add(a); }
   }
 
@@ -351,6 +362,16 @@ class _UpdState extends State<UpdPage> {
         Widget f(String l, String v, ValueChanged<String> on, {bool num = false, int lines = 1}) => Padding(padding: const EdgeInsets.only(bottom: 8), child: TextFormField(initialValue: v, maxLines: lines, keyboardType: num ? TextInputType.number : null, decoration: InputDecoration(labelText: l, border: const OutlineInputBorder(), isDense: true), onChanged: on, onTapOutside: (_) => up()));
         final fx = (D['fx'] is List) ? D['fx'] as List : (D['fx'] = <dynamic>[]);
         return ListView(padding: const EdgeInsets.all(12), children: [
+          const Text('🧾 الجدول البسيط', style: TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          f('الكلام اللي في النص فوق', _tbHead(D), (x) => D['tbHead'] = x),
+          f('سطر العقد بالعربي', _tbS(D, 'tbAr'), (x) => D['tbAr'] = x),
+          f('سطر العقد بالإنجليزي', _tbS(D, 'tbEn'), (x) => D['tbEn'] = x),
+          f('الاسم تحت', _tbS(D, 'tbName'), (x) => D['tbName'] = x),
+          f('الرقم تحت', _tbS(D, 'tbPh'), (x) => D['tbPh'] = x),
+          const Divider(),
+          const Text('🎨 الشكل الكبير', style: TextStyle(fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
           f('العنوان', str(D['title']), (x) => D['title'] = x),
           DropdownButtonFormField<String>(value: ['u', 'r', 'l', 'b', 'n'].contains(D['dtpos']) ? str(D['dtpos']) : 'r', decoration: const InputDecoration(labelText: 'مكان التاريخ', border: OutlineInputBorder(), isDense: true),
             items: const [DropdownMenuItem(value: 'u', child: Text('تحت العنوان')), DropdownMenuItem(value: 'r', child: Text('فوق يمين')), DropdownMenuItem(value: 'l', child: Text('فوق شمال')), DropdownMenuItem(value: 'b', child: Text('تحت خالص')), DropdownMenuItem(value: 'n', child: Text('من غير تاريخ'))],
@@ -576,5 +597,58 @@ class UpdPoster extends StatelessWidget {
         if (dp == 'b') Padding(padding: const EdgeInsets.only(top: 12), child: Center(child: dth)),
       ])),
     );
+  }
+}
+
+/* ═══════════ الجدول البسيط: Villa No • Unit • Description • Price ═══════════ */
+class UpdTable extends StatelessWidget {
+  final Map d;
+  const UpdTable(this.d, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final rows = <List>[for (final v in objs(d['villas'])) for (final a in objs(v['units']).where((a) => Upd.shown(d, a))) [v, a]];
+    const bd = BorderSide(color: Color(0xFF1F2D27), width: 1.4);
+    const hs = TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _G2);
+    const cs = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xFF111827));
+    Widget c(Widget w) => Padding(padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10), child: Center(child: w));
+    return Container(
+      width: 900, color: Colors.white, padding: const EdgeInsets.all(24),
+      child: Directionality(textDirection: TextDirection.ltr, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(_tbHead(d), textAlign: TextAlign.center, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: _RD))),
+        Table(
+          border: const TableBorder(top: bd, bottom: bd, left: bd, right: bd, horizontalInside: bd, verticalInside: bd),
+          columnWidths: const {0: FlexColumnWidth(14), 1: FlexColumnWidth(12), 2: FlexColumnWidth(48), 3: FlexColumnWidth(18)},
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          children: [
+            TableRow(decoration: const BoxDecoration(color: Color(0xFFF1F5F3)), children: [for (final h in const ['Villa No', 'Unit', 'Description', 'Price']) c(Text(h, textAlign: TextAlign.center, style: hs))]),
+            for (final r in rows) _row(r[0] as Map, r[1] as Map, c, cs),
+          ],
+        ),
+        if (rows.isEmpty) const Padding(padding: EdgeInsets.all(30), child: Text('Add villas and units', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, color: kMuted))),
+        const SizedBox(height: 22),
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12), decoration: BoxDecoration(color: const Color(0xFFEFEFEF), border: Border.all(color: const Color(0xFFCBD5E1))),
+          child: Column(children: [
+            Text(_tbS(d, 'tbAr'), textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF111827))),
+            const SizedBox(height: 4),
+            Text(_tbS(d, 'tbEn'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF111827))),
+            const SizedBox(height: 10),
+            Text(_tbS(d, 'tbName'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: _RD)),
+            Text(_tbS(d, 'tbPh'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF111827), letterSpacing: 1)),
+          ]),
+        ),
+      ])),
+    );
+  }
+
+  TableRow _row(Map v, Map a, Widget Function(Widget) c, TextStyle cs) {
+    final bk = truthy(a['booked']); final vn = str(v['vno']).trim().isEmpty ? str(v['name']) : str(v['vno']);
+    final pr = n0(a['mo']) > 0 ? n0(a['mo']) : n0(a['price']);
+    return TableRow(decoration: BoxDecoration(color: bk ? const Color(0xFFF5F6F5) : Colors.white), children: [
+      c(Text(vn, textAlign: TextAlign.center, style: cs)),
+      c(Text(str(a['no']).isEmpty ? '—' : str(a['no']), textAlign: TextAlign.center, style: cs)),
+      c(Text(Upd.tbDesc(a), textAlign: TextAlign.center, style: cs)),
+      c(bk ? const Text('BOOKED', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _RD, letterSpacing: 2)) : Text(pr == 0 ? '—' : Upd.nf(pr), textAlign: TextAlign.center, style: cs.copyWith(fontWeight: FontWeight.w900))),
+    ]);
   }
 }

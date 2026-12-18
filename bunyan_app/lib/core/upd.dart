@@ -60,6 +60,16 @@ class Upd {
     if (c['mo'] == true) o.add({'h': 'MONTHLY', 'v': (Map a) => a['mo'], 'mo': 1});
     return o;
   }
+  /// الجدول البسيط هو الشكل الافتراضي
+  static String tpl(Map d) => d['tpl'] == 'big' ? 'big' : 'tb';
+  /// الوصف في الجدول البسيط: اللي اتكتب، أو النوع + الدور (مثال: Furnished Studio – Ground F)
+  static String tbDesc(Map a) {
+    final t = str(a['desc']).trim(); if (t.isNotEmpty) return t;
+    const fl = {'G': 'Ground F', '1': '1st F', '2': '2nd F', '3': '3rd F', 'R': 'Roof'};
+    final ty = typeEn(a).toLowerCase().split(' ').map((w) => w.isEmpty ? w : (w == 'bhk' ? 'BHK' : w[0].toUpperCase() + w.substring(1))).join(' ');
+    final f = fl['${a['floor']}'] ?? '';
+    return f.isEmpty ? ty : '$ty – $f';
+  }
   static bool shown(Map d, Map a) => !truthy(a['hide']) && !(truthy(d['hideBooked']) && truthy(a['booked']));
   static List<Map<String, String>> phl(Map d) { final N = lst(d['phnm']); return [d['phone'], ...lst(d['phones'])].indexed.map((e) => {'p': str(e.$2).replaceAll('​', '').trim(), 'n': e.$1 < N.length ? str(N[e.$1]).trim() : ''}).where((x) => x['p']!.isNotEmpty).toList(); }
 
