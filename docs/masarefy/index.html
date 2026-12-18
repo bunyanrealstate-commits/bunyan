@@ -167,18 +167,18 @@ const DEFAULT_CATS = [
   {k:"elec", n:"كهربا", e:"💡", c:"#eab308"},
   {k:"water", n:"مية", e:"🚰", c:"#0ea5e9"},
   {k:"gas", n:"غاز", e:"🔥", c:"#ef4444"},
-  {k:"deliv", n:"توصيل", e:"🛵", c:"#f43f5e"},
+  {k:"deliv", n:"توصيل", e:"🛵", c:"#f43f5e", hidden:true},
   {k:"trans", n:"مواصلات", e:"🚕", c:"#facc15"},
-  {k:"fuel", n:"بنزين", e:"⛽", c:"#64748b"},
-  {k:"rent", n:"إيجار", e:"🏠", c:"#a855f7"},
+  {k:"fuel", n:"بنزين", e:"⛽", c:"#64748b", hidden:true},
+  {k:"rent", n:"إيجار", e:"🏠", c:"#a855f7", hidden:true},
   {k:"health", n:"علاج ودوا", e:"💊", c:"#10b981"},
   {k:"clothes", n:"لبس", e:"👕", c:"#ec4899"},
   {k:"home", n:"بيت ومنظفات", e:"🧽", c:"#14b8a6"},
   {k:"kids", n:"عيال ومدارس", e:"🎒", c:"#3b82f6"},
   {k:"out", n:"خروج", e:"🎉", c:"#d946ef"},
   {k:"gift", n:"هدايا", e:"🎁", c:"#f472b6"},
-  {k:"fix", n:"صيانة", e:"🔧", c:"#78716c"},
-  {k:"subs", n:"اشتراكات", e:"📺", c:"#7c3aed"},
+  {k:"fix", n:"صيانة", e:"🔧", c:"#78716c", hidden:true},
+  {k:"subs", n:"اشتراكات", e:"📺", c:"#7c3aed", hidden:true},
   {k:"other", n:"حاجات تانية", e:"📦", c:"#94a3b8"}
 ];
 const PALETTE = ["#f97316","#06b6d4","#22c55e","#6366f1","#ec4899","#eab308","#14b8a6","#a855f7","#ef4444","#3b82f6"];
@@ -456,7 +456,7 @@ function entryForm(kind, e){
     '<div class="hint">المبلغ بالجنيه</div>';
   if(isOut){
     h+='<div class="field"><label>على إيه؟</label><div class="cats" id="fCats">';
-    allCats().forEach(c=>{ h+='<div class="cat'+(c.k===selCat?' on':'')+'" data-k="'+esc(c.k)+'"><span class="e">'+esc(c.e)+'</span>'+esc(c.n)+'</div>'; });
+    allCats().filter(c=>!c.hidden).forEach(c=>{ h+='<div class="cat'+(c.k===selCat?' on':'')+'" data-k="'+esc(c.k)+'"><span class="e">'+esc(c.e)+'</span>'+esc(c.n)+'</div>'; });
     h+='<div class="cat add" id="fNewCat"><span class="e">➕</span>بند جديد</div></div></div>';
   }
   h+='<div class="field"><label>'+(isOut?'ملاحظة (اختياري)':'مصدر الفلوس (مثلاً: مرتب الشهر)')+'</label><input id="fNote" value="'+(e?esc(e.note||""):"")+'" placeholder="'+(isOut?'مثلاً: غدا من برا':'مثلاً: مرتب ديسمبر')+'"></div>'+
