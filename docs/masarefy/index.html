@@ -117,9 +117,9 @@ header .sub{font-size:12px;color:var(--muted)}
     <div class="lbl">معايا دلوقتي</div>
     <div class="bal" id="balance">0 <small>ج.م</small></div>
     <div class="row">
-      <div class="pill"><span>اتضاف كله</span><b id="totIn">0</b></div>
-      <div class="pill"><span>اتصرف كله</span><b id="totOut">0</b></div>
-      <div class="pill"><span>صرفت النهارده</span><b id="todayOut">0</b></div>
+      <div class="pill"><span>اتضاف من الأول</span><b id="totIn">0</b></div>
+      <div class="pill"><span>المصاريف من الأول</span><b id="totOut">0</b></div>
+      <div class="pill"><span>مصاريف النهارده</span><b id="todayOut">0</b></div>
     </div>
   </section>
 
@@ -135,9 +135,9 @@ header .sub{font-size:12px;color:var(--muted)}
       <button id="prev" aria-label="الشهر اللي قبله">‹</button>
     </div>
     <div class="mstats">
-      <div><span>اتضاف الشهر</span><b class="g" id="mIn">0</b></div>
-      <div><span>اتصرف الشهر</span><b class="r" id="mOut">0</b></div>
-      <div><span>متوسط اليوم</span><b id="mAvg">0</b></div>
+      <div><span>اتضاف خلال الشهر</span><b class="g" id="mIn">0</b></div>
+      <div><span>المصاريف خلال الشهر</span><b class="r" id="mOut">0</b></div>
+      <div><span>متوسط مصروف اليوم</span><b id="mAvg">0</b></div>
     </div>
   </div>
 
@@ -214,7 +214,7 @@ function dayLabel(dk){
   return DAYS[d.getDay()]+" "+D+" "+MONTHS[M-1];
 }
 function allCats(){return DEFAULT_CATS.concat(settings.customCats||[])}
-function cat(k){return allCats().find(c=>c.k===k) || {k, n:"حاجات تانية", e:"📦", c:"#94a3b8"}}
+function cat(k){const c=allCats().find(c=>c.k===k) || {k, n:"حاجات تانية", e:"📦", c:"#94a3b8"}; return COLOR_RE.test(String(c.c))?c:Object.assign({},c,{c:"#94a3b8"});}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 
 /* ---------- storage ---------- */
@@ -224,7 +224,11 @@ function saveLocal(){
 function loadLocal(){
   try{
     const raw = localStorage.getItem("masarefy_v1");
-    if(raw){ const o=JSON.parse(raw); entries=o.entries||{}; settings=o.settings||{customCats:[]}; }
+    if(raw){
+      const o=JSON.parse(raw); entries={}; settings={customCats:[]};
+      Object.keys(o.entries||{}).forEach(id=>{ const e=cleanEntry(id, Object.assign({u:0},o.entries[id])); if(e) entries[id]=e; });
+      ((o.settings&&o.settings.customCats)||[]).forEach(c0=>{ const c=cleanCat(c0); if(c) settings.customCats.push(c); });
+    }
   }catch(e){}
 }
 async function putEntry(e){
@@ -288,15 +292,53 @@ const API="https://jsonblob.com/api/jsonBlob";
 const cloud={code:"", state:"", busy:false, again:false, t:null, last:0};
 try{ cloud.code = localStorage.getItem("masarefy_code")||""; }catch(e){}
 function packData(){ return {app:"masarefy", v:1, entries, customCats:settings.customCats||[]}; }
+/* ---- أمان: تنضيف أي بيانات جاية من بره ---- */
+const ID_RE=/^[A-Za-z0-9_]{1,40}$/, DATE_RE=/^\d{4}-\d{2}-\d{2}$/, COLOR_RE=/^#[0-9a-fA-F]{6}$/;
+function cleanStr(v,n){ return String(v==null?"":v).replace(/[\u0000-\u001f]/g,"").slice(0,n); }
+function cleanEntry(id,r){
+  if(!ID_RE.test(id) || !r || typeof r!=="object") return null;
+  const u=+r.u; if(!Number.isFinite(u)) return null;
+  if(r.del) return {id, del:true, u};
+  if(r.kind!=="in" && r.kind!=="out") return null;
+  const amount=+r.amount; if(!Number.isFinite(amount) || amount<=0 || amount>1e10) return null;
+  const date=String(r.date||""); if(!DATE_RE.test(date)) return null;
+  const o={id, kind:r.kind, amount, date, note:cleanStr(r.note,80), ts:Number.isFinite(+r.ts)?+r.ts:u, u};
+  if(r.kind==="out"){ const k=String(r.cat||""); o.cat = ID_RE.test(k)?k:"other"; }
+  return o;
+}
+function cleanCat(c){
+  if(!c || typeof c!=="object" || !ID_RE.test(String(c.k||"")) || String(c.k).indexOf("c_")!==0) return null;
+  const n=cleanStr(c.n,20).trim(); if(!n) return null;
+  return {k:String(c.k), n, e:cleanStr(c.e,4)||"🏷️", c:COLOR_RE.test(String(c.c||""))?String(c.c):"#94a3b8"};
+}
+/* ---- تشفير: الكود = رقم المكان + مفتاح سري، والبيانات بتتخزن متشفرة ---- */
+function b64u(buf){ let s=""; new Uint8Array(buf).forEach(b=>s+=String.fromCharCode(b)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function unb64u(t){ t=t.replace(/-/g,"+").replace(/_/g,"/"); while(t.length%4) t+="="; const s=atob(t); const a=new Uint8Array(s.length); for(let i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return a; }
+function splitCode(code){ const i=code.indexOf("."); return i<0?{id:code,key:""}:{id:code.slice(0,i),key:code.slice(i+1)}; }
+async function aesKey(k){ return crypto.subtle.importKey("raw", unb64u(k), {name:"AES-GCM"}, false, ["encrypt","decrypt"]); }
+async function seal(obj, k){
+  if(!k) return obj;
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv}, await aesKey(k), new TextEncoder().encode(JSON.stringify(obj)));
+  return {app:"masarefy", enc:1, iv:b64u(iv), ct:b64u(ct)};
+}
+async function unseal(raw, k){
+  if(!raw || raw.app!=="masarefy") throw new Error("bad");
+  if(!raw.enc){ if(k) throw new Error("bad"); return raw; }
+  if(!k) throw new Error("bad");
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64u(raw.iv)}, await aesKey(k), unb64u(raw.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
 function mergeIn(rem){
   let changed=false;
-  const re = (rem && rem.entries) || {};
-  Object.keys(re).forEach(id=>{
-    const r=re[id], l=entries[id];
-    if(!l || (+r.u||0) > (+l.u||0)){ entries[id]=r; changed=true; }
+  const re = (rem && rem.entries && typeof rem.entries==="object") ? rem.entries : {};
+  Object.keys(re).slice(0,20000).forEach(id=>{
+    const r=cleanEntry(id, re[id]); if(!r) return;
+    const l=Object.prototype.hasOwnProperty.call(entries,id)?entries[id]:null;
+    if(!l || r.u > (+l.u||0)){ entries[id]=r; changed=true; }
   });
   const have = new Set((settings.customCats||[]).map(c=>c.k));
-  ((rem && rem.customCats)||[]).forEach(c=>{ if(c && c.k && !have.has(c.k)){ settings.customCats=(settings.customCats||[]).concat([c]); have.add(c.k); changed=true; } });
+  (Array.isArray(rem && rem.customCats)?rem.customCats:[]).slice(0,200).forEach(c0=>{ const c=cleanCat(c0); if(c && !have.has(c.k)){ settings.customCats=(settings.customCats||[]).concat([c]); have.add(c.k); changed=true; } });
   return changed;
 }
 function sameAsRemote(rem){
@@ -311,13 +353,14 @@ async function cloudSync(){
   if(cloud.busy){ cloud.again=true; return; }
   cloud.busy=true; cloud.state="busy"; setSync();
   try{
-    const r = await fetch(API+"/"+encodeURIComponent(cloud.code), {headers:{"Accept":"application/json"}, cache:"no-store"});
+    const sc = splitCode(cloud.code);
+    const r = await fetch(API+"/"+encodeURIComponent(sc.id), {headers:{"Accept":"application/json"}, cache:"no-store"});
     if(r.status===404){ throw new Error("gone"); }
     if(!r.ok) throw new Error("http "+r.status);
-    const rem = await r.json();
+    let rem; try{ rem = await unseal(await r.json(), sc.key); }catch(_){ rem = {entries:{}, customCats:[]}; } // لو حد بوّظ البيانات أونلاين، نرجّع نسختنا
     if(mergeIn(rem)){ saveLocal(); render(); }
     if(!sameAsRemote(rem)){
-      const w = await fetch(API+"/"+encodeURIComponent(cloud.code), {method:"PUT", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(packData())});
+      const w = await fetch(API+"/"+encodeURIComponent(sc.id), {method:"PUT", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(await seal(packData(), sc.key))});
       if(!w.ok) throw new Error("put "+w.status);
     }
     cloud.state="ok"; cloud.last=Date.now();
@@ -330,12 +373,13 @@ async function cloudSync(){
 }
 function cloudSoon(){ if(!cloud.code) return; clearTimeout(cloud.t); cloud.t=setTimeout(cloudSync, 800); }
 async function cloudCreate(){
-  const r = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(packData())});
+  const key = b64u(crypto.getRandomValues(new Uint8Array(16)));
+  const r = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(await seal(packData(), key))});
   if(!r.ok) throw new Error("post "+r.status);
   let id = r.headers.get("x-jsonblob-id") || "";
   if(!id){ const loc=r.headers.get("location")||""; id = loc.split("/").pop(); }
-  if(!id) throw new Error("noid");
-  return id;
+  if(!ID_RE.test(id)) throw new Error("noid");
+  return id+"."+key;
 }
 function setCode(c){ cloud.code=c; try{ c?localStorage.setItem("masarefy_code",c):localStorage.removeItem("masarefy_code"); }catch(e){} setSync(); }
 function openLink(){
@@ -366,12 +410,13 @@ function openLink(){
     };
     $("#lJoin").onclick=async()=>{
       const c=($("#lIn").value||"").trim().replace(/\s+/g,"");
-      if(!/^[A-Za-z0-9-]{6,}$/.test(c)){ toast("الكود مش مظبوط"); return; }
+      if(!/^[A-Za-z0-9_]{3,40}(\.[A-Za-z0-9_-]{22})?$/.test(c)){ toast("الكود مش مظبوط"); return; }
       $("#lJoin").textContent="ثانية…";
       try{
-        const r=await fetch(API+"/"+encodeURIComponent(c),{headers:{"Accept":"application/json"},cache:"no-store"});
+        const sc=splitCode(c);
+        const r=await fetch(API+"/"+encodeURIComponent(sc.id),{headers:{"Accept":"application/json"},cache:"no-store"});
         if(!r.ok) throw new Error(r.status===404?"gone":"net");
-        const rem=await r.json(); if(!rem || rem.app!=="masarefy") throw new Error("bad");
+        let rem; try{ rem=await unseal(await r.json(), sc.key); }catch(_){ throw new Error("bad"); }
         setCode(c); mergeIn(rem); saveLocal(); render(); closeSheet(); toast("اتربط ✓"); cloudSync();
       }catch(e){ $("#lJoin").textContent="اربط بالكود ده"; toast(e.message==="gone"||e.message==="bad"?"الكود ده مش صح":"مش قادر يوصل للنت، جرب تاني"); }
     };
@@ -553,7 +598,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261218222729";
+const BUILD="20261218223146";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
