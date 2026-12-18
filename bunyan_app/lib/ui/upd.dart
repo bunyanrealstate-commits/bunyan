@@ -80,14 +80,8 @@ class _UpdState extends State<UpdPage> {
           child: Container(padding: const EdgeInsets.symmetric(vertical: 7), alignment: Alignment.center, decoration: BoxDecoration(color: mode == o[0] ? _G : Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: mode == o[0] ? _G : kBd)),
             child: Text(o[1], style: TextStyle(fontWeight: FontWeight.w900, color: mode == o[0] ? Colors.white : kInk)))))),
       ]),
-      const SizedBox(height: 8),
-      Row(children: [
-        for (final o in const [['tb', '🧾 جدول بسيط'], ['big', '🎨 الشكل الكبير']]) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () { if (Upd.tpl(D) != o[0]) { D['tpl'] = o[0]; setState(() {}); _save(); } },
-          child: Container(padding: const EdgeInsets.symmetric(vertical: 6), alignment: Alignment.center, decoration: BoxDecoration(color: Upd.tpl(D) == o[0] ? const Color(0xFFE8F5EE) : Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: Upd.tpl(D) == o[0] ? _G2 : kBd)),
-            child: Text(o[1], style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Upd.tpl(D) == o[0] ? _G : kInk)))))),
-      ]),
       const SizedBox(height: 10),
-      Text(Upd.tpl(D) == 'tb' ? 'صورة الجدول — ${_tbHead(D)}' : str(D['title']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: kNavy)),
+      Text('صورة الجدول — ${_tbHead(D)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: kNavy)),
       const SizedBox(height: 6),
       Wrap(spacing: 6, runSpacing: 6, children: [
         pill('🏡 ${objs(D['villas']).length} فيلا', const Color(0xFFFFFBEB), const Color(0xFF92400E)),
@@ -113,7 +107,6 @@ class _UpdState extends State<UpdPage> {
   /* ───── الكروت الستة ───── */
   Widget _tiles(Map<String, dynamic> D) {
     final P = Upd.PM(D);
-    final vis = _colOrder(D).where((k) => obj(D['hc'])?[k] != true).length;
     Widget t(String ic, String title, String big, String sub, Color c, VoidCallback on, {bool sm = false}) => InkWell(onTap: on, child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(children: [
@@ -129,7 +122,6 @@ class _UpdState extends State<UpdPage> {
           ]),
         ));
     final L = [
-      t('🧱', 'الأعمدة', '$vis ظاهرين', 'الأعمدة اللي في الصورة', const Color(0xFF7C3AED), _colsEd),
       t('📞', 'أرقام التواصل', _phs(D).isEmpty ? 'ضيف رقم' : _phs(D).first, '${_phs(D).length} رقم', const Color(0xFF0284C7), _phones),
       t('🔤', 'كلام الصورة', Upd.tpl(D) == 'tb' ? _tbHead(D) : str(D['title']), 'العنوان • التاريخ • التأمين', const Color(0xFFD97706), _texts, sm: true),
       t('⚙️', 'الأسعار والدفعات', P['m'] == 'sep' ? 'دفعات منفصلة' : P['m'] == 'range' ? 'من دفعة لكذا' : 'سعر ثابت', 'نظام الدفعات والإيجار', const Color(0xFF475569), _prices, sm: true),
@@ -371,32 +363,6 @@ class _UpdState extends State<UpdPage> {
           f('سطر العقد بالإنجليزي', _tbS(D, 'tbEn'), (x) => D['tbEn'] = x),
           f('الاسم تحت', _tbS(D, 'tbName'), (x) => D['tbName'] = x),
           f('الرقم تحت', _tbS(D, 'tbPh'), (x) => D['tbPh'] = x),
-          const Divider(),
-          const Text('🎨 الشكل الكبير', style: TextStyle(fontWeight: FontWeight.w900)),
-          const SizedBox(height: 8),
-          f('العنوان', str(D['title']), (x) => D['title'] = x),
-          DropdownButtonFormField<String>(value: ['u', 'r', 'l', 'b', 'n'].contains(D['dtpos']) ? str(D['dtpos']) : 'r', decoration: const InputDecoration(labelText: 'مكان التاريخ', border: OutlineInputBorder(), isDense: true),
-            items: const [DropdownMenuItem(value: 'u', child: Text('تحت العنوان')), DropdownMenuItem(value: 'r', child: Text('فوق يمين')), DropdownMenuItem(value: 'l', child: Text('فوق شمال')), DropdownMenuItem(value: 'b', child: Text('تحت خالص')), DropdownMenuItem(value: 'n', child: Text('من غير تاريخ'))],
-            onChanged: (x) { D['dtpos'] = x; up(); }),
-          const SizedBox(height: 8),
-          f('كلمة التاريخ', _lb(D, 'upd', 'UPDATED'), (x) => lab['upd'] = x),
-          f('التأمين', str(D['dep']), (x) => D['dep'] = x),
-          f('رسوم العقد (رقم)', str(D['fee']), (x) { final v = double.tryParse(x) ?? 0; D['fee'] = v == v.roundToDouble() ? v.toInt() : v; }, num: true),
-          f('العمولة (فاضية = مش هتظهر)', str(D['comm']), (x) => D['comm'] = x),
-          f('الكلام اللي فوق الأرقام', _lb(D, 'ct', 'BOOK YOUR VIEWING · CALL OR WHATSAPP'), (x) => lab['ct'] = x),
-          f('ملاحظات تحت الجدول', str(D['notes']), (x) => D['notes'] = x, lines: 3),
-          SwitchListTile(contentPadding: EdgeInsets.zero, value: hf['fee'] != true, onChanged: (x) { if (x) { hf.remove('fee'); } else { hf['fee'] = true; } up(); }, title: const Text('خانة رسوم العقد ظاهرة')),
-          SwitchListTile(contentPadding: EdgeInsets.zero, value: hf['dep'] != true, onChanged: (x) { if (x) { hf.remove('dep'); } else { hf['dep'] = true; } up(); }, title: const Text('خانة التأمين ظاهرة')),
-          const Divider(),
-          const Text('خانات بتظهر تحت الجدول جنب التأمين (مثال: PARKING — FREE)', style: TextStyle(color: kMuted, fontSize: 12)),
-          const SizedBox(height: 6),
-          for (var i = 0; i < fx.length; i++) Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [
-            Expanded(child: TextFormField(initialValue: str(obj(fx[i])?['h']), decoration: const InputDecoration(labelText: 'العنوان', border: OutlineInputBorder(), isDense: true), onChanged: (x) => obj(fx[i])!['h'] = x, onTapOutside: (_) => up())),
-            const SizedBox(width: 6),
-            Expanded(child: TextFormField(initialValue: str(obj(fx[i])?['v']), decoration: const InputDecoration(labelText: 'القيمة', border: OutlineInputBorder(), isDense: true), onChanged: (x) => obj(fx[i])!['v'] = x, onTapOutside: (_) => up())),
-            IconButton(icon: const Icon(Icons.close, color: kRed), onPressed: () { fx.removeAt(i); up(); }),
-          ])),
-          OutlinedButton(onPressed: () { fx.add({'h': '', 'v': ''}); ss(() {}); }, child: const Text('➕ خانة')),
         ]);
       });
 

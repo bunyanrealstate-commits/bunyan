@@ -61,7 +61,7 @@ class Upd {
     return o;
   }
   /// الجدول البسيط هو الشكل الافتراضي
-  static String tpl(Map d) => d['tpl'] == 'big' ? 'big' : 'tb';
+  static String tpl(Map d) => 'tb'; // الشكل الكبير اتشال
   /// الوصف في الجدول البسيط: اللي اتكتب، أو النوع + الدور (مثال: Furnished Studio – Ground F)
   static String tbDesc(Map a) {
     final t = str(a['desc']).trim(); if (t.isNotEmpty) return t;
