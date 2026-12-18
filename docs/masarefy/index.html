@@ -375,9 +375,12 @@ function cloudSoon(){ if(!cloud.code) return; clearTimeout(cloud.t); cloud.t=set
 async function cloudCreate(){
   const key = b64u(crypto.getRandomValues(new Uint8Array(16)));
   const r = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(await seal(packData(), key))});
-  if(!r.ok) throw new Error("post "+r.status);
-  let id = r.headers.get("x-jsonblob-id") || "";
-  if(!id){ const loc=r.headers.get("location")||""; id = loc.split("/").pop(); }
+  if(!r.ok) throw new Error("رد السيرفر "+r.status);
+  let id = "";
+  try{ r.headers.forEach((v,k)=>{ k=String(k).toLowerCase(); if(!id && (k==="x-jsonblob"||k==="x-jsonblob-id")) id=String(v).trim(); if(!id && k==="location") id=String(v).split("?")[0].split("/").pop(); }); }catch(_){}
+  if(!id){ id = (r.headers.get("location")||r.headers.get("Location")||"").split("/").pop(); }
+  if(!id && r.url && /jsonBlob\/[A-Za-z0-9_]+/.test(r.url)) id=r.url.split("/").pop();
+  if(!id) throw new Error("السيرفر مرجعش رقم المكان");
   if(!ID_RE.test(id)) throw new Error("noid");
   return id+"."+key;
 }
@@ -406,7 +409,7 @@ function openLink(){
     $("#lNew").onclick=async()=>{
       $("#lNew").textContent="ثانية…";
       try{ const id=await cloudCreate(); setCode(id); cloud.state="ok"; setSync(); openLink(); }
-      catch(e){ $("#lNew").textContent="اعمل كود جديد"; toast("مش قادر يوصل للنت، جرب تاني"); }
+      catch(e){ $("#lNew").textContent="اعمل كود جديد"; showErr("معرفتش أعمل كود: "+((e&&e.message)||e)); }
     };
     $("#lJoin").onclick=async()=>{
       const c=($("#lIn").value||"").trim().replace(/\s+/g,"");
@@ -583,6 +586,7 @@ function entryForm(kind, e){
 }
 function openEdit(id){ const e=entries[id]; if(e) entryForm(e.kind, e); }
 
+function showErr(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),7000); }
 let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),1800); }
 
 /* ---------- wiring ---------- */
@@ -598,7 +602,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261218223146";
+const BUILD="20261218223522";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
