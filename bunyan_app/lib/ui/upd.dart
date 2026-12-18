@@ -465,7 +465,7 @@ class _UpdState extends State<UpdPage> {
   Future<Uint8List?> _png() async {
     if (!prev) { setState(() => prev = true); await Future.delayed(const Duration(milliseconds: 350)); }
     final b = key.currentContext?.findRenderObject() as RenderRepaintBoundary?; if (b == null) return null;
-    final img = await b.toImage(pixelRatio: 2); final bd = await img.toByteData(format: ui.ImageByteFormat.png);
+    final img = await b.toImage(pixelRatio: 3840 / b.size.width); // 4K: عرض الصورة 3840 بكسل final bd = await img.toByteData(format: ui.ImageByteFormat.png);
     return bd?.buffer.asUint8List();
   }
   Future<void> _shareImg() async {
@@ -619,8 +619,8 @@ class UpdTable extends StatelessWidget {
     }
     const hs = TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _mid, letterSpacing: 2);
     const cw = {0: FlexColumnWidth(17), 1: FlexColumnWidth(14), 2: FlexColumnWidth(45), 3: FlexColumnWidth(24)};
-    Widget cell(Widget w, {double v = 9, bool head = false, bool first = false}) => Container(
-          padding: EdgeInsets.symmetric(vertical: v, horizontal: 6), alignment: Alignment.center,
+    Widget cell(Widget w, {double v = 9, bool head = false, bool first = false, bool left = false}) => Container(
+          padding: left ? EdgeInsets.fromLTRB(40, v, 6, v) : EdgeInsets.symmetric(vertical: v, horizontal: 6), alignment: left ? Alignment.centerLeft : Alignment.center,
           decoration: BoxDecoration(border: Border(left: first ? BorderSide.none : (head ? _lnH : _ln), top: head ? BorderSide.none : _ln)), child: w);
     Widget card(String zone, List<List> rows) => Container(
       margin: const EdgeInsets.only(bottom: 12), clipBehavior: Clip.antiAlias, decoration: _card,
@@ -681,7 +681,7 @@ class UpdTable extends StatelessWidget {
     );
   }
 
-  TableRow _row(Map v, Map a, Widget Function(Widget, {double v, bool head, bool first}) cell) {
+  TableRow _row(Map v, Map a, Widget Function(Widget, {double v, bool head, bool first, bool left}) cell) {
     final bk = truthy(a['booked']); final nums = RegExp(r'\d+').allMatches(str(v['name'])).map((m) => m.group(0)!).toList();
     final vn = str(v['vno']).trim().isNotEmpty ? str(v['vno']).trim() : nums.isNotEmpty ? nums.last : str(v['name']);
     final pr = n0(a['mo']) > 0 ? n0(a['mo']) : n0(a['price']);
@@ -696,7 +696,7 @@ class UpdTable extends StatelessWidget {
       cell(Text.rich(TextSpan(children: [
         TextSpan(text: ds.first, style: cs),
         if (ds.length > 1) TextSpan(text: ' · ${ds.skip(1).join(' · ')}', style: cs.copyWith(fontWeight: FontWeight.w600, color: bk ? ink : const Color(0xFF3E5B56))),
-      ]), textAlign: TextAlign.center)),
+      ]), textAlign: TextAlign.left), left: true),
       cell(bk ? const Text('BOOKED', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _rd, letterSpacing: 2))
           : Text(pr == 0 ? '—' : Upd.nf(pr), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _rd))),
     ]);
