@@ -287,8 +287,20 @@ async function initDb(){
 }
 
 
-/* ---------- ربط الموبايلين (jsonblob) ---------- */
-const API="https://jsonblob.com/api/jsonBlob";
+/* ---------- ربط الموبايلين (Pantry) ---------- */
+const API="https://getpantry.cloud/apiv1/pantry";
+const PID_RE=/^[A-Za-z0-9-]{8,64}$/;
+function basketUrl(id){ return API+"/"+encodeURIComponent(id)+"/basket/masareef"; }
+async function remoteGet(id){
+  const r = await fetch(basketUrl(id), {headers:{"Accept":"application/json"}, cache:"no-store"});
+  if(r.status===400 || r.status===404){ const t=await r.text().catch(()=>""); if(/pantry/i.test(t) && /not|exist|find/i.test(t) && !/basket/i.test(t)) throw new Error("gone"); return null; }
+  if(!r.ok) throw new Error("رد السيرفر "+r.status);
+  return await r.json();
+}
+async function remotePut(id, body){
+  const w = await fetch(basketUrl(id), {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(body)});
+  if(!w.ok) throw new Error("رد السيرفر "+w.status);
+}
 const cloud={code:"", state:"", busy:false, again:false, t:null, last:0};
 try{ cloud.code = localStorage.getItem("masarefy_code")||""; }catch(e){}
 function packData(){ return {app:"masarefy", v:1, entries, customCats:settings.customCats||[]}; }
@@ -354,14 +366,11 @@ async function cloudSync(){
   cloud.busy=true; cloud.state="busy"; setSync();
   try{
     const sc = splitCode(cloud.code);
-    const r = await fetch(API+"/"+encodeURIComponent(sc.id), {headers:{"Accept":"application/json"}, cache:"no-store"});
-    if(r.status===404){ throw new Error("gone"); }
-    if(!r.ok) throw new Error("http "+r.status);
-    let rem; try{ rem = await unseal(await r.json(), sc.key); }catch(_){ rem = {entries:{}, customCats:[]}; } // لو حد بوّظ البيانات أونلاين، نرجّع نسختنا
+    const raw = await remoteGet(sc.id);
+    let rem; try{ rem = raw ? await unseal(raw, sc.key) : {entries:{}, customCats:[]}; }catch(_){ rem = {entries:{}, customCats:[]}; } // لو حد بوّظ البيانات أونلاين، نرجّع نسختنا
     if(mergeIn(rem)){ saveLocal(); render(); }
     if(!sameAsRemote(rem)){
-      const w = await fetch(API+"/"+encodeURIComponent(sc.id), {method:"PUT", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(await seal(packData(), sc.key))});
-      if(!w.ok) throw new Error("put "+w.status);
+      await remotePut(sc.id, await seal(packData(), sc.key));
     }
     cloud.state="ok"; cloud.last=Date.now();
   }catch(e){
@@ -374,14 +383,12 @@ async function cloudSync(){
 function cloudSoon(){ if(!cloud.code) return; clearTimeout(cloud.t); cloud.t=setTimeout(cloudSync, 800); }
 async function cloudCreate(){
   const key = b64u(crypto.getRandomValues(new Uint8Array(16)));
-  const r = await fetch(API, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(await seal(packData(), key))});
-  if(!r.ok) throw new Error("رد السيرفر "+r.status);
-  let id = "";
-  try{ r.headers.forEach((v,k)=>{ k=String(k).toLowerCase(); if(!id && (k==="x-jsonblob"||k==="x-jsonblob-id")) id=String(v).trim(); if(!id && k==="location") id=String(v).split("?")[0].split("/").pop(); }); }catch(_){}
-  if(!id){ id = (r.headers.get("location")||r.headers.get("Location")||"").split("/").pop(); }
-  if(!id && r.url && /jsonBlob\/[A-Za-z0-9_]+/.test(r.url)) id=r.url.split("/").pop();
-  if(!id) throw new Error("السيرفر مرجعش رقم المكان");
-  if(!ID_RE.test(id)) throw new Error("noid");
+  const r = await fetch(API+"/create", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:"masareef-elbeit", description:"household expenses (encrypted)", contactEmail:"owner@example.com"})});
+  const t = (await r.text().catch(()=>"")).trim().replace(/^"|"$/g,"");
+  if(!r.ok) throw new Error("رد السيرفر "+r.status+(t?(" — "+t.slice(0,60)):""));
+  const id = t;
+  if(!PID_RE.test(id)) throw new Error("السيرفر مرجعش رقم المكان");
+  await remotePut(id, await seal(packData(), key));
   return id+"."+key;
 }
 function setCode(c){ cloud.code=c; try{ c?localStorage.setItem("masarefy_code",c):localStorage.removeItem("masarefy_code"); }catch(e){} setSync(); }
@@ -413,13 +420,13 @@ function openLink(){
     };
     $("#lJoin").onclick=async()=>{
       const c=($("#lIn").value||"").trim().replace(/\s+/g,"");
-      if(!/^[A-Za-z0-9_]{3,40}(\.[A-Za-z0-9_-]{22})?$/.test(c)){ toast("الكود مش مظبوط"); return; }
+      if(!/^[A-Za-z0-9-]{8,64}\.[A-Za-z0-9_-]{22}$/.test(c)){ toast("الكود مش مظبوط"); return; }
       $("#lJoin").textContent="ثانية…";
       try{
         const sc=splitCode(c);
-        const r=await fetch(API+"/"+encodeURIComponent(sc.id),{headers:{"Accept":"application/json"},cache:"no-store"});
-        if(!r.ok) throw new Error(r.status===404?"gone":"net");
-        let rem; try{ rem=await unseal(await r.json(), sc.key); }catch(_){ throw new Error("bad"); }
+        let raw; try{ raw=await remoteGet(sc.id); }catch(err){ throw new Error(err.message==="gone"?"gone":"net"); }
+        if(!raw) throw new Error("bad");
+        let rem; try{ rem=await unseal(raw, sc.key); }catch(_){ throw new Error("bad"); }
         setCode(c); mergeIn(rem); saveLocal(); render(); closeSheet(); toast("اتربط ✓"); cloudSync();
       }catch(e){ $("#lJoin").textContent="اربط بالكود ده"; toast(e.message==="gone"||e.message==="bad"?"الكود ده مش صح":"مش قادر يوصل للنت، جرب تاني"); }
     };
@@ -602,7 +609,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261218223522";
+const BUILD="20261218223817";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
@@ -615,7 +622,7 @@ document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkUp
 
 loadLocal(); render(); setSync(); initDb();
 cloudSync();
-setInterval(()=>{ if(!document.hidden) cloudSync(); }, 20000);
+setInterval(()=>{ if(!document.hidden) cloudSync(); }, 30000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) cloudSync(); });
 })();
 </script>
