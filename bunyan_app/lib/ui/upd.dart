@@ -11,6 +11,7 @@ import '../core/js.dart';
 import '../core/native.dart';
 import 'theme.dart';
 import 'dialogs.dart';
+import 'aiimg.dart';
 
 /// 📢 الأبديت — نفس تبويب بنيان القديم: ملخص + ابعت الصورة + 4 أزرار + معاينة + 6 كروت (الفلل، الأعمدة، الأرقام، الكلام، الأسعار، تعديل حر)
 class UpdPage extends StatefulWidget {
@@ -122,6 +123,7 @@ class _UpdState extends State<UpdPage> {
           ]),
         ));
     final L = [
+      t('🖼', 'صورة بالذكاء الاصطناعي', 'ولّد', 'صورة واقعية لبوست أو إعلان', const Color(0xFFDB2777), () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AiImgPage()))),
       t('📞', 'أرقام التواصل', _phs(D).isEmpty ? 'ضيف رقم' : _phs(D).first, '${_phs(D).length} رقم', const Color(0xFF0284C7), _phones),
       t('🔤', 'كلام الصورة', Upd.tpl(D) == 'tb' ? _tbHead(D) : str(D['title']), 'العنوان • التاريخ • التأمين', const Color(0xFFD97706), _texts, sm: true),
       t('⚙️', 'الأسعار والدفعات', P['m'] == 'sep' ? 'دفعات منفصلة' : P['m'] == 'range' ? 'من دفعة لكذا' : 'سعر ثابت', 'نظام الدفعات والإيجار', const Color(0xFF475569), _prices, sm: true),
