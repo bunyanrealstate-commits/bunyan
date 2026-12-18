@@ -455,9 +455,9 @@ function entryForm(kind, e){
     '<input class="amt" id="fAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+(e&&e.amount!==""&&e.amount!=null?esc(fmtTyping(String(e.amount))):"")+'">'+
     '<div class="hint">المبلغ بالجنيه</div>';
   if(isOut){
-    h+='<div class="field"><label>على إيه؟</label><div class="cats" id="fCats">';
+    h+='<div class="field"><label>على إيه؟</label><div class="cats" id="fCats"><div class="cat add" id="fNewCat"><span class="e">➕</span>بند جديد</div>';
     allCats().filter(c=>!c.hidden).forEach(c=>{ h+='<div class="cat'+(c.k===selCat?' on':'')+'" data-k="'+esc(c.k)+'"><span class="e">'+esc(c.e)+'</span>'+esc(c.n)+'</div>'; });
-    h+='<div class="cat add" id="fNewCat"><span class="e">➕</span>بند جديد</div></div></div>';
+    h+='</div></div>';
   }
   h+='<div class="field"><label>'+(isOut?'ملاحظة (اختياري)':'مصدر الفلوس (مثلاً: مرتب الشهر)')+'</label><input id="fNote" value="'+(e?esc(e.note||""):"")+'" placeholder="'+(isOut?'مثلاً: غدا من برا':'مثلاً: مرتب ديسمبر')+'"></div>'+
      '<div class="field"><label>التاريخ</label><input id="fDate" type="date" value="'+(e?esc(e.date):dateKey(new Date()))+'"></div>';
