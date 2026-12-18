@@ -458,7 +458,7 @@ function closeSheet(fromPop){
   if(!fromPop && history.state && history.state.sheet){ try{ history.back(); }catch(e){} }
 }
 window.addEventListener("popstate", ()=>{ if(sheetOpen) closeSheet(true); });
-/* اسحب من الشمال لليمين أو لتحت عشان ترجع */
+/* اسحب يمين أو شمال أو لتحت عشان ترجع */
 (function(){
   let x0=null,y0=null;
   const sh=document.getElementById("sheet");
@@ -466,7 +466,7 @@ window.addEventListener("popstate", ()=>{ if(sheetOpen) closeSheet(true); });
   sh.addEventListener("touchend",e=>{
     if(x0===null) return; const t=e.changedTouches[0]; const dx=t.clientX-x0, dy=t.clientY-y0; x0=null;
     if(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    if((dx>90 && Math.abs(dy)<60) || (dy>120 && Math.abs(dx)<60 && sh.scrollTop<=0)) closeSheet();
+    if((Math.abs(dx)>90 && Math.abs(dy)<60) || (dy>120 && Math.abs(dx)<60 && sh.scrollTop<=0)) closeSheet();
   },{passive:true});
 })();
 $("#ov").addEventListener("click", e=>{ if(e.target.id==="ov") closeSheet(); });
