@@ -191,7 +191,14 @@ let tab = "list";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-const fmt = n => Math.round(n).toLocaleString("en-US");
+const fmt = n => (+n||0).toLocaleString("en-US",{maximumFractionDigits:2});
+function fmtTyping(v){
+  v=String(v).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[٫،]/g,m=>m==="٫"?".":"").replace(/[^0-9.]/g,"");
+  const k=v.indexOf("."); let ip=k<0?v:v.slice(0,k), fp=k<0?null:v.slice(k+1).replace(/\./g,"").slice(0,2);
+  ip=ip.replace(/^0+(?=\d)/,"");
+  const g=ip.replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  return fp===null? g : (g||"0")+"."+fp;
+}
 function pad(n){return String(n).padStart(2,"0")}
 function dateKey(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function monthKey(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)}
@@ -444,7 +451,7 @@ function entryForm(kind, e){
   const isOut = kind==="out", editing=!!(e && e.id);
   let selCat = e ? e.cat : null;
   let h = '<h2>'+(editing?'تعديل ':'')+(isOut?'مصروف 🧾':'ضيف فلوس 💰')+'</h2>'+
-    '<input class="amt" id="fAmt" type="number" inputmode="decimal" placeholder="0" value="'+(e?esc(e.amount):"")+'">'+
+    '<input class="amt" id="fAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+(e&&e.amount!==""&&e.amount!=null?esc(fmtTyping(String(e.amount))):"")+'">'+
     '<div class="hint">المبلغ بالجنيه</div>';
   if(isOut){
     h+='<div class="field"><label>على إيه؟</label><div class="cats" id="fCats">';
@@ -457,6 +464,13 @@ function entryForm(kind, e){
   else h+='<button class="btn '+(isOut?'out':'in')+' go" id="fSave">'+(isOut?'اخصم المصروف':'ضيف للرصيد')+'</button>';
   openSheet(h);
   setTimeout(()=>{ const a=$("#fAmt"); if(a && !editing) a.focus(); },150);
+  $("#fAmt").addEventListener("input", ev=>{
+    const el=ev.target, before=el.value, pos=el.selectionStart||before.length;
+    const digitsBefore=before.slice(0,pos).replace(/[^0-9.]/g,"").length;
+    const nv=fmtTyping(before); el.value=nv;
+    let i=0,seen=0; while(i<nv.length && seen<digitsBefore){ if(/[0-9.]/.test(nv[i])) seen++; i++; }
+    try{ el.setSelectionRange(i,i); }catch(_){}
+  });
   if(isOut){
     $("#fCats").querySelectorAll(".cat[data-k]").forEach(el=>el.onclick=()=>{
       $("#fCats").querySelectorAll(".cat").forEach(x=>x.classList.remove("on"));
