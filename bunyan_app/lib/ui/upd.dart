@@ -620,9 +620,10 @@ class UpdTable extends StatelessWidget {
     }
     const hs = TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _mid, letterSpacing: 2);
     const cw = {0: FlexColumnWidth(17), 1: FlexColumnWidth(14), 2: FlexColumnWidth(45), 3: FlexColumnWidth(24)};
-    Widget cell(Widget w, {double v = 9, bool head = false, bool first = false, bool left = false}) => Container(
-          padding: left ? EdgeInsets.fromLTRB(40, v, 6, v) : EdgeInsets.symmetric(vertical: v, horizontal: 6), alignment: left ? Alignment.centerLeft : Alignment.center,
-          decoration: BoxDecoration(border: Border(left: first ? BorderSide.none : (head ? _lnH : _ln), top: head ? BorderSide.none : _ln)), child: w);
+    // ملحوظة: لازم الخانات تبقى middle — لو كلها fill الصف بيبقى ارتفاعه صفر ومش بيظهر
+    Widget cell(Widget w, {double v = 9, bool head = false, bool first = false, bool left = false}) => Padding(
+          padding: left ? EdgeInsets.fromLTRB(40, v, 6, v) : EdgeInsets.symmetric(vertical: v, horizontal: 6),
+          child: Align(alignment: left ? Alignment.centerLeft : Alignment.center, child: w));
     Widget card(String zone, List<List> rows) => Container(
       margin: const EdgeInsets.only(bottom: 12), clipBehavior: Clip.antiAlias, decoration: _card,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -635,7 +636,7 @@ class UpdTable extends StatelessWidget {
               child: Text(zone, style: const TextStyle(color: Color(0xFF2B5A50), fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 1))),
           ]),
         ),
-        Table(columnWidths: cw, defaultVerticalAlignment: TableCellVerticalAlignment.fill, children: [
+        Table(columnWidths: cw, defaultVerticalAlignment: TableCellVerticalAlignment.middle, border: const TableBorder(horizontalInside: _ln, verticalInside: _ln), children: [
           TableRow(decoration: const BoxDecoration(color: Color(0xFFF0F8F3)), children: [for (final (i, h) in const ['VILLA NO', 'UNIT', 'DESCRIPTION', 'PRICE'].indexed) cell(Text(h, textAlign: TextAlign.center, style: hs), v: 7, head: true, first: i == 0)]),
           for (final r in rows) _row(r[0] as Map, r[1] as Map, cell),
         ]),
