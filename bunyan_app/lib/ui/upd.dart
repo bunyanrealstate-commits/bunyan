@@ -254,7 +254,7 @@ class _UpdState extends State<UpdPage> {
   Future<void> _editVilla(Map<String, dynamic>? v) async {
     final x = v ?? {};
     final o = await formDlg(context, v == null ? 'فيلا جديدة' : 'الفيلا', [
-      FieldSpec('name', 'اسم الفيلا ورقمها (مثال: VILLA AL RASHED 44)', v: str(x['name'])), FieldSpec('vno', 'رقم الفيلا في الجدول البسيط (Villa No) — مثال: 87', v: str(x['vno'])), FieldSpec('area', 'المنطقة (مثال: Al Shamkha South)', v: str(x['area'])),
+      FieldSpec('name', 'اسم الفيلا ورقمها (مثال: VILLA AL RASHED 44)', v: str(x['name'])), FieldSpec('vno', 'رقم الفيلا في الجدول البسيط (Villa No) — فاضي = آخر رقم في الاسم', v: str(x['vno'])), FieldSpec('area', 'المنطقة (مثال: Al Shamkha South)', v: str(x['area'])),
       FieldSpec('loc', 'لينك اللوكيشن (جوجل ماب ← مشاركة ← نسخ الرابط)', v: str(x['loc'])), FieldSpec('note', 'ملاحظة على الفيلا (تظهر في الصورة)', v: str(x['note'])),
     ]);
     if (o == null) return;
@@ -642,7 +642,8 @@ class UpdTable extends StatelessWidget {
   }
 
   TableRow _row(Map v, Map a, Widget Function(Widget) c, TextStyle cs) {
-    final bk = truthy(a['booked']); final vn = str(v['vno']).trim().isEmpty ? str(v['name']) : str(v['vno']);
+    final bk = truthy(a['booked']); final nums = RegExp(r'\d+').allMatches(str(v['name'])).map((m) => m.group(0)!).toList();
+    final vn = str(v['vno']).trim().isNotEmpty ? str(v['vno']).trim() : nums.isNotEmpty ? nums.last : str(v['name']);
     final pr = n0(a['mo']) > 0 ? n0(a['mo']) : n0(a['price']);
     return TableRow(decoration: BoxDecoration(color: bk ? const Color(0xFFF5F6F5) : Colors.white), children: [
       c(Text(vn, textAlign: TextAlign.center, style: cs)),
