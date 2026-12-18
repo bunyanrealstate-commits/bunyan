@@ -474,7 +474,7 @@ class _UpdState extends State<UpdPage> {
       final p = await _png(); if (p == null) return;
       final D = d!; final name = 'update_${DateTime.now().millisecondsSinceEpoch}.png';
       if (truthy(D['gname'])) { await Clipboard.setData(ClipboardData(text: str(D['gname']))); if (mounted) toast(context, 'اختار الجروب «${D['gname']}» من قايمة المشاركة'); }
-      await Share.shareXFiles([XFile.fromData(p, mimeType: 'image/png', name: name)], text: str(D['title']));
+      await Share.shareXFiles([XFile.fromData(p, mimeType: 'image/png', name: name)]); // الصورة لوحدها من غير كلام معاها
     } catch (e) { if (mounted) toast(context, '⚠️ $e'); }
   }
   Future<void> _saveImg() async {
