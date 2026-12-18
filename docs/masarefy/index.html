@@ -552,7 +552,18 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 
 $("#sync").onclick=openLink;
 
-if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js").catch(()=>{}); }
+if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
+const BUILD="20261218222350";
+function checkUpdate(){
+  if(!location.hostname.endsWith("github.io")) return;
+  fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
+    const m=t.match(/const BUILD="(\d+)"/); if(m && m[1]!==BUILD && !sheetOpen) location.reload();
+  }).catch(()=>{});
+}
+setTimeout(checkUpdate, 1500);
+setInterval(checkUpdate, 60000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkUpdate(); });
+
 loadLocal(); render(); setSync(); initDb();
 cloudSync();
 setInterval(()=>{ if(!document.hidden) cloudSync(); }, 20000);
