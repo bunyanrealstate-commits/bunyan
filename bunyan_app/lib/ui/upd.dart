@@ -465,7 +465,8 @@ class _UpdState extends State<UpdPage> {
   Future<Uint8List?> _png() async {
     if (!prev) { setState(() => prev = true); await Future.delayed(const Duration(milliseconds: 350)); }
     final b = key.currentContext?.findRenderObject() as RenderRepaintBoundary?; if (b == null) return null;
-    final img = await b.toImage(pixelRatio: 3840 / b.size.width); // 4K: عرض الصورة 3840 بكسل final bd = await img.toByteData(format: ui.ImageByteFormat.png);
+    final img = await b.toImage(pixelRatio: 3840 / b.size.width); // 4K: عرض الصورة 3840 بكسل
+    final bd = await img.toByteData(format: ui.ImageByteFormat.png);
     return bd?.buffer.asUint8List();
   }
   Future<void> _shareImg() async {
