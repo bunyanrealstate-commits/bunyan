@@ -26,10 +26,11 @@ jobs:
           cp -r android_overrides/res/. android/app/src/main/res/
           python3 - <<'PY'
           p='android/app/src/main/AndroidManifest.xml';s=open(p).read()
-          for perm in ['INTERNET','REQUEST_INSTALL_PACKAGES','UPDATE_PACKAGES_WITHOUT_USER_ACTION']:
-              if 'android.permission.'+perm not in s: s=s.replace('<application','<uses-permission android:name="android.permission.'+perm+'"/>\n    <application',1)
-          if 'UpdRx' not in s: s=s.replace('</application>','<receiver android:name=".UpdRx" android:exported="false"/></application>',1)
-          if '.Reopen' not in s: s=s.replace('</application>','<receiver android:name=".Reopen" android:exported="false"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver></application>',1)
+          if 'android.permission.INTERNET' not in s: s=s.replace('<application','<uses-permission android:name="android.permission.INTERNET"/>\n    <application',1)
+          # مفيش صلاحية تثبيت تطبيقات — ده اللي كان مخلي أندرويد يعتبره ضار
+          assert 'REQUEST_INSTALL_PACKAGES' not in s
+          s=s.replace('android:allowBackup="true"','android:allowBackup="false"')
+          if 'allowBackup' not in s: s=s.replace('<application','<application android:allowBackup="false"',1)
           open(p,'w').write(s)
           import os,re
           ks=os.path.abspath('../keystore/debug.keystore')
@@ -60,10 +61,15 @@ jobs:
           mkdir -p /tmp/log && cp /tmp/build.log /tmp/an.log /tmp/log/ 2>/dev/null || true; echo failed > /tmp/log/status.txt
           cd /tmp/log && git init -q -b apk-masareef-log && git config user.name gh && git config user.email gh@github.com
           git add . && git commit -q -m log && git push -f https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git apk-masareef-log
+      - name: Check permissions
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/aapt dump permissions masareef_flutter/build/app/outputs/flutter-apk/app-release.apk | tee /tmp/perms.txt
+          ! grep -q "INSTALL_PACKAGES" /tmp/perms.txt
       - name: Publish APK to branch apk-masareef
         run: |
           mkdir -p /tmp/out && cp masareef_flutter/build/app/outputs/flutter-apk/app-release.apk /tmp/out/Masareef.apk
           echo "{\"code\":$((100 + ${{ github.run_number }}))}" > /tmp/out/version.json
-          cp /tmp/an.log /tmp/out/analyze.log || true
+          cp /tmp/an.log /tmp/out/analyze.log || true; cp /tmp/perms.txt /tmp/out/perms.txt || true
           cd /tmp/out && git init -q -b apk-masareef && git config user.name gh && git config user.email gh@github.com
           git add . && git commit -q -m "Masareef Flutter APK" && git push -f https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git apk-masareef

@@ -2,7 +2,6 @@
 // الرصيد + الفلوس اللي بتتضاف + المصاريف بالبنود، وربط موبايلين بكود سري متشفر، وتحديث لوحده.
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show File;
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
@@ -11,7 +10,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -236,7 +234,9 @@ class Cloud {
   }
 }
 
-/* ───────── التحديث لوحده ───────── */
+/* ───────── التحديث ───────── */
+/// البرنامج بيشوف بس لو فيه نسخة جديدة ويقولك. مابينزّلش ولا بيثبّت حاجة لوحده
+/// (ده كان اللي مخلي أندرويد يعتبره ضار) — التنزيل بيتم من المتصفح وانت اللي بتثبت.
 class Updater {
   static const _ch = MethodChannel('mas/upd');
   static const _base = 'https://raw.githubusercontent.com/bunyanrealstate-commits/bunyan/apk-masareef/';
@@ -251,24 +251,14 @@ class Updater {
       if (r.statusCode != 200) return;
       final latest = ((jsonDecode(r.body) as Map)['code'] as num).toInt();
       final mine = (await _ch.invokeMethod<int>('version')) ?? 0;
-      if (latest <= mine) { state.value = null; return; }
-      final can = await _ch.invokeMethod<bool>('canInstall') ?? true;
-      if (!can) { state.value = 'perm'; return; }
-      state.value = 'dl';
-      final a = await http.get(Uri.parse('${_base}Masareef.apk?t=${DateTime.now().millisecondsSinceEpoch}')).timeout(const Duration(minutes: 4));
-      if (a.statusCode != 200 || a.bodyBytes.length < 1000000) { state.value = null; return; }
-      final f = File('${(await getTemporaryDirectory()).path}/upd.apk');
-      await f.writeAsBytes(a.bodyBytes, flush: true);
-      state.value = 'inst';
-      await _ch.invokeMethod('install', {'path': f.path});
+      state.value = latest > mine ? 'new' : null;
     } catch (_) {
-      if (state.value == 'dl') state.value = null;
     } finally {
       _busy = false;
     }
   }
 
-  static Future<void> askPerm() async { try { await _ch.invokeMethod('installPerm'); } catch (_) {} }
+  static Future<void> download() async { try { await _ch.invokeMethod('openUrl', {'u': '${_base}Masareef.apk'}); } catch (_) {} }
 }
 
 /* ───────── الشاشة الرئيسية ───────── */
@@ -496,8 +486,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 
   Widget _updBar(String s) {
-    final t = s == 'perm' ? 'فيه نسخة جديدة — دوس هنا واسمح بالتحديث' : s == 'dl' ? '⬇️ بنزّل نسخة جديدة…' : '⬆️ بيتحدّث دلوقتي…';
-    return Material(color: cPri, child: InkWell(onTap: s == 'perm' ? () async { await Updater.askPerm(); } : null, child: Padding(padding: const EdgeInsets.all(8), child: Center(child: Text(t, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))))));
+    return Material(color: cPri, child: InkWell(onTap: Updater.download, child: const Padding(padding: EdgeInsets.all(8), child: Center(child: Text('⬆️ فيه نسخة جديدة — دوس هنا تنزّلها وتثبّتها', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700))))));
   }
 
   Widget _hero(double bal, double tin, double tout, double tday) => Container(
