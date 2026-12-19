@@ -287,7 +287,7 @@ async function initDb(){
 }
 
 
-/* ---------- ربط الموبايلين (Pantry) ---------- */
+/* ---------- ربط الموبايلين ---------- */
 
 /* جسر التطبيق: لو البرنامج مفتوح جوه تطبيق مصاريف البيت، طلبات مكان التخزين بتعدي من التطبيق نفسه */
 const __nh={}; let __nhN=0;
@@ -304,18 +304,57 @@ function netFetch(url, opt){
     window.MasHttp.postMessage(JSON.stringify({id, url:String(url), method:opt.method||"GET", body:opt.body==null?null:String(opt.body)}));
   });
 }
-const API="https://getpantry.cloud/apiv1/pantry";
-const PID_RE=/^[A-Za-z0-9-]{8,64}$/;
-function basketUrl(id){ return API+"/"+encodeURIComponent(id)+"/basket/masareef"; }
-async function remoteGet(id){
-  const r = await netFetch(basketUrl(id), {headers:{"Accept":"application/json"}, cache:"no-store"});
-  if(r.status===400 || r.status===404){ const t=await r.text().catch(()=>""); if(/pantry/i.test(t) && /not|exist|find/i.test(t) && !/basket/i.test(t)) throw new Error("gone"); return null; }
+/* الربط بقى عن طريق ntfy.sh (مجاني ومن غير حساب ولا اختبار) + نسخة محفوظة على GitHub كل شوية.
+   كل اللي بيتبعت متشفر بالمفتاح اللي في الكود، ومحدش يقدر يقراه غير الموبايلين. */
+const NTFY="https://ntfy.sh/";
+const REG_TOPIC="masreg-6w6z34ch2y42rocu";
+const ARCH="https://bunyanrealstate-commits.github.io/bunyan/masarefy/sync/";
+const CODE_RE=/^mas[a-z2-7]{21}\.[A-Za-z0-9_-]{22}$/;
+function newTopic(){ const al="abcdefghijklmnopqrstuvwxyz234567"; const b=crypto.getRandomValues(new Uint8Array(21)); let t="mas"; b.forEach(x=>t+=al[x%32]); return t; }
+async function remoteMsgs(topic){
+  const out=new Map();
+  try{ const r=await fetch(ARCH+topic+".json?b="+Date.now(),{cache:"no-store"}); if(r.ok){ const a=await r.json(); (Array.isArray(a)?a:[]).forEach(m=>{ if(m&&typeof m.id==="string"&&typeof m.m==="string") out.set(m.id,m.m); }); } }catch(_){}
+  const r=await fetch(NTFY+topic+"/json?poll=1&since=all",{cache:"no-store"});
   if(!r.ok) throw new Error("رد السيرفر "+r.status);
-  return await r.json();
+  (await r.text()).split("\n").forEach(l=>{ try{ const o=JSON.parse(l); if(o.event==="message"&&typeof o.id==="string"&&typeof o.message==="string") out.set(o.id,o.message); }catch(_){} });
+  return [...out.values()];
 }
-async function remotePut(id, body){
-  const w = await netFetch(basketUrl(id), {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(body)});
-  if(!w.ok) throw new Error("رد السيرفر "+w.status);
+async function publish(topic, text){
+  const r=await fetch(NTFY+topic,{method:"POST",body:text});
+  if(!r.ok) throw new Error("رد السيرفر "+r.status);
+}
+async function applyRemote(topic,key){ // بيرجع {ok,bad}
+  let ok=0,bad=0,changed=false;
+  for(const m of await remoteMsgs(topic)){
+    try{ const o=await unseal(JSON.parse(m), key); if(mergeIn(o)) changed=true; ok++; }catch(_){ bad++; }
+  }
+  if(changed){ saveLocal(); render(); }
+  return {ok,bad};
+}
+function pushedKey(t){ return "masarefy_pushed_"+t; }
+async function pushLocal(topic,key){
+  let since=0, cats=-1; try{ const o=JSON.parse(localStorage.getItem(pushedKey(topic))||"{}"); since=+o.u||0; cats=o.c==null?-1:+o.c; }catch(_){}
+  const pend=Object.values(entries).filter(e=>(+e.u||0)>since).sort((a,b)=>a.u-b.u);
+  const cc=(settings.customCats||[]).length;
+  if(!pend.length && cc===cats) return;
+  let chunk={}, size=0, maxU=since, first=true;
+  const flush=async()=>{
+    const body={app:"masarefy", v:2, entries:chunk}; if(first){ body.customCats=settings.customCats||[]; first=false; }
+    await publish(topic, JSON.stringify(await seal(body, key)));
+    try{ localStorage.setItem(pushedKey(topic), JSON.stringify({u:maxU, c:cc})); }catch(_){}
+    chunk={}; size=0;
+  };
+  for(const e of pend){
+    const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush();
+    chunk[e.id]=e; size+=js.length; maxU=Math.max(maxU, +e.u||0);
+  }
+  await flush();
+}
+function regKey(t){ return "masarefy_reg_"+t; }
+async function registerTopic(topic){
+  try{ if(localStorage.getItem(regKey(topic))) return; }catch(_){}
+  await publish(REG_TOPIC, topic);
+  try{ localStorage.setItem(regKey(topic),"1"); }catch(_){}
 }
 const cloud={code:"", state:"", busy:false, again:false, t:null, last:0};
 try{ cloud.code = localStorage.getItem("masarefy_code")||""; }catch(e){}
@@ -382,30 +421,21 @@ async function cloudSync(){
   cloud.busy=true; cloud.state="busy"; setSync();
   try{
     const sc = splitCode(cloud.code);
-    const raw = await remoteGet(sc.id);
-    let rem; try{ rem = raw ? await unseal(raw, sc.key) : {entries:{}, customCats:[]}; }catch(_){ rem = {entries:{}, customCats:[]}; } // لو حد بوّظ البيانات أونلاين، نرجّع نسختنا
-    if(mergeIn(rem)){ saveLocal(); render(); }
-    if(!sameAsRemote(rem)){
-      await remotePut(sc.id, await seal(packData(), sc.key));
-    }
+    await applyRemote(sc.id, sc.key);
+    await pushLocal(sc.id, sc.key);
+    registerTopic(sc.id).catch(()=>{});
     cloud.state="ok"; cloud.last=Date.now();
-  }catch(e){
-    cloud.state="err";
-    if(String(e.message)==="gone") toast("الكود ده مش موجود أونلاين");
-  }
+  }catch(e){ cloud.state="err"; }
   cloud.busy=false; setSync();
   if(cloud.again){ cloud.again=false; cloudSync(); }
 }
 function cloudSoon(){ if(!cloud.code) return; clearTimeout(cloud.t); cloud.t=setTimeout(cloudSync, 800); }
 async function cloudCreate(){
-  const key = b64u(crypto.getRandomValues(new Uint8Array(16)));
-  const r = await netFetch(API+"/create", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:"masareef-elbeit", description:"household expenses (encrypted)", contactEmail:"owner@example.com"})});
-  const t = (await r.text().catch(()=>"")).trim().replace(/^"|"$/g,"");
-  if(!r.ok) throw new Error("رد السيرفر "+r.status+(t?(" — "+t.slice(0,60)):""));
-  const id = t;
-  if(!PID_RE.test(id)) throw new Error("السيرفر مرجعش رقم المكان");
-  await remotePut(id, await seal(packData(), key));
-  return id+"."+key;
+  const topic=newTopic(), key=b64u(crypto.getRandomValues(new Uint8Array(16)));
+  await pushLocal(topic, key);            // لو مفيش نت هيفشل هنا ويقولك
+  await registerTopic(topic);
+  if(!Object.keys(entries).length) await publish(topic, JSON.stringify(await seal({app:"masarefy",v:2,entries:{},customCats:settings.customCats||[]}, key)));
+  return topic+"."+key;
 }
 function setCode(c){ cloud.code=c; try{ c?localStorage.setItem("masarefy_code",c):localStorage.removeItem("masarefy_code"); }catch(e){} setSync(); }
 function openLink(){
@@ -436,15 +466,14 @@ function openLink(){
     };
     $("#lJoin").onclick=async()=>{
       const c=($("#lIn").value||"").trim().replace(/\s+/g,"");
-      if(!/^[A-Za-z0-9-]{8,64}\.[A-Za-z0-9_-]{22}$/.test(c)){ toast("الكود مش مظبوط"); return; }
+      if(!CODE_RE.test(c)){ showErr("الكود مش مظبوط — انسخه كامل من الموبايل التاني"); return; }
       $("#lJoin").textContent="ثانية…";
       try{
         const sc=splitCode(c);
-        let raw; try{ raw=await remoteGet(sc.id); }catch(err){ throw new Error(err.message==="gone"?"gone":"net"); }
-        if(!raw) throw new Error("bad");
-        let rem; try{ rem=await unseal(raw, sc.key); }catch(_){ throw new Error("bad"); }
-        setCode(c); mergeIn(rem); saveLocal(); render(); closeSheet(); toast("اتربط ✓"); cloudSync();
-      }catch(e){ $("#lJoin").textContent="اربط بالكود ده"; toast(e.message==="gone"||e.message==="bad"?"الكود ده مش صح":"مش قادر يوصل للنت، جرب تاني"); }
+        const res=await applyRemote(sc.id, sc.key);
+        if(res.bad>0 && res.ok===0) throw new Error("bad");
+        setCode(c); closeSheet(); toast(res.ok?"اتربط ✓":"اتربط ✓ — الحسابات هتظهر أول ما الموبايل التاني يسجل"); cloudSync();
+      }catch(e){ $("#lJoin").textContent="اربط بالكود ده"; showErr(e.message==="bad"?"الكود ده مش صح":"مش قادر يوصل للنت: "+e.message); }
     };
   }
 }
@@ -625,7 +654,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261219051326";
+const BUILD="20261219110939";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
