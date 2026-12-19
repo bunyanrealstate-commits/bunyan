@@ -75,6 +75,14 @@ header .sub{font-size:12px;color:var(--muted)}
 .catrow .top small{color:var(--muted);font-weight:600}
 .bar{height:8px;background:var(--bg);border-radius:99px;margin-top:5px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:99px}
+.eval{background:linear-gradient(135deg,rgba(91,75,219,.08),rgba(236,72,153,.06))}
+.evt{font-weight:800;font-size:14px;margin-bottom:4px}
+.evl{font-size:13px;line-height:1.7;padding:3px 0;border-bottom:1px dashed var(--line)}
+.evl:last-child{border-bottom:0}
+.catrow .sub{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:3px}
+.chg{font-weight:700;padding:0 6px;border-radius:99px;background:var(--bg)}
+.chg.upc{color:var(--red)} .chg.dn{color:var(--green)} .chg.new{color:var(--pri)}
+
 
 /* sheet */
 .overlay{position:fixed;inset:0;background:rgba(10,10,30,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
@@ -545,14 +553,42 @@ function render(){
     const by={}; outs.forEach(e=>{by[e.cat]=(by[e.cat]||0)+(+e.amount)});
     const total = outs.reduce((s,e)=>s+(+e.amount),0);
     const rows = Object.entries(by).sort((a,b)=>b[1]-a[1]);
-    let h='<div class="card">';
+    // نقارن بنفس الفترة من الشهر اللي فات (لو الشهر لسه ماخلصش)
+    const isCur = viewMonth===monthKey(new Date());
+    const pm = monthKey(new Date(Y, M-2, 1));
+    const prevOuts = list.filter(e=>e.kind==="out" && (e.date||"").slice(0,7)===pm && (!isCur || +e.date.slice(8,10)<=days));
+    const pby={}; prevOuts.forEach(e=>{pby[e.cat]=(pby[e.cat]||0)+(+e.amount)});
+    const ptotal = prevOuts.reduce((s,e)=>s+(+e.amount),0);
+    const daily = total/Math.max(1,days);
+    const monthDays = new Date(Y, M, 0).getDate();
+    const pct = (a,b)=> b>0 ? Math.round((a-b)/b*100) : null;
+    const L=[];
+    L.push('💸 صرفت <b>'+fmt(total)+'</b> '+(isCur?'لحد النهارده':'في الشهر ده')+'، يعني حوالي <b>'+fmt(Math.round(daily))+'</b> في اليوم.');
+    if(isCur && days<monthDays) L.push('📈 لو كملت بنفس المعدل، هتصرف حوالي <b>'+fmt(Math.round(daily*monthDays))+'</b> لحد آخر الشهر.');
+    const tc=pct(total,ptotal);
+    if(tc===null) L.push('🆕 مفيش مصاريف في '+esc(monthLabel(pm))+' عشان أقارن بيها.');
+    else if(Math.abs(tc)<5) L.push('⚖️ صرفك قريب من '+(isCur?'نفس الفترة في ':'')+esc(monthLabel(pm))+'.');
+    else if(tc<0) L.push('👍 صرفك أقل من '+(isCur?'نفس الفترة في ':'')+esc(monthLabel(pm))+' بـ <b>'+Math.abs(tc)+'%</b>.');
+    else L.push('⚠️ صرفك أكتر من '+(isCur?'نفس الفترة في ':'')+esc(monthLabel(pm))+' بـ <b>'+tc+'%</b>.');
+    const top=cat(rows[0][0]); L.push('🏷️ أكبر بند: <b>'+esc(top.n)+'</b> — '+Math.round(rows[0][1]/total*100)+'% من المصاريف.');
+    let up=null; rows.forEach(([k,val])=>{ const c=pct(val,pby[k]||0); if(c!==null && c>=20 && val>=total*0.05 && (!up||c>up.c)) up={k,c}; });
+    if(up) L.push('🔺 <b>'+esc(cat(up.k).n)+'</b> زاد <b>'+up.c+'%</b> عن '+esc(monthLabel(pm))+'.');
+    if(mi>0) L.push('💰 صرفت <b>'+Math.round(mo/mi*100)+'%</b> من الفلوس اللي اتضافت الشهر ده.');
+    if(isCur){
+      if(bal<=0) L.push('🚨 الرصيد خلص: المصاريف بقت أكتر من الفلوس اللي اتضافت.');
+      else if(daily>0) L.push('⏳ الفلوس اللي معاك تكفي حوالي <b>'+fmt(Math.floor(bal/daily))+' يوم</b> بالمعدل ده.');
+    }
+    let h='<div class="card eval"><div class="evt">تقييم '+esc(monthLabel(viewMonth))+' 📋</div>'+L.map(x=>'<div class="evl">'+x+'</div>').join('')+'</div>';
+    h+='<div class="card">';
     rows.forEach(([k,val])=>{
-      const c=cat(k), p=val/total*100;
+      const c=cat(k), p=val/total*100, ch=pct(val,pby[k]||0);
+      const chip = ch===null ? '<span class="chg new">جديد</span>' : Math.abs(ch)<5 ? '<span class="chg">زي اللي فات</span>' : ch>0 ? '<span class="chg upc">▲ '+ch+'%</span>' : '<span class="chg dn">▼ '+Math.abs(ch)+'%</span>';
       h+='<div class="catrow"><div class="em" style="background:'+c.c+'22">'+esc(c.e)+'</div><div class="info">'+
          '<div class="top"><span>'+esc(c.n)+'</span><span>'+fmt(val)+' <small>'+Math.round(p)+'%</small></span></div>'+
-         '<div class="bar"><i style="width:'+p.toFixed(1)+'%;background:'+c.c+'"></i></div></div></div>';
+         '<div class="bar"><i style="width:'+p.toFixed(1)+'%;background:'+c.c+'"></i></div>'+
+         '<div class="sub"><span>'+fmt(Math.round(val/Math.max(1,days)))+' في اليوم</span>'+chip+'</div></div></div>';
     });
-    h+='<div class="hint">الإجمالي '+fmt(total)+' '+CUR+' في '+esc(monthLabel(viewMonth))+'</div></div>';
+    h+='<div class="hint">الإجمالي '+fmt(total)+' '+CUR+' في '+esc(monthLabel(viewMonth))+' — المقارنة بـ'+(isCur?'نفس الفترة في ':'')+esc(monthLabel(pm))+'</div></div>';
     v.innerHTML=h;
   }
 }
@@ -667,7 +703,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261219111241";
+const BUILD="20261219221951";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
