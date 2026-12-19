@@ -103,29 +103,27 @@ void eqCash(BuildContext context, Engine e) {
 
 /* ───────── 📈 الربح حتى اليوم ───────── */
 void eqProfit(BuildContext context, Engine e) {
-  final t = today(); final rows = <Widget>[]; var rev = 0.0, cost = 0.0;
-  for (final u in e.SU()) {
-    final f = e.sh(u), cm = truthy(u['cm']) ? n(u['cm']) : 1.0, tot = truthy(u['total']) ? n(u['total']) : Engine.isumOf(u), fu = n0(u['furn']);
-    final sv = !addM(pd(u['start']), cm).isAfter(t) ? n0(u['salv']) : 0.0; final mc = (tot + fu) / cm;
-    var R = 0.0, mo = 0.0; final lines = <Widget>[];
-    for (final L in objs(u['leases'])) {
-      for (final i in Engine.rcv(L)) { if (i >= Engine.months(L)) continue; final m = Engine.lf(L, i), amt = _rv(L, i) + Engine.ppA(L, i); R += amt; mo += m;
-        lines.add(eqR('إيجار ${str(L['tenant']).isEmpty ? 'مستأجر' : str(L['tenant'])} (دفعة ${i + 1})', amt * f, '${_r2(m)} شهر')); }
-    }
-    if (R == 0) continue;
-    rows..add(eqH(str(u['name'])))..addAll(lines)
-      ..add(eqN('تكلفة الشهر', money(mc), '(${money(tot)} شركة + ${money(fu)} فرش) ÷ ${_r2(cm)}'))
-      ..add(eqR('تكلفة المدة المقبوضة', -mc * mo * f, '${money(mc)} × ${_r2(mo)} شهر'));
-    if (sv != 0) { rows.add(eqR('استرداد الأثاث (عقد الشركة انتهى)', sv * f)); cost -= sv * f; }
-    rev += R * f; cost += mc * mo * f;
+  final t = today(); final rows = <Widget>[];
+  rows.add(eqMu('الإيجار اللي اتقبض بيرجّع الأول تمن الفرش ومصاريف الاستديو، والمكسب بيبدأ بعد ما الفرش يرجع كله.'));
+  for (final x in e.rcvPUnits()) {
+    final u = x['u'] as Map; final R = x['R'] as double, fu = x['fu'] as double, left = x['left'] as double;
+    if (R == 0 && fu == 0 && (x['ex'] as double) == 0) continue;
+    rows..add(eqH(str(u['name'])))
+      ..add(eqR('إيجار اتقبض', R, '${_r2(x['m'] as double)} شهر'))
+      ..add(eqR('إيجار الشركة عن نفس المدة', -(x['comp'] as double)));
+    if ((x['ex'] as double) != 0) rows.add(eqR('مصاريف الاستديو', -(x['ex'] as double)));
+    rows.add(eqR('اللي فضل', x['cover'] as double));
+    if (fu > 0) rows.add(eqN('الفرش', money(fu), left > 0 ? 'رجع ${money(fu - left)} — فاضل ${money(left)}' : '✓ رجع كله'));
+    if ((x['sv'] as double) != 0) rows.add(eqR('استرداد الأثاث (عقد الشركة انتهى)', x['sv'] as double));
+    rows.add(eqR('مكسب الاستديو', x['p'] as double, left > 0 && (x['cover'] as double) >= 0 ? 'لسه بيرجّع الفرش' : ''));
   }
-  var ex = 0.0;
-  for (final x in e.SE()) { final un = truthy(x['u']) ? e.U(x['u']) : null; final f = un != null ? e.sh(un) : e.shg(x['g']); final cnt = truthy(x['n']) ? n(x['n']).toInt() : 1;
-    for (var i = 0; i < cnt; i++) { if (!addM(pd(x['d']), i).isAfter(t)) ex += n0(x['a']) * f; } }
-  if (ex != 0) rows.add(eqR('مصروفات', -ex));
-  if (rows.isEmpty) rows.add(eqMu('مفيش إيجار مقبوض لسه.'));
-  rows..add(eqN('الإيراد', money(rev)))..add(eqN('التكلفة', '− ${money(cost + ex)}'))
-    ..add(eqT('${Store.I.S['pmode'] == 'me' ? 'ربحي' : 'ربح المجموعة'} حتى اليوم', money(e.rcvP()['profit']!)));
+  var gx = 0.0;
+  for (final x in e.SE()) { if (truthy(x['u']) && e.U(x['u']) != null) continue; final f = e.shg(x['g']); final cnt = truthy(x['n']) ? n(x['n']).toInt() : 1;
+    for (var i = 0; i < cnt; i++) { if (!addM(pd(x['d']), i).isAfter(t)) gx += n0(x['a']) * f; } }
+  if (gx != 0) rows.add(eqR('مصروفات عامة (مش على استديو)', -gx));
+  final rp = e.rcvP();
+  if (rp['fLeft']! > 0) rows.add(eqN('فرش لسه بيرجع', money(rp['fLeft']!), 'رجع ${money(rp['fBack']!)}'));
+  rows.add(eqT('${Store.I.S['pmode'] == 'me' ? 'ربحي' : 'ربح المجموعة'} حتى اليوم', money(rp['profit']!)));
   eqSheet(context, Tr.t('الربح حتى اليوم'), rows);
 }
 

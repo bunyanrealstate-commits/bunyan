@@ -43,7 +43,7 @@ class _AccState extends State<AccountsPage> {
       body: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 40), children: [
         // ───── نفس ترتيب حسابات بنيان القديم ─────
         Builder(builder: (_) { final rp = e.rcvP(), an = e.annW(); final mine = S['pmode'] == 'me'; return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: BStat(mine ? Tr.t('ربحي حتى اليوم') : Tr.t('ربح المجموعة حتى اليوم'), rp['profit']!, c: rp['profit']! < 0 ? kRed : kOk, sub: 'على الإيجار المقبوض (${(rp['mo']! * 10).round() / 10} شهر): ${money(rp['rev']!)}', onTap: () => eqProfit(context, e))),
+          Expanded(child: BStat(mine ? Tr.t('ربحي حتى اليوم') : Tr.t('ربح المجموعة حتى اليوم'), rp['profit']!, c: rp['profit']! < 0 ? kRed : kOk, sub: 'على الإيجار المقبوض (${(rp['mo']! * 10).round() / 10} شهر): ${money(rp['rev']!)}${rp['fLeft']! > 0 ? ' · فرش لسه بيرجع ${money(rp['fLeft']!)}' : ''}', onTap: () => eqProfit(context, e))),
           const SizedBox(width: 10),
           Expanded(child: BStat(Tr.t('الربح المتوقع على مدة العقود'), an['p'] as double, c: const Color(0xFF2563EB), sub: (an['e'] as DateTime?) == null ? null : 'حتى ${fdd(an['e'] as DateTime)}', onTap: () => eqProj(context, e))),
         ]); }),

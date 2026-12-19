@@ -117,27 +117,64 @@ class Engine {
   }
   double cashNow() => cashBase() + mvO(0);
 
-  /* ───── الربح على الإيجار المقبوض ───── */
+  /* ───── الربح على الإيجار المقبوض ─────
+     طريقة أسامة (ديسمبر 2026): الإيجار اللي اتقبض بيرجّع الأول تمن الفرش ومصاريف الاستديو،
+     ومفيش مكسب بيتحسب للاستديو غير بعد ما الفرش يرجع كله.
+     لكل استديو: اللي فضل = الإيجار المقبوض − إيجار الشركة عن نفس المدة − مصاريف الاستديو
+       • لو اللي فضل أقل من صفر  → خسارة بالفرق (والفرش لسه مارجعش)
+       • لو أقل من تمن الفرش      → مكسب 0، وفاضل (الفرش − اللي فضل) عشان يرجع
+       • لو أكتر                  → المكسب = اللي فضل − تمن الفرش
+     + استرداد الأثاث لو عقد الشركة خلص، − المصاريف العامة (اللي مش على استديو). */
   Map<String, double> rcvP() {
-    final t = today(); var rev = 0.0, cost = 0.0, mo = 0.0;
+    final t = today(); var rev = 0.0, mo = 0.0, profit = 0.0, fLeft = 0.0, fBack = 0.0, gx = 0.0;
+    final ux = <dynamic, double>{};
+    for (final x in SE()) {
+      final un = truthy(x['u']) ? U(x['u']) : null; final f = un != null ? sh(un) : shg(x['g']);
+      final cnt = truthy(x['n']) ? n(x['n']).toInt() : 1; var a = 0.0;
+      for (var i = 0; i < cnt; i++) { if (!addM(pd(x['d']), i).isAfter(t)) a += n(x['a']) * f; }
+      if (un != null) { ux[un['id']] = (ux[un['id']] ?? 0) + a; } else { gx += a; }
+    }
     for (final u in SU()) {
       final f = sh(u); final cm = truthy(u['cm']) ? n(u['cm']) : 1.0;
-      final mc = ((truthy(u['total']) ? n(u['total']) : isumOf(u)) + n0(u['furn'])) / cm;
-      if (!addM(pd(u['start']), cm).isAfter(t)) cost -= n0(u['salv']) * f;
+      final comp = (truthy(u['total']) ? n(u['total']) : isumOf(u)) / cm;
+      final fu = n0(u['furn']) * f;
+      var R = 0.0, m = 0.0;
       for (final L in objs(u['leases'])) {
         for (final i in rcv(L)) {
           if (i >= months(L)) continue;
-          final m = lf(L, i); final amt = rv(L, i) + ppA(L, i);
-          rev += amt * f; cost += mc * m * f; mo += m;
+          final mm = lf(L, i); R += (rv(L, i) + ppA(L, i)) * f; m += mm;
         }
       }
+      final cover = R - comp * m * f - (ux[u['id']] ?? 0);
+      double p, left;
+      if (cover < 0) { p = cover; left = fu; } else if (cover < fu) { p = 0; left = fu - cover; } else { p = cover - fu; left = 0; }
+      if (!addM(pd(u['start']), cm).isAfter(t)) p += n0(u['salv']) * f;
+      rev += R; mo += m; profit += p; fLeft += left; fBack += fu - left;
     }
+    profit -= gx;
+    return {'rev': rev, 'cost': rev - profit, 'profit': profit, 'mo': mo, 'fLeft': fLeft, 'fBack': fBack};
+  }
+
+  /// تفاصيل كل استديو بطريقة «الفرش يرجع الأول» (للشاشة اللي بتشرح الرقم)
+  List<Map<String, dynamic>> rcvPUnits() {
+    final t = today(); final out = <Map<String, dynamic>>[]; final ux = <dynamic, double>{};
     for (final x in SE()) {
-      final un = truthy(x['u']) ? U(x['u']) : null; final f = un != null ? sh(un) : shg(x['g']);
+      final un = truthy(x['u']) ? U(x['u']) : null; if (un == null) continue; final f = sh(un);
       final cnt = truthy(x['n']) ? n(x['n']).toInt() : 1;
-      for (var i = 0; i < cnt; i++) { if (!addM(pd(x['d']), i).isAfter(t)) cost += n(x['a']) * f; }
+      for (var i = 0; i < cnt; i++) { if (!addM(pd(x['d']), i).isAfter(t)) ux[un['id']] = (ux[un['id']] ?? 0) + n(x['a']) * f; }
     }
-    return {'rev': rev, 'cost': cost, 'profit': rev - cost, 'mo': mo};
+    for (final u in SU()) {
+      final f = sh(u); final cm = truthy(u['cm']) ? n(u['cm']) : 1.0;
+      final comp = (truthy(u['total']) ? n(u['total']) : isumOf(u)) / cm; final fu = n0(u['furn']) * f;
+      var R = 0.0, m = 0.0;
+      for (final L in objs(u['leases'])) { for (final i in rcv(L)) { if (i >= months(L)) continue; R += (rv(L, i) + ppA(L, i)) * f; m += lf(L, i); } }
+      final ex = ux[u['id']] ?? 0; final cover = R - comp * m * f - ex;
+      double p, left;
+      if (cover < 0) { p = cover; left = fu; } else if (cover < fu) { p = 0; left = fu - cover; } else { p = cover - fu; left = 0; }
+      final sv = !addM(pd(u['start']), cm).isAfter(t) ? n0(u['salv']) * f : 0.0;
+      out.add({'u': u, 'R': R, 'm': m, 'comp': comp * m * f, 'ex': ex, 'cover': cover, 'fu': fu, 'left': left, 'sv': sv, 'p': p + sv});
+    }
+    return out;
   }
 
   /* ───── فلوس الشراكة ───── */
