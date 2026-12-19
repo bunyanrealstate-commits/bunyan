@@ -49,13 +49,12 @@ class HomePage extends StatelessWidget {
     final w = Ws.I.resolve(); final g = objs(Store.I.S['groups']).where((x) => x['id'] == w).firstOrNull;
     final an = e.annW();
     var lp = 0.0, lf = 0.0; for (final u in e.SU()) { final o = e.occ(u); lp += o['lossPast'] as double; lf += o['lossFut'] as double; }
-    final fLeftTxt = money(rp['fLeft']!);
-    final money = <Widget>[
+    final moneyW = <Widget>[
       SecHead(Tr.t('💰 فلوسك'), sub: Tr.t('النهارده')),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: _Stat(Tr.t('💵 الرصيد النقدي'), cash, c: kOk, onTap: () => eqCash(context, e))),
         const SizedBox(width: 10),
-        Expanded(child: _Stat(mine ? Tr.t('📈 ربحي حتى اليوم') : Tr.t('📈 ربح المجموعة حتى اليوم'), rp['profit']!, c: const Color(0xFF2563EB), sub: 'على الإيجار المقبوض (${(rp['mo']! * 10).round() / 10} شهر)${rp['fLeft']! > 0 ? ' · فرش لسه بيرجع $fLeftTxt' : ''}', onTap: () => eqProfit(context, e))),
+        Expanded(child: _Stat(mine ? Tr.t('📈 ربحي حتى اليوم') : Tr.t('📈 ربح المجموعة حتى اليوم'), rp['profit']!, c: const Color(0xFF2563EB), sub: 'على الإيجار المقبوض (${(rp['mo']! * 10).round() / 10} شهر)${rp['fLeft']! > 0 ? ' · فرش لسه بيرجع ${money(rp['fLeft']!)}' : ''}', onTap: () => eqProfit(context, e))),
       ]),
       const SizedBox(height: 12),
       WithdrawCard(e),
@@ -128,7 +127,7 @@ class HomePage extends StatelessWidget {
     if (Skin.id == 'ps') {
       return ListView(padding: const EdgeInsets.only(bottom: 90), children: [
         Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 14), child: SkinHero(e)),
-        Container(padding: const EdgeInsets.fromLTRB(10, 14, 14, 0), decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(26))), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [MoreDetails(children: [...money, ...rest.skip(1)]), rest.first])),
+        Container(padding: const EdgeInsets.fromLTRB(10, 14, 14, 0), decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(26))), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [MoreDetails(children: [...moneyW, ...rest.skip(1)]), rest.first])),
       ]);
     }
     if (!Skin.classic) {
@@ -136,7 +135,7 @@ class HomePage extends StatelessWidget {
       return ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 96), children: [
         SkinHero(e),
         const SizedBox(height: 10),
-        MoreDetails(children: [...money, ...rest.skip(1)]),
+        MoreDetails(children: [...moneyW, ...rest.skip(1)]),
         rest.first,
       ]);
     }
@@ -144,7 +143,7 @@ class HomePage extends StatelessWidget {
       const HeroScene(),
       const SizedBox(height: 12),
       rest.first,
-      ...money,
+      ...moneyW,
       ...rest.skip(1),
 
     ]);
