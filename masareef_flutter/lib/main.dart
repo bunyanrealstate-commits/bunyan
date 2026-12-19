@@ -226,10 +226,14 @@ class Cloud {
   static Future<String> create(Map<String, dynamic> data) async {
     final key = b64u(List.generate(16, (_) => Random.secure().nextInt(256)));
     final r = await http.post(Uri.parse('$api/create'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'name': 'masareef-elbeit', 'description': 'household expenses (encrypted)', 'contactEmail': 'owner@example.com'})).timeout(const Duration(seconds: 20));
-    final t = r.body.trim().replaceAll('"', '');
-    if (r.statusCode != 200) throw 'رد السيرفر ${r.statusCode}${t.isNotEmpty ? ' — ${t.length > 60 ? t.substring(0, 60) : t}' : ''}';
-    if (!pidRe.hasMatch(t)) throw 'السيرفر مرجعش رقم المكان';
-    await put(t, await seal(data, key));
+    var t = r.body.trim();
+    if (r.statusCode != 200 && r.statusCode != 201) throw 'السيرفر رفض (${r.statusCode})${t.isNotEmpty ? ' — ${t.length > 80 ? t.substring(0, 80) : t}' : ''}';
+    try { final j = jsonDecode(t); if (j is Map) { t = '${j['id'] ?? j['pantryId'] ?? j['pantryID'] ?? ''}'; } else if (j is String) { t = j; } } catch (_) {}
+    t = t.replaceAll('"', '').trim();
+    final m = RegExp(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}').firstMatch(t);
+    if (m != null) t = m.group(0)!;
+    if (!pidRe.hasMatch(t)) throw 'السيرفر مرجعش رقم المكان — ${t.length > 80 ? t.substring(0, 80) : t}';
+    try { await put(t, await seal(data, key)); } catch (e) { throw 'اتعمل المكان بس الحفظ فيه فشل: $e'; }
     return '$t.$key';
   }
 }
@@ -779,6 +783,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Future<void> _openLink() async {
     final inC = TextEditingController();
     bool busy = false;
+    String? err;
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -808,9 +813,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
             const Text('عشان الموبايلين يشوفوا نفس الحسابات: على موبايل واحد دوس «اعمل كود جديد»، وعلى التاني اكتب نفس الكود.', style: TextStyle(fontSize: 13, color: cMuted)),
             const SizedBox(height: 10),
-            _bigBtn(busy ? 'ثانية…' : 'اعمل كود جديد', cGreen, () async {
+            _bigBtn(busy ? 'ثانية… بيعمل الكود' : 'اعمل كود جديد', cGreen, () async {
               if (busy) return;
-              setS(() => busy = true);
+              setS(() { busy = true; err = null; });
               try {
                 final c = await Cloud.create(_pack());
                 await setCode(c);
@@ -818,10 +823,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 if (ctx.mounted) Navigator.pop(ctx);
                 _openLink();
               } catch (e) {
-                setS(() => busy = false);
-                _toast('معرفتش أعمل كود: $e', secs: 7);
+                setS(() { busy = false; err = 'معرفتش أعمل كود: ${e is TimeoutException ? 'النت بطيء أو السيرفر مردش، جرب تاني' : e}'; });
               }
             }),
+            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: SelectableText(err!, textAlign: TextAlign.center, style: const TextStyle(color: cRed, fontSize: 13, fontWeight: FontWeight.w700))),
             const SizedBox(height: 12),
             const Text('أو عندك كود من الموبايل التاني؟', style: TextStyle(fontSize: 12, color: cMuted, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
@@ -831,8 +836,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               onPressed: () async {
                 final c = inC.text.replaceAll(RegExp(r'\s+'), '');
-                if (!Cloud.codeRe.hasMatch(c)) { _toast('الكود مش مظبوط'); return; }
-                setS(() => busy = true);
+                if (!Cloud.codeRe.hasMatch(c)) { setS(() => err = 'الكود مش مظبوط — انسخه كامل من الموبايل التاني'); return; }
+                setS(() { busy = true; err = null; });
                 try {
                   final i = c.indexOf('.');
                   final raw = await Cloud.get(c.substring(0, i));
@@ -845,8 +850,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   _toast('اتربط ✓');
                   cloudSync();
                 } catch (e) {
-                  setS(() => busy = false);
-                  _toast(e == 'gone' || e == 'bad' || e is SecretBoxAuthenticationError ? 'الكود ده مش صح' : 'مش قادر يوصل للنت، جرب تاني');
+                  setS(() { busy = false; err = e == 'gone' || e == 'bad' || e is SecretBoxAuthenticationError ? 'الكود ده مش صح' : 'مش قادر يوصل: $e'; });
                 }
               },
               child: Text(busy ? 'ثانية…' : 'اربط بالكود ده'),
