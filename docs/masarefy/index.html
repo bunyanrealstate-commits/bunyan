@@ -106,7 +106,24 @@ header .sub{font-size:12px;color:var(--muted)}
 .sheet .row2 .btn{flex:1}
 .btn.ghost{background:var(--bg);color:var(--ink)}
 .btn.del{background:transparent;color:var(--red);border:1px solid var(--red)}
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1d2140;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-2px 0 10px}
+.tools button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 4px;font:700 12px "Cairo";cursor:pointer;box-shadow:var(--shadow)}
+.tools button b{display:block;font-size:16px;line-height:1.2}
+.hero .debtline{font-size:11px;opacity:.9;margin-top:6px;position:relative;z-index:1}
+.dlg{position:fixed;inset:0;background:rgba(10,10,30,.5);display:flex;align-items:center;justify-content:center;z-index:80;padding:20px}
+.dlg .box{background:var(--card);border-radius:18px;padding:16px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.dlg .q{font-weight:800;font-size:15px;margin-bottom:10px;line-height:1.6}
+.dlg input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 10px;font:600 15px "Cairo";outline:none;margin-bottom:10px}
+.dlg .row2{display:flex;gap:8px}.dlg .row2 .btn{flex:1;padding:9px}
+.lrow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.lrow:last-child{border-bottom:0}
+.lrow .em{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px;flex:none;background:var(--bg)}
+.lrow .t{flex:1;min-width:0}.lrow .t b{display:block;font-size:14px}.lrow .t span{display:block;font-size:11px;color:var(--muted)}
+.lrow .a{font-weight:800;font-size:14px;direction:ltr}
+.sec{font-size:12px;color:var(--muted);font-weight:800;margin:12px 2px 2px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:700;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--pri)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1d2140;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:.25s;z-index:90;max-width:90vw;text-align:center;pointer-events:none}
 .toast.show{opacity:1}
 .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
 </style>
@@ -129,11 +146,17 @@ header .sub{font-size:12px;color:var(--muted)}
       <div class="pill"><span>المصاريف من الأول</span><b id="totOut">0</b></div>
       <div class="pill"><span>مصاريف النهارده</span><b id="todayOut">0</b></div>
     </div>
+    <div class="debtline" id="debtLine"></div>
   </section>
 
   <div class="actions">
     <button class="btn in" id="addIn"><span class="ic">＋</span> ضيف فلوس</button>
     <button class="btn out" id="addOut"><span class="ic">－</span> مصروف</button>
+  </div>
+  <div class="tools">
+    <button id="tBud"><b>🎯</b>الميزانيات</button>
+    <button id="tRec"><b>🔁</b>المتكرر</button>
+    <button id="tDebt"><b>🤝</b>السلف والديون</button>
   </div>
 
   <div class="card">
@@ -236,6 +259,11 @@ function loadLocal(){
       const o=JSON.parse(raw); entries={}; settings={customCats:[]};
       Object.keys(o.entries||{}).forEach(id=>{ const e=cleanEntry(id, Object.assign({u:0},o.entries[id])); if(e) entries[id]=e; });
       ((o.settings&&o.settings.customCats)||[]).forEach(c0=>{ const c=cleanCat(c0); if(c) settings.customCats.push(c); });
+      const st=o.settings||{};
+      settings.budgets=cleanBudgets(st.budgets)||{v:{},u:0};
+      settings.recurring=(Array.isArray(st.recurring)?st.recurring:[]).map(cleanRec).filter(Boolean);
+      settings.debts=(Array.isArray(st.debts)?st.debts:[]).map(cleanDebt).filter(Boolean);
+      settings.mu=+st.mu||0;
     }
   }catch(e){}
 }
@@ -251,7 +279,7 @@ async function removeEntry(id){
   if(mode==="db"){ try{ await db.doc(colPath+"/"+id).delete(); }catch(err){ goLocal(); } }
 }
 async function putSettings(){
-  saveLocal(); render(); cloudSoon();
+  settings.mu=Date.now(); saveLocal(); render(); cloudSoon();
   if(mode==="db"){ try{ await db.doc(colPath+"/_settings").set(Object.assign({kind:"settings"},settings)); }catch(e){ goLocal(); } }
 }
 function goLocal(msg){ mode="local"; setSync(); if(msg) toast(msg); }
@@ -341,15 +369,15 @@ async function applyRemote(topic,key){ // بيرجع {ok,bad}
 }
 function pushedKey(t){ return "masarefy_pushed_"+t; }
 async function pushLocal(topic,key){
-  let since=0, cats=-1; try{ const o=JSON.parse(localStorage.getItem(pushedKey(topic))||"{}"); since=+o.u||0; cats=o.c==null?-1:+o.c; }catch(_){}
+  let since=0, pmu=-1; try{ const o=JSON.parse(localStorage.getItem(pushedKey(topic))||"{}"); since=+o.u||0; pmu=o.mu==null?-1:+o.mu; }catch(_){}
   const pend=Object.values(entries).filter(e=>(+e.u||0)>since).sort((a,b)=>a.u-b.u);
-  const cc=(settings.customCats||[]).length;
-  if(!pend.length && cc===cats) return;
+  const mu=+settings.mu||0;
+  if(!pend.length && mu===pmu) return;
   let chunk={}, size=0, maxU=since, first=true;
   const flush=async()=>{
-    const body={app:"masarefy", v:2, entries:chunk}; if(first){ body.customCats=settings.customCats||[]; first=false; }
+    const body=Object.assign({app:"masarefy", v:2, entries:chunk}, first?metaPack():{}); first=false;
     await publish(topic, JSON.stringify(await seal(body, key)));
-    try{ localStorage.setItem(pushedKey(topic), JSON.stringify({u:maxU, c:cc})); }catch(_){}
+    try{ localStorage.setItem(pushedKey(topic), JSON.stringify({u:maxU, mu})); }catch(_){}
     chunk={}; size=0;
   };
   for(const e of pend){
@@ -365,7 +393,7 @@ async function refreshRecent(topic,key){
   const lim=Date.now()-45*86400e3;
   const list=Object.values(entries).filter(e=>(+e.u||0)>=lim);
   let chunk={}, size=0, first=true;
-  const flush=async()=>{ const body={app:"masarefy",v:2,entries:chunk}; if(first){ body.customCats=settings.customCats||[]; first=false; } await publish(topic, JSON.stringify(await seal(body,key))); chunk={}; size=0; };
+  const flush=async()=>{ const body=Object.assign({app:"masarefy",v:2,entries:chunk}, first?metaPack():{}); first=false; await publish(topic, JSON.stringify(await seal(body,key))); chunk={}; size=0; };
   for(const e of list){ const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush(); chunk[e.id]=e; size+=js.length; }
   if(size>0 || first) await flush();
   try{ localStorage.setItem(k, String(Date.now())); }catch(_){}
@@ -398,6 +426,43 @@ function cleanCat(c){
   const n=cleanStr(c.n,20).trim(); if(!n) return null;
   return {k:String(c.k), n, e:cleanStr(c.e,4)||"🏷️", c:COLOR_RE.test(String(c.c||""))?String(c.c):"#94a3b8"};
 }
+function cleanBudgets(b){
+  if(!b || typeof b!=="object") return null;
+  const u=+b.u; if(!Number.isFinite(u)) return null;
+  const v={}; Object.keys(b.v||{}).slice(0,100).forEach(k=>{ const a=+b.v[k]; if(ID_RE.test(k) && Number.isFinite(a) && a>0 && a<1e10) v[k]=a; });
+  return {v,u};
+}
+function cleanRec(r){
+  if(!r || typeof r!=="object" || !ID_RE.test(String(r.id||""))) return null;
+  const u=+r.u; if(!Number.isFinite(u)) return null;
+  if(r.del) return {id:String(r.id), del:true, u};
+  if(r.kind!=="in" && r.kind!=="out") return null;
+  const amount=+r.amount; if(!Number.isFinite(amount)||amount<=0||amount>1e10) return null;
+  const day=Math.round(+r.day); if(!(day>=1&&day<=31)) return null;
+  const start=String(r.start||""); if(!/^\d{4}-\d{2}$/.test(start)) return null;
+  const o={id:String(r.id), kind:r.kind, amount, day, start, note:cleanStr(r.note,80), u};
+  if(r.kind==="out"){ const k=String(r.cat||""); o.cat=ID_RE.test(k)?k:"other"; }
+  return o;
+}
+function cleanDebt(d){
+  if(!d || typeof d!=="object" || !ID_RE.test(String(d.id||""))) return null;
+  const u=+d.u; if(!Number.isFinite(u)) return null;
+  if(d.del) return {id:String(d.id), del:true, u};
+  if(d.dir!=="lent" && d.dir!=="borrowed") return null;
+  const amount=+d.amount; if(!Number.isFinite(amount)||amount<=0||amount>1e10) return null;
+  const person=cleanStr(d.person,30).trim(); if(!person) return null;
+  const date=String(d.date||""); if(!DATE_RE.test(date)) return null;
+  let paid=+d.paid; if(!Number.isFinite(paid)||paid<0) paid=0; if(paid>amount) paid=amount;
+  return {id:String(d.id), dir:d.dir, person, amount, paid, date, note:cleanStr(d.note,80), u};
+}
+function mergeList(name, arr, clean){
+  let changed=false; if(!Array.isArray(arr)) return false;
+  const cur=settings[name]||[]; const byId={}; cur.forEach(x=>byId[x.id]=x);
+  arr.slice(0,500).forEach(x0=>{ const x=clean(x0); if(!x) return; const l=byId[x.id]; if(!l || x.u>(+l.u||0)){ byId[x.id]=x; changed=true; } });
+  if(changed) settings[name]=Object.values(byId);
+  return changed;
+}
+function metaPack(){ return {customCats:settings.customCats||[], budgets:settings.budgets||{v:{},u:0}, recurring:settings.recurring||[], debts:settings.debts||[]}; }
 /* ---- تشفير: الكود = رقم المكان + مفتاح سري، والبيانات بتتخزن متشفرة ---- */
 function b64u(buf){ let s=""; new Uint8Array(buf).forEach(b=>s+=String.fromCharCode(b)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
 function unb64u(t){ t=t.replace(/-/g,"+").replace(/_/g,"/"); while(t.length%4) t+="="; const s=atob(t); const a=new Uint8Array(s.length); for(let i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return a; }
@@ -426,6 +491,10 @@ function mergeIn(rem){
   });
   const have = new Set((settings.customCats||[]).map(c=>c.k));
   (Array.isArray(rem && rem.customCats)?rem.customCats:[]).slice(0,200).forEach(c0=>{ const c=cleanCat(c0); if(c && !have.has(c.k)){ settings.customCats=(settings.customCats||[]).concat([c]); have.add(c.k); changed=true; } });
+  const rb=cleanBudgets(rem && rem.budgets);
+  if(rb && rb.u>((settings.budgets&&settings.budgets.u)||0)){ settings.budgets=rb; changed=true; }
+  if(mergeList("recurring", rem && rem.recurring, cleanRec)) changed=true;
+  if(mergeList("debts", rem && rem.debts, cleanDebt)) changed=true;
   return changed;
 }
 function sameAsRemote(rem){
@@ -478,7 +547,7 @@ function openLink(){
   if(cloud.code){
     $("#lCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(cloud.code); toast("اتنسخ"); }catch(e){ const i=$("#lCode"); i.select(); try{document.execCommand("copy"); toast("اتنسخ");}catch(_){} } };
     $("#lNow").onclick=()=>{ cloudSync(); closeSheet(); };
-    $("#lOff").onclick=()=>{ if(!confirm("تفك الربط؟ الحسابات هتفضل على الموبايل ده.")) return; setCode(""); closeSheet(); };
+    $("#lOff").onclick=async()=>{ if(!await askDialog("تفك الربط؟ الحسابات هتفضل على الموبايل ده.",{ok:"فك الربط",danger:true})) return; setCode(""); closeSheet(); };
   }else{
     $("#lNew").onclick=async()=>{
       $("#lNew").textContent="ثانية…";
@@ -499,13 +568,43 @@ function openLink(){
   }
 }
 
+/* ---------- المتكرر: بيتسجل لوحده كل شهر (نفس الرقم على الموبايلين، فمفيش تكرار) ---------- */
+function applyRecurring(){
+  const now=new Date(), today=dateKey(now), cur=monthKey(now); let changed=false;
+  (settings.recurring||[]).filter(r=>!r.del).forEach(r=>{
+    let [y,m]=r.start.split("-").map(Number), guard=0;
+    while(guard++<240){
+      const mk=y+"-"+pad(m); if(mk>cur) break;
+      const d=Math.min(r.day, new Date(y,m,0).getDate()), dk=mk+"-"+pad(d);
+      if(dk<=today){
+        const id="r_"+r.id+"_"+y+pad(m);
+        if(!Object.prototype.hasOwnProperty.call(entries,id)){
+          const t=new Date(y,m-1,d,9).getTime();
+          entries[id]=Object.assign({id, kind:r.kind, amount:r.amount, date:dk, note:r.note||"🔁 متكرر", ts:t, u:t}, r.kind==="out"?{cat:r.cat}:{}); changed=true;
+        }
+      }
+      m++; if(m>12){ m=1; y++; }
+    }
+  });
+  if(changed) saveLocal();
+}
+function debtTotals(){
+  let lent=0, borrowed=0;
+  (settings.debts||[]).filter(d=>!d.del).forEach(d=>{ const r=d.amount-(d.paid||0); if(d.dir==="lent") lent+=r; else borrowed+=r; });
+  return {lent, borrowed};
+}
+function monthSpent(catK, mk){ return Object.values(entries).filter(e=>!e.del && e.kind==="out" && e.cat===catK && (e.date||"").slice(0,7)===mk).reduce((s,e)=>s+(+e.amount),0); }
+
 /* ---------- render ---------- */
 function render(){
+  applyRecurring();
   const list = Object.values(entries).filter(e=>!e.del);
   const today = dateKey(new Date());
   let tin=0,tout=0,tday=0;
   list.forEach(e=>{ if(e.kind==="in") tin+=+e.amount; else { tout+=+e.amount; if(e.date===today) tday+=+e.amount; } });
-  const bal = tin-tout;
+  const dt = debtTotals();
+  const bal = tin-tout-dt.lent+dt.borrowed; // السلف بتخرج من الفلوس اللي معاك، واللي اتسلفته بيدخل
+  $("#debtLine").textContent = (dt.lent>0||dt.borrowed>0) ? ("🤝 "+(dt.lent>0?"ليك عند الناس "+fmt(dt.lent):"")+(dt.lent>0&&dt.borrowed>0?" · ":"")+(dt.borrowed>0?"عليك للناس "+fmt(dt.borrowed):"")) : "";
   $("#balance").innerHTML = (bal<0?"-":"")+fmt(Math.abs(bal))+" <small>"+CUR+"</small>";
   $("#totIn").textContent=fmt(tin); $("#totOut").textContent=fmt(tout); $("#todayOut").textContent=fmt(tday);
 
@@ -574,6 +673,9 @@ function render(){
     let up=null; rows.forEach(([k,val])=>{ const c=pct(val,pby[k]||0); if(c!==null && c>=20 && val>=total*0.05 && (!up||c>up.c)) up={k,c}; });
     if(up) L.push('🔺 <b>'+esc(cat(up.k).n)+'</b> زاد <b>'+up.c+'%</b> عن '+esc(monthLabel(pm))+'.');
     if(mi>0) L.push('💰 صرفت <b>'+Math.round(mo/mi*100)+'%</b> من الفلوس اللي اتضافت الشهر ده.');
+    const bv=(settings.budgets&&settings.budgets.v)||{};
+    const over=Object.keys(bv).filter(k=>(by[k]||0)>bv[k]).map(k=>cat(k).n);
+    if(over.length) L.push('🎯 عدّيت الميزانية في: <b>'+over.map(esc).join("، ")+'</b>.');
     if(isCur){
       if(bal<=0) L.push('🚨 الرصيد خلص: المصاريف بقت أكتر من الفلوس اللي اتضافت.');
       else if(daily>0) L.push('⏳ الفلوس اللي معاك تكفي حوالي <b>'+fmt(Math.floor(bal/daily))+' يوم</b> بالمعدل ده.');
@@ -586,7 +688,7 @@ function render(){
       h+='<div class="catrow"><div class="em" style="background:'+c.c+'22">'+esc(c.e)+'</div><div class="info">'+
          '<div class="top"><span>'+esc(c.n)+'</span><span>'+fmt(val)+' <small>'+Math.round(p)+'%</small></span></div>'+
          '<div class="bar"><i style="width:'+p.toFixed(1)+'%;background:'+c.c+'"></i></div>'+
-         '<div class="sub"><span>'+fmt(Math.round(val/Math.max(1,days)))+' في اليوم</span>'+chip+'</div></div></div>';
+         '<div class="sub"><span>'+fmt(Math.round(val/Math.max(1,days)))+' في اليوم'+(bv[k]?' · <b style="color:'+(val>bv[k]?'var(--red)':'var(--muted)')+'">من ميزانية '+fmt(bv[k])+'</b>':'')+'</span>'+chip+'</div></div></div>';
     });
     h+='<div class="hint">الإجمالي '+fmt(total)+' '+CUR+' في '+esc(monthLabel(viewMonth))+' — المقارنة بـ'+(isCur?'نفس الفترة في ':'')+esc(monthLabel(pm))+'</div></div>';
     v.innerHTML=h;
@@ -634,6 +736,7 @@ function entryForm(kind, e){
   }
   h+='<div class="field"><label>'+(isOut?'ملاحظة (اختياري)':'مصدر الفلوس (مثلاً: مرتب الشهر)')+'</label><input id="fNote" value="'+(e?esc(e.note||""):"")+'" placeholder="'+(isOut?'مثلاً: غدا من برا':'مثلاً: مرتب ديسمبر')+'"></div>'+
      '<div class="field"><label>التاريخ</label><input id="fDate" type="date" value="'+(e?esc(e.date):dateKey(new Date()))+'"></div>';
+  if(!editing) h+='<label class="chk"><input type="checkbox" id="fRec"> 🔁 يتكرر كل شهر في نفس اليوم</label>';
   if(editing) h+='<div class="row2"><button class="btn del go" id="fDel">حذف</button><button class="btn '+(isOut?'out':'in')+' go" id="fSave">حفظ</button></div>';
   else h+='<button class="btn '+(isOut?'out':'in')+' go" id="fSave">'+(isOut?'اخصم المصروف':'ضيف للرصيد')+'</button>';
   openSheet(h);
@@ -651,9 +754,9 @@ function entryForm(kind, e){
       el.classList.add("on"); selCat=el.dataset.k; $("#fType").value="";
     });
     $("#fType").addEventListener("input", ()=>{ if($("#fType").value.trim()){ $("#fCats").querySelectorAll(".cat").forEach(x=>x.classList.remove("on")); selCat=null; } });
-    $("#fNewCat").onclick=()=>{
-      const n=(prompt("اسم البند الجديد؟")||"").trim(); if(!n) return;
-      const em=(prompt("ايموجي للبند (اختياري)","🏷️")||"🏷️").trim().slice(0,4);
+    $("#fNewCat").onclick=async()=>{
+      const n=((await askDialog("اسم البند الجديد؟",{input:true,ok:"ضيف",no:"إلغاء",placeholder:"مثلاً: حلاق"}))||"").trim(); if(!n) return;
+      const em="🏷️";
       const nc={k:"c_"+uid(), n:n.slice(0,20), e:em||"🏷️", c:PALETTE[(settings.customCats||[]).length%PALETTE.length]};
       settings.customCats=(settings.customCats||[]).concat([nc]); putSettings();
       const keep={amt:$("#fAmt").value,note:$("#fNote").value,date:$("#fDate").value};
@@ -674,23 +777,129 @@ function entryForm(kind, e){
     }
     if(isOut && !selCat){ toast("اكتب المصروف أو اختاره"); return; }
     const date=$("#fDate").value||dateKey(new Date());
-    const obj={ id:(e&&e.id)||uid(), kind, amount, note:$("#fNote").value.trim().slice(0,80), date, ts:(e&&e.ts)||Date.now() };
+    const note=$("#fNote").value.trim().slice(0,80);
+    let id=(e&&e.id)||uid();
+    if(!editing && $("#fRec") && $("#fRec").checked){
+      const r={id:uid(), kind, amount, day:+date.slice(8,10), start:date.slice(0,7), note:note||"🔁 متكرر", u:Date.now()};
+      if(isOut) r.cat=selCat;
+      settings.recurring=(settings.recurring||[]).concat([r]);
+      id="r_"+r.id+"_"+date.slice(0,4)+date.slice(5,7);
+      putSettings();
+    }
+    const obj={ id, kind, amount, note, date, ts:(e&&e.ts)||Date.now() };
     if(isOut) obj.cat=selCat;
     putEntry(obj); closeSheet();
     viewMonth=date.slice(0,7); render();
-    toast(isOut ? "اتخصم "+fmt(amount)+" "+CUR : "اتضاف "+fmt(amount)+" "+CUR);
+    let msg = isOut ? "اتخصم "+fmt(amount)+" "+CUR : "اتضاف "+fmt(amount)+" "+CUR;
+    const b=isOut && settings.budgets && settings.budgets.v && settings.budgets.v[selCat];
+    if(b){ const sp=monthSpent(selCat, date.slice(0,7)); if(sp>b) msg="⚠️ عدّيت ميزانية "+cat(selCat).n+": "+fmt(sp)+" من "+fmt(b); else if(sp>=b*0.8) msg="⚠️ قربت تخلص ميزانية "+cat(selCat).n+": "+fmt(sp)+" من "+fmt(b); }
+    msg.indexOf("⚠️")===0 ? showErr(msg) : toast(msg);
   };
-  if(editing && $("#fDel")) $("#fDel").onclick=()=>{
-    if(!confirm("تحذف الحركة دي؟")) return;
+  if(editing && $("#fDel")) $("#fDel").onclick=async()=>{
+    if(!await askDialog("تحذف الحركة دي؟",{ok:"احذف",danger:true})) return;
     removeEntry(e.id); closeSheet(); toast("اتحذفت");
   };
 }
 function openEdit(id){ const e=entries[id]; if(e) entryForm(e.kind, e); }
 
+/* نوافذ سؤال جوه الصفحة (بدل prompt و confirm اللي مش بيشتغلوا جوه التطبيق) */
+function askDialog(q, opt){
+  opt=opt||{};
+  return new Promise(res=>{
+    const d=document.createElement("div"); d.className="dlg";
+    d.innerHTML='<div class="box"><div class="q"></div>'+(opt.input?'<input id="dlgIn">':'')+'<div class="row2"><button class="btn ghost" id="dlgNo"></button><button class="btn '+(opt.danger?'out':'in')+'" id="dlgOk"></button></div></div>';
+    d.querySelector(".q").textContent=q;
+    d.querySelector("#dlgNo").textContent=opt.no||"لأ";
+    d.querySelector("#dlgOk").textContent=opt.ok||"تمام";
+    const inp=d.querySelector("#dlgIn");
+    if(inp){ inp.value=opt.value||""; inp.placeholder=opt.placeholder||""; if(opt.money){ inp.inputMode="decimal"; inp.style.direction="ltr"; inp.style.textAlign="center"; inp.addEventListener("input",()=>{ inp.value=fmtTyping(inp.value); }); } }
+    const done=v=>{ d.remove(); res(v); };
+    d.querySelector("#dlgNo").onclick=()=>done(opt.input?null:false);
+    d.querySelector("#dlgOk").onclick=()=>done(opt.input?inp.value:true);
+    d.addEventListener("click",ev=>{ if(ev.target===d) done(opt.input?null:false); });
+    document.body.appendChild(d); if(inp) setTimeout(()=>inp.focus(),50);
+  });
+}
+const money = v => parseFloat(String(v==null?"":v).replace(/,/g,""));
+
 function showErr(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),7000); }
 let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),1800); }
 
+/* ---------- 🎯 الميزانيات ---------- */
+function openBudgets(){
+  const mk=monthKey(new Date()), bv=(settings.budgets&&settings.budgets.v)||{};
+  let h='<h2>الميزانيات 🎯</h2><div class="hint" style="text-align:right">حدد لكل بند مبلغ في الشهر، والبرنامج ينبهك لما تقرب تخلصه. دوس على أي بند.</div><div class="card" style="margin-top:8px">';
+  allCats().filter(c=>!c.hidden || bv[c.k]).forEach(c=>{
+    const sp=monthSpent(c.k, mk), b=bv[c.k];
+    const p=b?Math.min(100, sp/b*100):0;
+    h+='<div class="lrow" data-k="'+esc(c.k)+'"><div class="em" style="background:'+c.c+'22">'+esc(c.e)+'</div><div class="t"><b>'+esc(c.n)+'</b>'+
+       (b?'<div class="bar"><i style="width:'+p.toFixed(1)+'%;background:'+(sp>b?'var(--red)':sp>=b*.8?'var(--amber)':'var(--green)')+'"></i></div><span>صرفت '+fmt(sp)+' من '+fmt(b)+'</span>':'<span>مفيش ميزانية</span>')+
+       '</div><div class="a">'+(b?fmt(b):'＋')+'</div></div>';
+  });
+  h+='</div>';
+  openSheet(h);
+  document.querySelectorAll("#sheet .lrow").forEach(el=>el.onclick=async()=>{
+    const k=el.dataset.k, c=cat(k);
+    const v=await askDialog("ميزانية «"+c.n+"» في الشهر؟ (سيبها فاضية تشيلها)",{input:true,money:true,value:bv[k]?fmtTyping(String(bv[k])):"",ok:"حفظ",no:"إلغاء",placeholder:"مثلاً 3,000"});
+    if(v===null) return;
+    const a=money(v); const nv=Object.assign({}, bv); if(a>0) nv[k]=a; else delete nv[k];
+    settings.budgets={v:nv, u:Date.now()}; putSettings(); openBudgets();
+  });
+}
+/* ---------- 🔁 المتكرر ---------- */
+function openRecurring(){
+  const rs=(settings.recurring||[]).filter(r=>!r.del);
+  let h='<h2>المتكرر كل شهر 🔁</h2><div class="hint" style="text-align:right">زي الإيجار والنت والمرتب: بيتسجلوا لوحدهم كل شهر في نفس اليوم. عشان تضيف واحد: سجّله عادي من «مصروف» أو «ضيف فلوس» وعلّم على «يتكرر كل شهر».</div>';
+  if(!rs.length) h+='<div class="card empty" style="margin-top:8px"><div class="big">🔁</div>مفيش حاجة متكررة لسه</div>';
+  else{
+    h+='<div class="card" style="margin-top:8px">';
+    rs.forEach(r=>{ const c=r.kind==="in"?{e:"💰",n:"فلوس بتتضاف",c:"#12b981"}:cat(r.cat);
+      h+='<div class="lrow" data-id="'+esc(r.id)+'"><div class="em" style="background:'+c.c+'22">'+esc(c.e)+'</div><div class="t"><b>'+esc(c.n)+'</b><span>يوم '+r.day+' كل شهر'+(r.note&&r.note!=="🔁 متكرر"?' · '+esc(r.note):'')+'</span></div><div class="a '+(r.kind==="in"?'g':'r')+'">'+fmt(r.amount)+'</div></div>'; });
+    h+='</div><div class="hint">دوس على أي واحد عشان توقفه أو تغيّر مبلغه.</div>';
+  }
+  openSheet(h);
+  document.querySelectorAll("#sheet .lrow").forEach(el=>el.onclick=async()=>{
+    const r=(settings.recurring||[]).find(x=>x.id===el.dataset.id); if(!r) return;
+    const v=await askDialog("المبلغ الجديد كل شهر؟ (اكتب 0 عشان توقفه خالص)",{input:true,money:true,value:fmtTyping(String(r.amount)),ok:"حفظ",no:"إلغاء"});
+    if(v===null) return;
+    const a=money(v);
+    settings.recurring=settings.recurring.map(x=>x.id!==r.id?x:(a>0?Object.assign({},x,{amount:a,u:Date.now()}):{id:x.id,del:true,u:Date.now()}));
+    putSettings(); toast(a>0?"اتغيّر من الشهر الجاي":"اتوقف"); openRecurring();
+  });
+}
+/* ---------- 🤝 السلف والديون ---------- */
+function openDebts(){
+  const ds=(settings.debts||[]).filter(d=>!d.del), open=ds.filter(d=>d.paid<d.amount), done=ds.filter(d=>d.paid>=d.amount);
+  const t=debtTotals();
+  let h='<h2>السلف والديون 🤝</h2>'+
+    '<div class="mstats" style="margin-top:0"><div><span>ليك عند الناس</span><b class="g">'+fmt(t.lent)+'</b></div><div><span>عليك للناس</span><b class="r">'+fmt(t.borrowed)+'</b></div><div><span>الصافي</span><b>'+fmt(t.lent-t.borrowed)+'</b></div></div>'+
+    '<div class="row2"><button class="btn in go" id="dLent">＋ سلّفت حد</button><button class="btn out go" id="dBor">＋ اتسلفت من حد</button></div>';
+  const row=d=>{ const r=d.amount-d.paid; return '<div class="lrow" data-id="'+esc(d.id)+'"><div class="em">'+(d.dir==="lent"?'📤':'📥')+'</div><div class="t"><b>'+esc(d.person)+'</b><span>'+(d.dir==="lent"?'سلّفته':'اتسلفت منه')+' '+fmt(d.amount)+' · '+esc(dayLabel(d.date))+(d.paid>0&&r>0?' · اتسدد '+fmt(d.paid):'')+(d.note?' · '+esc(d.note):'')+'</span></div><div class="a '+(d.dir==="lent"?'g':'r')+'">'+(r>0?fmt(r):'✓')+'</div></div>'; };
+  h+='<div class="sec">مفتوحة</div><div class="card">'+(open.length?open.map(row).join(''):'<div class="empty" style="padding:12px">مفيش سلف مفتوحة</div>')+'</div>';
+  if(done.length) h+='<div class="sec">اتسددت</div><div class="card">'+done.slice(-20).reverse().map(row).join('')+'</div>';
+  h+='<div class="hint">السلفة بتتخصم من «معايا دلوقتي»، ولما تتسدد بترجع. ومش بتتحسب من المصاريف.</div>';
+  openSheet(h);
+  const add=async dir=>{
+    const person=((await askDialog(dir==="lent"?"سلّفت مين؟":"اتسلفت من مين؟",{input:true,ok:"التالي",no:"إلغاء",placeholder:"الاسم"}))||"").trim(); if(!person) return;
+    const a=money(await askDialog("كام؟",{input:true,money:true,ok:"حفظ",no:"إلغاء",placeholder:"المبلغ"})); if(!(a>0)) return;
+    settings.debts=(settings.debts||[]).concat([{id:uid(), dir, person:person.slice(0,30), amount:a, paid:0, date:dateKey(new Date()), note:"", u:Date.now()}]);
+    putSettings(); toast(dir==="lent"?"اتسجلت السلفة — اتخصمت من اللي معاك":"اتسجل — اتضاف للي معاك"); openDebts();
+  };
+  $("#dLent").onclick=()=>add("lent"); $("#dBor").onclick=()=>add("borrowed");
+  document.querySelectorAll("#sheet .lrow").forEach(el=>el.onclick=async()=>{
+    const d=(settings.debts||[]).find(x=>x.id===el.dataset.id); if(!d) return;
+    const r=d.amount-d.paid;
+    if(r<=0){ if(await askDialog("تشيل «"+d.person+"» من القايمة؟",{ok:"شيل",danger:true})){ settings.debts=settings.debts.map(x=>x.id!==d.id?x:{id:x.id,del:true,u:Date.now()}); putSettings(); openDebts(); } return; }
+    const v=await askDialog((d.dir==="lent"?d.person+" رجّع كام؟":"رجّعت لـ"+d.person+" كام؟")+" (الباقي "+fmt(r)+")",{input:true,money:true,value:fmtTyping(String(r)),ok:"سجّل السداد",no:"إلغاء"});
+    if(v===null) return;
+    const a=money(v); if(!(a>0)) return;
+    settings.debts=settings.debts.map(x=>x.id!==d.id?x:Object.assign({},x,{paid:Math.min(x.amount,x.paid+a),u:Date.now()}));
+    putSettings(); toast("اتسجل السداد"); openDebts();
+  });
+}
+
 /* ---------- wiring ---------- */
+$("#tBud").onclick=openBudgets; $("#tRec").onclick=openRecurring; $("#tDebt").onclick=openDebts;
 $("#addIn").onclick=()=>entryForm("in");
 $("#addOut").onclick=()=>entryForm("out");
 $("#prev").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number); viewMonth=monthKey(new Date(y,m-2,1)); render();};
@@ -703,7 +912,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261219221951";
+const BUILD="20261219222222";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
