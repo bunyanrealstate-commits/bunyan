@@ -364,10 +364,12 @@ class Engine {
         Obj? last; DateTime? lastEnd;
         for (final L in ls) { final le = truthy(L['exit']) ? pd(L['exit']) : lend(L); if (lastEnd == null || le.isAfter(lastEnd)) { lastEnd = le; last = L; } }
         if (last != null && lastEnd != null && lastEnd.isBefore(ce)) {
-          final r = n0(last['rent']) + n0(last['inet']);
+          // حساب متحفظ: الاستديو ممكن يقف لحد 10 أيام، والزبون الجديد ممكن ياخده أقل بـ 200
+          final r = math.max(0.0, n0(last['rent']) + n0(last['inet']) - 200);
+          final st = DateTime(lastEnd.year, lastEnd.month, lastEnd.day + 10);
           if (r > 0) {
             for (var i = 0; i < 120; i++) {
-              final d = addM(lastEnd, i); if (!d.isBefore(ce)) break; if (d.isBefore(t)) continue;
+              final d = addM(st, i); if (!d.isBefore(ce)) break; if (d.isBefore(t)) continue;
               ev.add({'d': d, 'a': r * f, 'l': '${str(u['name'])} – إيجار متوقع بعد التجديد', '_t': 'renew'});
             }
           }

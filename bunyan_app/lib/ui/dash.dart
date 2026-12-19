@@ -165,7 +165,7 @@ class WithdrawCard extends StatelessWidget {
       child: Row(children: [
         IcoBox(emoji: '🧭', c: ok ? kOk : kRed, size: 44), const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(Tr.t('تقدر تسحب دلوقتي من غير عجز'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: kMuted)),
+          Text(Tr.t('تقدر تحطها في استديوهات جديدة من غير عجز'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: kMuted)),
           const SizedBox(height: 2),
           ptxt(money(now), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22, color: deep(ok ? kGreen : kRed), height: 1.15)),
           const SizedBox(height: 4),

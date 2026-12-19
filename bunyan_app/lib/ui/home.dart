@@ -29,6 +29,8 @@ class _Renew extends StatelessWidget {
       for (final x in R) Padding(padding: const EdgeInsets.only(top: 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${str((x['L'] as Obj)['tenant']).isEmpty ? 'مستأجر' : str((x['L'] as Obj)['tenant'])} — ${Priv.un((x['u'] as Obj)['name'])}', style: const TextStyle(fontWeight: FontWeight.bold)),
         Text('${(x['n'] as int) > 0 ? 'بيخلص بعد ${x['n']} يوم' : (x['n'] == 0 ? 'بيخلص النهارده' : 'خلص من ${-(x['n'] as int)} يوم')} • ${iso(x['e'] as DateTime)}', style: const TextStyle(fontSize: 12, color: kMuted)),
+        Builder(builder: (_) { final u = x['u'] as Obj; final ins = objs(u['inst']).where((i) => !truthy(i['p']) && truthy(i['d'])).toList()..sort((a, b) => str(a['d']).compareTo(str(b['d']))); if (ins.isEmpty) return const SizedBox.shrink(); final i0 = ins.first;
+          return Text('⚠️ دفعة الشركة الجاية ${money(n0(i0['a']))} يوم ${str(i0['d'])} — الاستديو هيقف لحد ما ييجي زبون جديد', style: const TextStyle(color: Color(0xFFB45309), fontSize: 12.5, fontWeight: FontWeight.w700)); }),
         Wrap(spacing: 6, children: [
           FilledButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaseEdit(x['u'] as Obj, null, renew: x['L'] as Obj))), child: Text(Tr.t('🔄 تجديد'))),
           OutlinedButton(onPressed: () async { final u = x['u'] as Obj, L = x['L'] as Obj; L['rn'] = 'offer'; u['offer'] = iso(x['e'] as DateTime); await Store.I.save(log: '📢 الاستديو ${str(u['name'])} معروض للإيجار من ${u['offer']}'); if (context.mounted) toast(context, Tr.t('اتعلم إن الاستديو معروض للإيجار')); }, child: Text(Tr.t('📢 أعرض الاستديو'))),
@@ -54,7 +56,7 @@ class HomePage extends StatelessWidget {
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: _Stat(Tr.t('💵 الرصيد النقدي'), cash, c: kOk, onTap: () => eqCash(context, e))),
         const SizedBox(width: 10),
-        Expanded(child: _Stat(mine ? Tr.t('📈 ربحي حتى اليوم') : Tr.t('📈 ربح المجموعة حتى اليوم'), rp['profit']!, c: const Color(0xFF2563EB), sub: 'على الإيجار المقبوض (${(rp['mo']! * 10).round() / 10} شهر)${rp['fLeft']! > 0 ? ' · فرش لسه بيرجع ${money(rp['fLeft']!)}' : ''}', onTap: () => eqProfit(context, e))),
+        Expanded(child: _Stat(mine ? Tr.t('📈 ربحي حتى اليوم') : Tr.t('📈 صافي مكسب المجموعة'), rp['profit']!, c: const Color(0xFF2563EB), sub: 'على الإيجار المقبوض (${(rp['mo']! * 10).round() / 10} شهر)${rp['fLeft']! > 0 ? ' · فرش لسه بيرجع ${money(rp['fLeft']!)}' : ''}', onTap: () => eqProfit(context, e))),
       ]),
       const SizedBox(height: 12),
       WithdrawCard(e),
@@ -68,7 +70,7 @@ class HomePage extends StatelessWidget {
       // ───── 🏠 الاستديوهات ─────
       SecHead(Tr.t('🏠 الاستديوهات'), sub: '${e.SU().length} ${Tr.t('استديو')}'),
       StatusTiles(e),
-      _Renew(e),
+      if (Skin.classic) _Renew(e),
       _Upcoming(e),
       const SizedBox(height: 10),
       Fold(Tr.t('📊 الأداء والتوقعات'), sub: '${Tr.t('الإشغال')} ${((an['occ'] as double) * 100).round()}% • ${Tr.t('الربح المتوقع')} ${_mf(an['p'] as double)}', child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -127,7 +129,7 @@ class HomePage extends StatelessWidget {
     if (Skin.id == 'ps') {
       return ListView(padding: const EdgeInsets.only(bottom: 90), children: [
         Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 14), child: SkinHero(e)),
-        Container(padding: const EdgeInsets.fromLTRB(10, 14, 14, 0), decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(26))), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [MoreDetails(children: [...moneyW, ...rest.skip(1)]), rest.first])),
+        Container(padding: const EdgeInsets.fromLTRB(10, 14, 14, 0), decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(26))), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_Renew(e), UnitProfitCard(e), MoreDetails(children: [...moneyW, ...rest.skip(1)]), rest.first])),
       ]);
     }
     if (!Skin.classic) {
@@ -135,6 +137,8 @@ class HomePage extends StatelessWidget {
       return ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 96), children: [
         SkinHero(e),
         const SizedBox(height: 10),
+        _Renew(e),
+        UnitProfitCard(e),
         MoreDetails(children: [...moneyW, ...rest.skip(1)]),
         rest.first,
       ]);
@@ -144,6 +148,7 @@ class HomePage extends StatelessWidget {
       const SizedBox(height: 12),
       rest.first,
       ...moneyW,
+      UnitProfitCard(e),
       ...rest.skip(1),
 
     ]);
@@ -209,3 +214,44 @@ class _Upcoming extends StatelessWidget {
 
 
 String _mf(num v) => money(v);
+
+/// 🏠 مكسب كل استديو لوحده (بطريقة «الفرش يرجع الأول») + صافي مكسب المجموعة
+class UnitProfitCard extends StatelessWidget {
+  final Engine e;
+  const UnitProfitCard(this.e, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final xs = e.rcvPUnits(); if (xs.isEmpty) return const SizedBox.shrink();
+    final rp = e.rcvP();
+    xs.sort((a, b) => (b['p'] as double).compareTo(a['p'] as double));
+    var unitsSum = 0.0; for (final x in xs) { unitsSum += x['p'] as double; }
+    final gx = unitsSum - rp['profit']!;
+    Widget chip(String t, Color c) => Container(margin: const EdgeInsetsDirectional.only(start: 6), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: c.withOpacity(.12), borderRadius: BorderRadius.circular(99)), child: Text(t, style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w800)));
+    final rows = <Widget>[];
+    for (final x in xs) {
+      final u = x['u'] as Map; final p = x['p'] as double, left = x['left'] as double, cover = x['cover'] as double, R = x['R'] as double;
+      final st = R == 0 ? chip(Tr.t('لسه مقبضش'), kMuted) : p < 0 ? chip(Tr.t('خسران'), kRed) : (left > 0 && cover >= 0) ? chip(Tr.t('بيرجّع الفرش'), const Color(0xFFD97706)) : chip(Tr.t('كسبان'), kGreen);
+      final sub = '${Tr.t('قبضت')} ${money(R)} · ${Tr.t('الشركة')} ${money(x['comp'] as double)}${(x['ex'] as double) != 0 ? ' · ${Tr.t('مصاريف')} ${money(x['ex'] as double)}' : ''}${left > 0 ? ' · ${Tr.t('فرش فاضل')} ${money(left)}' : ((x['fu'] as double) > 0 ? ' · ${Tr.t('الفرش رجع ✓')}' : '')}';
+      rows.add(InkWell(onTap: () => eqProfit(context, e), child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEDEFF4)))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Flexible(child: Text(Priv.un(str(u['name'])), overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: kInk))),
+            st, const Spacer(),
+            ptxt(money(p), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: p < 0 ? kRed : (p == 0 ? kMuted : kGreen))),
+          ]),
+          const SizedBox(height: 2),
+          Text(sub, style: const TextStyle(fontSize: 11.5, color: kMuted)),
+        ]),
+      )));
+    }
+    if (gx.abs() >= 1) rows.add(Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [Expanded(child: Text(Tr.t('مصاريف عامة (مش على استديو)'), style: const TextStyle(fontSize: 12.5, color: kMuted))), ptxt(money(-gx), style: const TextStyle(fontWeight: FontWeight.w800, color: kRed))])));
+    rows.add(Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [
+      Expanded(child: Text(Store.I.S['pmode'] == 'me' ? Tr.t('صافي مكسبي') : Tr.t('صافي مكسب المجموعة'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: kInk))),
+      ptxt(money(rp['profit']!), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: rp['profit']! < 0 ? kRed : kGreen)),
+    ])));
+    return Fold(Tr.t('🏠 مكسب كل استديو'), sub: '${Store.I.S['pmode'] == 'me' ? Tr.t('صافي مكسبي') : Tr.t('صافي مكسب المجموعة')} ${money(rp['profit']!)}', open: true, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows));
+  }
+}
+

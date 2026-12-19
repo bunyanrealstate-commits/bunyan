@@ -114,7 +114,7 @@ class SkinHero extends StatelessWidget {
     final cash = e.cashNow(); final rp = e.rcvP(); final ev = e.events(); final p = ev.isEmpty ? null : e.project(ev);
     // «تقدر تسحب» = أقل رصيد جاي ناقص الاحتياطي — ولو بالسالب يبقى مفيش سحب وفيه عجز جاي
     final low = p == null ? 0.0 : (p['min'] as double) - n0(Store.I.S['res']); final wd = math.max(0.0, low);
-    final wdL = low < 0 ? 'عجز جاي' : 'تقدر تسحب'; final wdV = low < 0 ? -low : wd;
+    final wdL = low < 0 ? 'عجز جاي' : 'تقدر تحط في استديوهات'; final wdV = low < 0 ? -low : wd;
     final gs = objs(Store.I.S['groups']); final cur = Ws.I.resolve();
     switch (Skin.id) {
       case 'fb':
