@@ -350,6 +350,18 @@ async function pushLocal(topic,key){
   }
   await flush();
 }
+/* ntfy بيشيل الرسايل 12 ساعة بس: كل 6 ساعات الموبايل بيبعت تاني حركات آخر 45 يوم، عشان الموبايل التاني ميفوتوش حاجة */
+async function refreshRecent(topic,key){
+  const k="masarefy_refresh_"+topic; let last=0; try{ last=+localStorage.getItem(k)||0; }catch(_){}
+  if(Date.now()-last < 6*3600e3) return;
+  const lim=Date.now()-45*86400e3;
+  const list=Object.values(entries).filter(e=>(+e.u||0)>=lim);
+  let chunk={}, size=0, first=true;
+  const flush=async()=>{ const body={app:"masarefy",v:2,entries:chunk}; if(first){ body.customCats=settings.customCats||[]; first=false; } await publish(topic, JSON.stringify(await seal(body,key))); chunk={}; size=0; };
+  for(const e of list){ const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush(); chunk[e.id]=e; size+=js.length; }
+  if(size>0 || first) await flush();
+  try{ localStorage.setItem(k, String(Date.now())); }catch(_){}
+}
 function regKey(t){ return "masarefy_reg_"+t; }
 async function registerTopic(topic){
   try{ if(localStorage.getItem(regKey(topic))) return; }catch(_){}
@@ -423,6 +435,7 @@ async function cloudSync(){
     const sc = splitCode(cloud.code);
     await applyRemote(sc.id, sc.key);
     await pushLocal(sc.id, sc.key);
+    await refreshRecent(sc.id, sc.key);
     registerTopic(sc.id).catch(()=>{});
     cloud.state="ok"; cloud.last=Date.now();
   }catch(e){ cloud.state="err"; }
@@ -654,7 +667,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261219110939";
+const BUILD="20261219111241";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
