@@ -288,17 +288,33 @@ async function initDb(){
 
 
 /* ---------- ربط الموبايلين (Pantry) ---------- */
+
+/* جسر التطبيق: لو البرنامج مفتوح جوه تطبيق مصاريف البيت، طلبات مكان التخزين بتعدي من التطبيق نفسه */
+const __nh={}; let __nhN=0;
+window.__nhDone=function(id,status,b64){ const f=__nh[id]; if(!f) return; delete __nh[id];
+  let txt=""; try{ txt=new TextDecoder().decode(Uint8Array.from(atob(b64||""),c=>c.charCodeAt(0))); }catch(_){}
+  f(status,txt); };
+function netFetch(url, opt){
+  opt=opt||{};
+  if(!(window.MasHttp && window.MasHttp.postMessage)) return fetch(url, opt);
+  return new Promise((res,rej)=>{
+    const id=++__nhN; const t=setTimeout(()=>{ delete __nh[id]; rej(new Error("النت بطيء، جرب تاني")); },30000);
+    __nh[id]=(status,txt)=>{ clearTimeout(t); if(!status){ rej(new Error("مش قادر يوصل للنت")); return; }
+      res({ok:status>=200&&status<300, status, text:async()=>txt, json:async()=>JSON.parse(txt), headers:{get:()=>null,forEach:()=>{}}}); };
+    window.MasHttp.postMessage(JSON.stringify({id, url:String(url), method:opt.method||"GET", body:opt.body==null?null:String(opt.body)}));
+  });
+}
 const API="https://getpantry.cloud/apiv1/pantry";
 const PID_RE=/^[A-Za-z0-9-]{8,64}$/;
 function basketUrl(id){ return API+"/"+encodeURIComponent(id)+"/basket/masareef"; }
 async function remoteGet(id){
-  const r = await fetch(basketUrl(id), {headers:{"Accept":"application/json"}, cache:"no-store"});
+  const r = await netFetch(basketUrl(id), {headers:{"Accept":"application/json"}, cache:"no-store"});
   if(r.status===400 || r.status===404){ const t=await r.text().catch(()=>""); if(/pantry/i.test(t) && /not|exist|find/i.test(t) && !/basket/i.test(t)) throw new Error("gone"); return null; }
   if(!r.ok) throw new Error("رد السيرفر "+r.status);
   return await r.json();
 }
 async function remotePut(id, body){
-  const w = await fetch(basketUrl(id), {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(body)});
+  const w = await netFetch(basketUrl(id), {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(body)});
   if(!w.ok) throw new Error("رد السيرفر "+w.status);
 }
 const cloud={code:"", state:"", busy:false, again:false, t:null, last:0};
@@ -383,7 +399,7 @@ async function cloudSync(){
 function cloudSoon(){ if(!cloud.code) return; clearTimeout(cloud.t); cloud.t=setTimeout(cloudSync, 800); }
 async function cloudCreate(){
   const key = b64u(crypto.getRandomValues(new Uint8Array(16)));
-  const r = await fetch(API+"/create", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:"masareef-elbeit", description:"household expenses (encrypted)", contactEmail:"owner@example.com"})});
+  const r = await netFetch(API+"/create", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:"masareef-elbeit", description:"household expenses (encrypted)", contactEmail:"owner@example.com"})});
   const t = (await r.text().catch(()=>"")).trim().replace(/^"|"$/g,"");
   if(!r.ok) throw new Error("رد السيرفر "+r.status+(t?(" — "+t.slice(0,60)):""));
   const id = t;
@@ -609,7 +625,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261219050907";
+const BUILD="20261219051326";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{

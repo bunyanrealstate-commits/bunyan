@@ -1,7 +1,9 @@
 // مصاريف البيت — تطبيق Flutter بيفتح شاشة البرنامج من النت.
 // أي تعديل بيوصل لوحده أول ما تفتح البرنامج، من غير ما تنزّل أو تثبّت حاجة،
 // ومن غير أي صلاحية تثبيت تطبيقات (عشان الموبايل مايعتبرهوش ضار).
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -30,6 +32,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     _c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFFF4F5FB))
+      // جسر للنت: طلبات الربط بين الموبايلين بتتبعت من التطبيق نفسه (لمكان التخزين بس)
+      ..addJavaScriptChannel('MasHttp', onMessageReceived: (m) => _nativeHttp(m.message))
       ..setNavigationDelegate(NavigationDelegate(
         // أمان: الشاشة تفتح صفحة البرنامج بس، أي لينك تاني بيتقفل
         onNavigationRequest: (r) => r.url.startsWith(kHome) ? NavigationDecision.navigate : NavigationDecision.prevent,
@@ -37,6 +41,25 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         onWebResourceError: (e) { if (e.isForMainFrame == true && mounted) setState(() { _failed = true; _loading = false; }); },
       ))
       ..loadRequest(Uri.parse(kHome));
+  }
+
+  Future<void> _nativeHttp(String msg) async {
+    String id = '0';
+    try {
+      final j = jsonDecode(msg) as Map;
+      id = '${j['id']}'.replaceAll(RegExp(r'[^0-9]'), '');
+      final u = Uri.parse('${j['url']}');
+      if (u.scheme != 'https' || u.host != 'getpantry.cloud') throw 'blocked';
+      final m = '${j['method']}'.toUpperCase();
+      final h = {'Content-Type': 'application/json', 'Accept': 'application/json'};
+      final b = j['body'] == null ? null : '${j['body']}';
+      final r = m == 'POST'
+          ? await http.post(u, headers: h, body: b).timeout(const Duration(seconds: 25))
+          : await http.get(u, headers: h).timeout(const Duration(seconds: 25));
+      await _c.runJavaScript('__nhDone($id,${r.statusCode},"${base64.encode(r.bodyBytes)}")');
+    } catch (e) {
+      await _c.runJavaScript('__nhDone($id,0,"")');
+    }
   }
 
   @override
