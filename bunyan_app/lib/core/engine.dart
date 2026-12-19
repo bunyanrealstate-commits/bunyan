@@ -385,6 +385,28 @@ class Engine {
     return ev;
   }
 
+  /// «تقدر تحط في استديوهات» (طلب أسامة، ديسمبر 2026): بنبص على الـ 3 شهور الجاية بس،
+  /// وبنحسب إن الفلوس اللي هتتحط في استديو جديد هترجع إيجار كل شهر (متوسط إيجار الاستديوهات الحالية)
+  /// من أول شهر. الرقم = أقل رصيد هيوصله في الـ 3 شهور + إيجارات الاستديو الجديد لحد اليوم ده − الاحتياطي،
+  /// ومايزيدش عن الكاش اللي معاك دلوقتي.
+  Map<String, dynamic> investCap() {
+    final t = today(); final lim = addM(t, 3); final cash = cashNow(); final res = n0(S['res']);
+    var sum = 0.0, cnt = 0;
+    for (final u in SU()) { for (final L in objs(u['leases'])) { if (!pd(L['start']).isAfter(t) && lend(L).isAfter(t)) { final r = n0(L['rent']) + n0(L['inet']); if (r > 0) { sum += r; cnt++; } } } }
+    final r = cnt > 0 ? sum / cnt : 3200.0;
+    int rentsBy(DateTime d) { var k = 0; while (k < 12 && !addM(t, k).isAfter(d)) { k++; } return k; }
+    var b = cash; var minV = cash + r; var minD = t; var baseMin = cash; var baseMinD = t;
+    for (final e in events()) {
+      final d = e['d'] as DateTime; if (!d.isBefore(lim)) break;
+      b += e['a'] as double;
+      if (b < baseMin) { baseMin = b; baseMinD = d; }
+      final v = b + r * rentsBy(d);
+      if (v < minV) { minV = v; minD = d; }
+    }
+    final x = math.min(cash, minV) - res;
+    return {'x': x, 'r': r, 'minD': minD, 'baseMin': baseMin, 'baseMinD': baseMinD, 'cash': cash};
+  }
+
   Map<String, dynamic> project(List<Map<String, dynamic>> ev) {
     final lim = addM(today(), 12); var b = cashNow(); var min = b; var minD = today(); final m = <int, Map<String, dynamic>>{}; final order = <int>[];
     for (final e in ev) {

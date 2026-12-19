@@ -155,8 +155,7 @@ class WithdrawCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ev = e.events(); if (ev.isEmpty) return const SizedBox.shrink();
-    final p = e.project(ev); final min = p['min'] as double; final minD = p['minD'] as DateTime;
-    final res = n0(Store.I.S['res']); final now = math.max(0.0, min - res);
+    final q = e.investCap(); final x = q['x'] as double; final now = math.max(0.0, x);
     const ms = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     final ok = now > 0;
     return Surf(
@@ -169,7 +168,7 @@ class WithdrawCard extends StatelessWidget {
           const SizedBox(height: 2),
           ptxt(money(now), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22, color: deep(ok ? kGreen : kRed), height: 1.15)),
           const SizedBox(height: 4),
-          Text('${Tr.t('أقل رصيد هيوصله')} ${money(min)} ${Tr.t('يوم')} ${minD.day} ${ms[minD.month - 1]} ${minD.year}', style: const TextStyle(color: kMuted, fontSize: 12, fontWeight: FontWeight.w600, height: 1.45)),
+          Text('على الـ 3 شهور الجاية، ومحسوب إن الاستديو الجديد هيجيب حوالي ${money(q['r'] as double)} في الشهر${(q['baseMin'] as double) < 0 ? ' — من غيره هيبقى فيه عجز ${money(-(q['baseMin'] as double))} يوم ${(q['baseMinD'] as DateTime).day} ${ms[(q['baseMinD'] as DateTime).month - 1]}' : ''}', style: const TextStyle(color: kMuted, fontSize: 12, fontWeight: FontWeight.w600, height: 1.45)),
         ])),
         const Icon(Icons.chevron_left_rounded, color: Color(0xFFA3ADBB)),
       ]),
