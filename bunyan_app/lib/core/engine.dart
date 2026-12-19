@@ -357,6 +357,22 @@ class Engine {
         if (truthy(L['rme']) && truthy(L['router']) && pd(L['start']).isAfter(t)) ev.add({'d': cl(L['start']), 'a': -n(L['router']) * f, 'l': '${str(u['name'])} – راوتر'});
         if (truthy(L['pen']) && !truthy(L['penp']) && truthy(L['exit'])) ev.add({'d': cl(L['exit']), 'a': n(L['pen']) * f, 'l': '${str(u['name'])} – شرط جزائي'});
       }
+      // طلب أسامة (ديسمبر 2026): الاستديو اللي عقد مستأجره هيخلص قبل عقد الشركة هيتأجر تاني —
+      // فبنحسب إيجار متوقع بنفس آخر إيجار كل شهر، من بعد نهاية العقد لحد ما عقد الشركة يخلص.
+      if (ls.isNotEmpty) {
+        final ce = addM(pd(u['start']), n(u['cm']));
+        Obj? last; DateTime? lastEnd;
+        for (final L in ls) { final le = truthy(L['exit']) ? pd(L['exit']) : lend(L); if (lastEnd == null || le.isAfter(lastEnd)) { lastEnd = le; last = L; } }
+        if (last != null && lastEnd != null && lastEnd.isBefore(ce)) {
+          final r = n0(last['rent']) + n0(last['inet']);
+          if (r > 0) {
+            for (var i = 0; i < 120; i++) {
+              final d = addM(lastEnd, i); if (!d.isBefore(ce)) break; if (d.isBefore(t)) continue;
+              ev.add({'d': d, 'a': r * f, 'l': '${str(u['name'])} – إيجار متوقع بعد التجديد', '_t': 'renew'});
+            }
+          }
+        }
+      }
     }
     for (final x in objs(S['debts'])) { ev.add({'d': cl(x['d']), 'a': -n(x['a']), 'l': str(x['w'])}); }
     for (final x in objs(S['recv'])) { ev.add({'d': cl(x['d']), 'a': n(x['a']), 'l': str(x['w'])}); }
