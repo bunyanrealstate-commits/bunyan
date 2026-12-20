@@ -170,7 +170,7 @@ header .sub{font-size:12px;color:var(--muted)}
   <div class="tools">
     <button id="tBud"><b>🎯</b>الميزانيات</button>
     <button id="tRec"><b>🔁</b>المتكرر</button>
-    <button id="tDebt"><b>🤝</b>السلف</button>
+    <button id="tDebt"><b>🤝</b>ليك وعليك</button>
     <button id="tLog"><b>📜</b>السجل</button>
     <button id="tReset"><b>🧹</b>تصفير</button>
   </div>
@@ -498,7 +498,7 @@ function cleanDebt(d){
   if(!d || typeof d!=="object" || !ID_RE.test(String(d.id||""))) return null;
   const u=+d.u; if(!Number.isFinite(u)) return null;
   if(d.del) return {id:String(d.id), del:true, u};
-  if(d.dir!=="lent" && d.dir!=="borrowed") return null;
+  if(d.dir!=="lent" && d.dir!=="borrowed" && d.dir!=="due") return null;
   const amount=+d.amount; if(!Number.isFinite(amount)||amount<=0||amount>1e10) return null;
   const person=cleanStr(d.person,30).trim(); if(!person) return null;
   const date=String(d.date||""); if(!DATE_RE.test(date)) return null;
@@ -645,9 +645,9 @@ function applyRecurring(){
   if(changed) saveLocal();
 }
 function debtTotals(){
-  let lent=0, borrowed=0;
-  (settings.debts||[]).filter(d=>!d.del && inCn(d)).forEach(d=>{ const r=d.amount-(d.paid||0); if(d.dir==="lent") lent+=r; else borrowed+=r; });
-  return {lent, borrowed};
+  let lent=0, borrowed=0, due=0;
+  (settings.debts||[]).filter(d=>!d.del && inCn(d)).forEach(d=>{ const r=d.amount-(d.paid||0); if(d.dir==="lent") lent+=r; else if(d.dir==="due") due+=r; else borrowed+=r; });
+  return {lent, borrowed, due};   // «due» = فلوس ليك هتيجي: مش بتأثر في «معايا» غير لما توصل
 }
 function monthSpent(catK, mk){ return Object.values(entries).filter(e=>!e.del && inCn(e) && e.kind==="out" && e.cat===catK && (e.date||"").slice(0,7)===mk).reduce((s,e)=>s+(+e.amount),0); }
 
@@ -660,7 +660,7 @@ function render(){
   list.forEach(e=>{ if(e.kind==="in") tin+=+e.amount; else { tout+=+e.amount; if(e.date===today) tday+=+e.amount; } });
   const dt = debtTotals();
   const bal = tin-tout-dt.lent+dt.borrowed; // السلف بتخرج من الفلوس اللي معاك، واللي اتسلفته بيدخل
-  $("#debtLine").textContent = (dt.lent>0||dt.borrowed>0) ? ("🤝 "+(dt.lent>0?"ليك عند الناس "+fmt(dt.lent):"")+(dt.lent>0&&dt.borrowed>0?" · ":"")+(dt.borrowed>0?"عليك للناس "+fmt(dt.borrowed):"")) : "";
+  { const P=[]; if(dt.due>0) P.push("💼 فلوس هتيجيلك "+fmt(dt.due)); if(dt.lent>0) P.push("ليك سلف "+fmt(dt.lent)); if(dt.borrowed>0) P.push("عليك للناس "+fmt(dt.borrowed)); $("#debtLine").textContent = P.join(" · "); }
   $("#balance").innerHTML = (bal<0?"-":"")+fmt(Math.abs(bal))+" <small>"+CUR+"</small>";
   $("#totIn").textContent=fmt(tin); $("#totOut").textContent=fmt(tout); $("#todayOut").textContent=fmt(tday);
 
@@ -947,38 +947,55 @@ function openRecurring(){
     putSettings(); toast(a>0?"اتغيّر من الشهر الجاي":"اتوقف"); openRecurring();
   });
 }
-/* ---------- 🤝 السلف والديون ---------- */
+/* ---------- 🤝 ليك وعليك: فلوس هتيجيلك + السلف ---------- */
+const DIRS={
+  due:{em:"💼", who:"مين اللي عليه الفلوس؟", verb:"ليك عنده", pay:p=>p+" دفع كام؟", logAdd:(p,a)=>"💼 ليه فلوس عند "+p+" "+a+" (هتيجي)", logPay:(p,a)=>"💼 وصلت فلوس من "+p+" "+a, cls:"g"},
+  lent:{em:"📤", who:"سلّفت مين؟", verb:"سلّفته", pay:p=>p+" رجّع كام؟", logAdd:(p,a)=>"📤 سلّف "+p+" "+a, logPay:(p,a)=>"💵 "+p+" رجّع "+a, cls:"g"},
+  borrowed:{em:"📥", who:"اتسلفت من مين؟", verb:"اتسلفت منه", pay:p=>"رجّعت لـ"+p+" كام؟", logAdd:(p,a)=>"📥 اتسلف من "+p+" "+a, logPay:(p,a)=>"💵 رجّع لـ"+p+" "+a, cls:"r"}
+};
 function openDebts(){
-  const ds=(settings.debts||[]).filter(d=>!d.del && inCn(d)), open=ds.filter(d=>d.paid<d.amount), done=ds.filter(d=>d.paid>=d.amount);
+  const ds=(settings.debts||[]).filter(d=>!d.del && inCn(d));
   const t=debtTotals();
-  let h='<h2>السلف والديون 🤝</h2>'+
-    '<div class="mstats" style="margin-top:0"><div><span>ليك عند الناس</span><b class="g">'+fmt(t.lent)+'</b></div><div><span>عليك للناس</span><b class="r">'+fmt(t.borrowed)+'</b></div><div><span>الصافي</span><b>'+fmt(t.lent-t.borrowed)+'</b></div></div>'+
-    '<div class="row2"><button class="btn in go" id="dLent">＋ سلّفت حد</button><button class="btn out go" id="dBor">＋ اتسلفت من حد</button></div>';
-  const row=d=>{ const r=d.amount-d.paid; return '<div class="lrow" data-id="'+esc(d.id)+'"><div class="em">'+(d.dir==="lent"?'📤':'📥')+'</div><div class="t"><b>'+esc(d.person)+'</b><span>'+(d.dir==="lent"?'سلّفته':'اتسلفت منه')+' '+fmt(d.amount)+' · '+esc(dayLabel(d.date))+(d.paid>0&&r>0?' · اتسدد '+fmt(d.paid):'')+(d.note?' · '+esc(d.note):'')+'</span></div><div class="a '+(d.dir==="lent"?'g':'r')+'">'+(r>0?fmt(r):'✓')+'</div></div>'; };
-  h+='<div class="sec">مفتوحة</div><div class="card">'+(open.length?open.map(row).join(''):'<div class="empty" style="padding:12px">مفيش سلف مفتوحة</div>')+'</div>';
-  if(done.length) h+='<div class="sec">اتسددت</div><div class="card">'+done.slice(-20).reverse().map(row).join('')+'</div>';
-  h+='<div class="hint">السلفة بتتخصم من «معايا دلوقتي»، ولما تتسدد بترجع. ومش بتتحسب من المصاريف.</div>';
+  let h='<h2>ليك وعليك 🤝</h2>'+
+    '<div class="mstats" style="margin-top:0"><div><span>فلوس هتيجيلك</span><b class="g">'+fmt(t.due)+'</b></div><div><span>سلّفتها لحد</span><b class="g">'+fmt(t.lent)+'</b></div><div><span>عليك للناس</span><b class="r">'+fmt(t.borrowed)+'</b></div></div>'+
+    '<button class="btn in go" id="dDue">＋ ليا فلوس عند حد (هتيجي)</button>'+
+    '<div class="row2"><button class="btn ghost go" id="dLent">＋ سلّفت حد</button><button class="btn ghost go" id="dBor">＋ اتسلفت من حد</button></div>';
+  const row=d=>{ const D=DIRS[d.dir], r=d.amount-d.paid; return '<div class="lrow" data-id="'+esc(d.id)+'"><div class="em">'+D.em+'</div><div class="t"><b>'+esc(d.person)+'</b><span>'+D.verb+' '+fmt(d.amount)+' · '+esc(dayLabel(d.date))+(d.paid>0&&r>0?' · وصل '+fmt(d.paid):'')+(d.note?' · '+esc(d.note):'')+'</span></div><div class="a '+D.cls+'">'+(r>0?fmt(r):'✓')+'</div></div>'; };
+  const sec=(title, list, empty)=>{ const op=list.filter(d=>d.paid<d.amount); return '<div class="sec">'+title+'</div><div class="card">'+(op.length?op.map(row).join(''):'<div class="empty" style="padding:12px">'+empty+'</div>')+'</div>'; };
+  h+=sec("💼 فلوس هتيجيلك", ds.filter(d=>d.dir==="due"), "مفيش");
+  h+=sec("🤝 السلف", ds.filter(d=>d.dir!=="due"), "مفيش سلف مفتوحة");
+  const done=ds.filter(d=>d.paid>=d.amount);
+  if(done.length) h+='<div class="sec">خلصت</div><div class="card">'+done.slice(-20).reverse().map(row).join('')+'</div>';
+  h+='<div class="hint">💼 الفلوس اللي هتيجيلك مش بتدخل «معايا دلوقتي» غير لما توصل فعلاً — ساعتها دوس على الاسم وسجّل اللي وصل، وهتتضاف لوحدها.<br>السلفة بتتخصم من «معايا» ولما تتسدد بترجع.</div>';
   openSheet(h);
   const add=async dir=>{
-    const person=((await askDialog(dir==="lent"?"سلّفت مين؟":"اتسلفت من مين؟",{input:true,ok:"التالي",no:"إلغاء",placeholder:"الاسم"}))||"").trim(); if(!person) return;
-    const a=money(await askDialog("كام؟",{input:true,money:true,ok:"حفظ",no:"إلغاء",placeholder:"المبلغ"})); if(!(a>0)) return;
-    const nd={id:uid(), dir, person:person.slice(0,30), amount:a, paid:0, date:dateKey(new Date()), note:"", u:Date.now()};
+    const D=DIRS[dir];
+    const person=((await askDialog(D.who,{input:true,ok:"التالي",no:"إلغاء",placeholder:"الاسم"}))||"").trim(); if(!person) return;
+    const a=money(await askDialog("كام؟",{input:true,money:true,ok:dir==="due"?"التالي":"حفظ",no:"إلغاء",placeholder:"المبلغ"})); if(!(a>0)) return;
+    let note=""; if(dir==="due"){ const v=await askDialog("على إيه؟ (اختياري)",{input:true,ok:"حفظ",no:"تخطي",placeholder:"مثلاً: حق شغل"}); note=(v||"").trim().slice(0,80); }
+    const nd={id:uid(), dir, person:person.slice(0,30), amount:a, paid:0, date:dateKey(new Date()), note, u:Date.now()};
     if(country==="ae") nd.cn="ae";
     settings.debts=(settings.debts||[]).concat([nd]);
-    logIt(dir==="lent"?"📤 سلّف "+nd.person+" "+fmt(a)+" "+CUR:"📥 اتسلف من "+nd.person+" "+fmt(a)+" "+CUR);
-    putSettings(); toast(dir==="lent"?"اتسجلت السلفة — اتخصمت من اللي معاك":"اتسجل — اتضاف للي معاك"); openDebts();
+    logIt(D.logAdd(nd.person, fmt(a)+" "+CUR)+(note?" — "+note:""));
+    putSettings(); toast(dir==="due"?"اتسجلت — هتتضاف للي معاك لما توصل":dir==="lent"?"اتسجلت السلفة — اتخصمت من اللي معاك":"اتسجل — اتضاف للي معاك"); openDebts();
   };
-  $("#dLent").onclick=()=>add("lent"); $("#dBor").onclick=()=>add("borrowed");
+  $("#dDue").onclick=()=>add("due"); $("#dLent").onclick=()=>add("lent"); $("#dBor").onclick=()=>add("borrowed");
   document.querySelectorAll("#sheet .lrow").forEach(el=>el.onclick=async()=>{
     const d=(settings.debts||[]).find(x=>x.id===el.dataset.id); if(!d) return;
-    const r=d.amount-d.paid;
-    if(r<=0){ if(await askDialog("تشيل «"+d.person+"» من القايمة؟",{ok:"شيل",danger:true})){ settings.debts=settings.debts.map(x=>x.id!==d.id?x:{id:x.id,del:true,u:Date.now()}); logIt("🤝 شال «"+d.person+"» من قايمة السلف"); putSettings(); openDebts(); } return; }
-    const v=await askDialog((d.dir==="lent"?d.person+" رجّع كام؟":"رجّعت لـ"+d.person+" كام؟")+" (الباقي "+fmt(r)+")",{input:true,money:true,value:fmtTyping(String(r)),ok:"سجّل السداد",no:"إلغاء"});
+    const D=DIRS[d.dir], r=d.amount-d.paid;
+    if(r<=0){ if(await askDialog("تشيل «"+d.person+"» من القايمة؟",{ok:"شيل",danger:true})){ settings.debts=settings.debts.map(x=>x.id!==d.id?x:{id:x.id,del:true,u:Date.now()}); logIt("🤝 شال «"+d.person+"» من قايمة ليك وعليك"); putSettings(); openDebts(); } return; }
+    const v=await askDialog(D.pay(d.person)+" (الباقي "+fmt(r)+")",{input:true,money:true,value:fmtTyping(String(r)),ok:d.dir==="due"?"وصلت":"سجّل السداد",no:"إلغاء"});
     if(v===null) return;
-    const a=money(v); if(!(a>0)) return;
+    const a=Math.min(money(v), r); if(!(a>0)) return;
     settings.debts=settings.debts.map(x=>x.id!==d.id?x:Object.assign({},x,{paid:Math.min(x.amount,x.paid+a),u:Date.now()}));
-    logIt(d.dir==="lent"?"💵 "+d.person+" رجّع "+fmt(Math.min(a,r))+" "+CUR:"💵 رجّع لـ"+d.person+" "+fmt(Math.min(a,r))+" "+CUR);
-    putSettings(); toast("اتسجل السداد"); openDebts();
+    logIt(D.logPay(d.person, fmt(a)+" "+CUR));
+    putSettings();
+    if(d.dir==="due"){   // الفلوس وصلت: تدخل «معايا دلوقتي» كإضافة عادية
+      const e={id:uid(), kind:"in", amount:a, note:("💼 من "+d.person+(d.note?" — "+d.note:"")).slice(0,80), date:dateKey(new Date()), ts:Date.now()};
+      if(d.cn==="ae") e.cn="ae"; if(devName()) e.by=devName();
+      putEntry(e); toast("اتضاف "+fmt(a)+" للي معاك");
+    } else toast("اتسجل السداد");
+    openDebts();
   });
 }
 
@@ -1054,7 +1071,7 @@ function openReset(){
     '<div class="card" style="margin-top:8px">'+
       '<div class="lrow"><div class="em">🧾</div><div class="t"><b>الحركات (فلوس ومصاريف)</b></div><div class="a">'+es.length+'</div></div>'+
       '<div class="lrow"><div class="em">🔁</div><div class="t"><b>المتكرر كل شهر</b></div><div class="a">'+rs.length+'</div></div>'+
-      '<div class="lrow"><div class="em">🤝</div><div class="t"><b>السلف والديون</b></div><div class="a">'+ds.length+'</div></div>'+
+      '<div class="lrow"><div class="em">🤝</div><div class="t"><b>ليك وعليك (السلف والفلوس اللي هتيجي)</b></div><div class="a">'+ds.length+'</div></div>'+
       '<div class="lrow"><div class="em">🎯</div><div class="t"><b>الميزانيات</b></div><div class="a">'+bk.length+'</div></div>'+
     '</div>'+
     '<div class="hint">'+(country==="ae"?"مصاريف مصر":"مصاريف الإمارات")+' مش هتتلمس، والبنود اللي ضفتها وسجل الحركات هيفضلوا.</div>'+
@@ -1104,7 +1121,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261221004000";
+const BUILD="20261221010000";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
