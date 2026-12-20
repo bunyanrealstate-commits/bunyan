@@ -106,8 +106,8 @@ header .sub{font-size:12px;color:var(--muted)}
 .sheet .row2 .btn{flex:1}
 .btn.ghost{background:var(--bg);color:var(--ink)}
 .btn.del{background:transparent;color:var(--red);border:1px solid var(--red)}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-2px 0 10px}
-.tools button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 4px;font:700 12px "Cairo";cursor:pointer;box-shadow:var(--shadow)}
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:-2px 0 10px}
+.tools button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 2px;font:700 11px "Cairo";cursor:pointer;box-shadow:var(--shadow)}
 .tools button b{display:block;font-size:16px;line-height:1.2}
 .hero .debtline{font-size:11px;opacity:.9;margin-top:6px;position:relative;z-index:1}
 .dlg{position:fixed;inset:0;background:rgba(10,10,30,.5);display:flex;align-items:center;justify-content:center;z-index:80;padding:20px}
@@ -120,6 +120,9 @@ header .sub{font-size:12px;color:var(--muted)}
 .lrow .em{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px;flex:none;background:var(--bg)}
 .lrow .t{flex:1;min-width:0}.lrow .t b{display:block;font-size:14px}.lrow .t span{display:block;font-size:11px;color:var(--muted)}
 .lrow .a{font-weight:800;font-size:14px;direction:ltr}
+.logi{display:flex;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.5}
+.logi .tm{color:var(--muted);font-size:11px;min-width:38px;direction:ltr;text-align:left}
+.logi .who{display:block;color:var(--muted);font-size:10.5px}
 .sec{font-size:12px;color:var(--muted);font-weight:800;margin:12px 2px 2px}
 .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:700;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--pri)}
@@ -158,7 +161,9 @@ header .sub{font-size:12px;color:var(--muted)}
   <div class="tools">
     <button id="tBud"><b>🎯</b>الميزانيات</button>
     <button id="tRec"><b>🔁</b>المتكرر</button>
-    <button id="tDebt"><b>🤝</b>السلف والديون</button>
+    <button id="tDebt"><b>🤝</b>السلف</button>
+    <button id="tLog"><b>📜</b>السجل</button>
+    <button id="tReset"><b>🧹</b>تصفير</button>
   </div>
 
   <div class="card">
@@ -223,6 +228,7 @@ const PALETTE = ["#f97316","#06b6d4","#22c55e","#6366f1","#ec4899","#eab308","#1
 
 let entries = {};          // id -> entry
 let settings = {customCats:[]};
+let logs = {};             // id -> سطر في سجل الحركات
 let mode = "local";        // "db" | "local"
 let db = null, colPath = null;
 let viewMonth = monthKey(new Date());
@@ -256,7 +262,7 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 
 /* ---------- storage ---------- */
 function saveLocal(){
-  try{ localStorage.setItem("masarefy_v1", JSON.stringify({entries, settings})); }catch(e){}
+  try{ localStorage.setItem("masarefy_v1", JSON.stringify({entries, settings, logs})); }catch(e){}
 }
 function loadLocal(){
   try{
@@ -270,6 +276,7 @@ function loadLocal(){
       settings.recurring=(Array.isArray(st.recurring)?st.recurring:[]).map(cleanRec).filter(Boolean);
       settings.debts=(Array.isArray(st.debts)?st.debts:[]).map(cleanDebt).filter(Boolean);
       settings.mu=+st.mu||0;
+      logs={}; Object.keys(o.logs||{}).forEach(id=>{ const l=cleanLog(id,o.logs[id]); if(l) logs[id]=l; });
     }
   }catch(e){}
 }
@@ -376,19 +383,21 @@ async function applyRemote(topic,key){ // بيرجع {ok,bad}
 function pushedKey(t){ return "masarefy_pushed_"+t; }
 async function pushLocal(topic,key){
   let since=0, pmu=-1; try{ const o=JSON.parse(localStorage.getItem(pushedKey(topic))||"{}"); since=+o.u||0; pmu=o.mu==null?-1:+o.mu; }catch(_){}
-  const pend=Object.values(entries).filter(e=>(+e.u||0)>since).sort((a,b)=>a.u-b.u);
+  const pend=Object.values(entries).filter(e=>(+e.u||0)>since).map(e=>["e",e])
+    .concat(Object.values(logs).filter(l=>(+l.u||0)>since).map(l=>["l",l]))
+    .sort((a,b)=>a[1].u-b[1].u);
   const mu=+settings.mu||0;
   if(!pend.length && mu===pmu) return;
-  let chunk={}, size=0, maxU=since, first=true;
+  let chunk={}, lchunk={}, size=0, maxU=since, first=true;
   const flush=async()=>{
-    const body=Object.assign({app:"masarefy", v:2, entries:chunk}, first?metaPack():{}); first=false;
+    const body=Object.assign({app:"masarefy", v:2, entries:chunk, logs:lchunk}, first?metaPack():{}); first=false;
     await publish(topic, JSON.stringify(await seal(body, key)));
     try{ localStorage.setItem(pushedKey(topic), JSON.stringify({u:maxU, mu})); }catch(_){}
-    chunk={}; size=0;
+    chunk={}; lchunk={}; size=0;
   };
-  for(const e of pend){
+  for(const [ty,e] of pend){
     const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush();
-    chunk[e.id]=e; size+=js.length; maxU=Math.max(maxU, +e.u||0);
+    (ty==="e"?chunk:lchunk)[e.id]=e; size+=js.length; maxU=Math.max(maxU, +e.u||0);
   }
   await flush();
 }
@@ -397,10 +406,11 @@ async function refreshRecent(topic,key){
   const k="masarefy_refresh_"+topic; let last=0; try{ last=+localStorage.getItem(k)||0; }catch(_){}
   if(Date.now()-last < 6*3600e3) return;
   const lim=Date.now()-45*86400e3;
-  const list=Object.values(entries).filter(e=>(+e.u||0)>=lim);
-  let chunk={}, size=0, first=true;
-  const flush=async()=>{ const body=Object.assign({app:"masarefy",v:2,entries:chunk}, first?metaPack():{}); first=false; await publish(topic, JSON.stringify(await seal(body,key))); chunk={}; size=0; };
-  for(const e of list){ const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush(); chunk[e.id]=e; size+=js.length; }
+  const list=Object.values(entries).filter(e=>(+e.u||0)>=lim).map(e=>["e",e])
+    .concat(Object.values(logs).filter(l=>(+l.u||0)>=lim).map(l=>["l",l]));
+  let chunk={}, lchunk={}, size=0, first=true;
+  const flush=async()=>{ const body=Object.assign({app:"masarefy",v:2,entries:chunk,logs:lchunk}, first?metaPack():{}); first=false; await publish(topic, JSON.stringify(await seal(body,key))); chunk={}; lchunk={}; size=0; };
+  for(const [ty,e] of list){ const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush(); (ty==="e"?chunk:lchunk)[e.id]=e; size+=js.length; }
   if(size>0 || first) await flush();
   try{ localStorage.setItem(k, String(Date.now())); }catch(_){}
 }
@@ -425,6 +435,14 @@ function cleanEntry(id,r){
   const date=String(r.date||""); if(!DATE_RE.test(date)) return null;
   const o={id, kind:r.kind, amount, date, note:cleanStr(r.note,80), ts:Number.isFinite(+r.ts)?+r.ts:u, u};
   if(r.kind==="out"){ const k=String(r.cat||""); o.cat = ID_RE.test(k)?k:"other"; }
+  if(r.cn==="ae") o.cn="ae";
+  return o;
+}
+function cleanLog(id,r){
+  if(!ID_RE.test(id) || !r || typeof r!=="object") return null;
+  const t=+r.t; if(!Number.isFinite(t)) return null;
+  const x=cleanStr(r.x,200).trim(); if(!x) return null;
+  const o={id, t, u:t, d:cleanStr(r.d,40), n:cleanStr(r.n,20), x};
   if(r.cn==="ae") o.cn="ae";
   return o;
 }
@@ -505,6 +523,9 @@ function mergeIn(rem){
   if(rb && rb.u>((settings.budgets&&settings.budgets.u)||0)){ settings.budgets=rb; changed=true; }
   if(mergeList("recurring", rem && rem.recurring, cleanRec)) changed=true;
   if(mergeList("debts", rem && rem.debts, cleanDebt)) changed=true;
+  const rl=(rem && rem.logs && typeof rem.logs==="object") ? rem.logs : {};
+  Object.keys(rl).slice(0,5000).forEach(id=>{ if(Object.prototype.hasOwnProperty.call(logs,id)) return; const l=cleanLog(id, rl[id]); if(l){ logs[id]=l; changed=true; } });
+  if(changed) trimLogs();
   return changed;
 }
 function sameAsRemote(rem){
@@ -591,6 +612,7 @@ function applyRecurring(){
         if(!Object.prototype.hasOwnProperty.call(entries,id)){
           const t=new Date(y,m-1,d,9).getTime();
           entries[id]=Object.assign({id, kind:r.kind, amount:r.amount, date:dk, note:r.note||"🔁 متكرر", ts:t, u:t}, r.kind==="out"?{cat:r.cat}:{}, r.cn==="ae"?{cn:"ae"}:{}); changed=true;
+          logIt("🔁 اتسجل لوحده (متكرر): "+entryDesc(entries[id])+" بتاريخ "+dk, {id:"l_"+id, cn:r.cn});
         }
       }
       m++; if(m>12){ m=1; y++; }
@@ -768,7 +790,7 @@ function entryForm(kind, e){
       const n=((await askDialog("اسم البند الجديد؟",{input:true,ok:"ضيف",no:"إلغاء",placeholder:"مثلاً: حلاق"}))||"").trim(); if(!n) return;
       const em="🏷️";
       const nc={k:"c_"+uid(), n:n.slice(0,20), e:em||"🏷️", c:PALETTE[(settings.customCats||[]).length%PALETTE.length]};
-      settings.customCats=(settings.customCats||[]).concat([nc]); putSettings();
+      settings.customCats=(settings.customCats||[]).concat([nc]); logIt("🏷️ ضاف بند جديد «"+nc.n+"»"); putSettings();
       const keep={amt:$("#fAmt").value,note:$("#fNote").value,date:$("#fDate").value};
       entryForm(kind, Object.assign({}, e||{}, {cat:nc.k, amount:keep.amt, note:keep.note, date:keep.date, _draft:true}));
     };
@@ -782,7 +804,7 @@ function entryForm(kind, e){
       if(hit){ selCat=hit.k; }
       else{
         const nc={k:"c_"+uid(), n:typed, e:"🏷️", c:PALETTE[(settings.customCats||[]).length%PALETTE.length]};
-        settings.customCats=(settings.customCats||[]).concat([nc]); putSettings(); selCat=nc.k;
+        settings.customCats=(settings.customCats||[]).concat([nc]); logIt("🏷️ ضاف بند جديد «"+nc.n+"»"); putSettings(); selCat=nc.k;
       }
     }
     if(isOut && !selCat){ toast("اكتب المصروف أو اختاره"); return; }
@@ -794,12 +816,15 @@ function entryForm(kind, e){
       if(country==="ae") r.cn="ae";
       if(isOut) r.cat=selCat;
       settings.recurring=(settings.recurring||[]).concat([r]);
+      logIt("🔁 خلّى "+entryDesc(r)+" يتكرر كل شهر يوم "+r.day);
       id="r_"+r.id+"_"+date.slice(0,4)+date.slice(5,7);
       putSettings();
     }
     const obj={ id, kind, amount, note, date, ts:(e&&e.ts)||Date.now() };
     if(country==="ae") obj.cn="ae";
     if(isOut) obj.cat=selCat;
+    if(!editing) logIt((isOut?"➖ ":"➕ ")+entryDesc(obj)+(note?" — "+note:"")+(date!==dateKey(new Date())?" (بتاريخ "+date+")":""));
+    else { const ch=diffDesc(e, obj); if(ch) logIt("✏️ عدّل "+entryDesc(Object.assign({},obj,{amount:e.amount,cat:e.cat}),true)+": "+ch); }
     putEntry(obj); closeSheet();
     viewMonth=date.slice(0,7); render();
     let msg = isOut ? "اتخصم "+fmt(amount)+" "+CUR : "اتضاف "+fmt(amount)+" "+CUR;
@@ -809,7 +834,7 @@ function entryForm(kind, e){
   };
   if(editing && $("#fDel")) $("#fDel").onclick=async()=>{
     if(!await askDialog("تحذف الحركة دي؟",{ok:"احذف",danger:true})) return;
-    removeEntry(e.id); closeSheet(); toast("اتحذفت");
+    logIt("🗑️ حذف "+entryDesc(e)+" (بتاريخ "+e.date+")"+(e.note?" — "+e.note:"")); removeEntry(e.id); closeSheet(); toast("اتحذفت");
   };
 }
 function openEdit(id){ const e=entries[id]; if(e) entryForm(e.kind, e); }
@@ -855,7 +880,7 @@ function openBudgets(){
     const v=await askDialog("ميزانية «"+c.n+"» في الشهر؟ (سيبها فاضية تشيلها)",{input:true,money:true,value:bv[k]?fmtTyping(String(bv[k])):"",ok:"حفظ",no:"إلغاء",placeholder:"مثلاً 3,000"});
     if(v===null) return;
     const a=money(v); const nv=Object.assign({}, (settings.budgets&&settings.budgets.v)||{}); const bk=(country==="ae"?"ae_":"")+k; if(a>0) nv[bk]=a; else delete nv[bk];
-    settings.budgets={v:nv, u:Date.now()}; putSettings(); openBudgets();
+    settings.budgets={v:nv, u:Date.now()}; logIt(a>0?"🎯 حط ميزانية «"+c.n+"» "+fmt(a)+" "+CUR+" في الشهر":"🎯 شال ميزانية «"+c.n+"»"); putSettings(); openBudgets();
   });
 }
 /* ---------- 🔁 المتكرر ---------- */
@@ -876,6 +901,7 @@ function openRecurring(){
     if(v===null) return;
     const a=money(v);
     settings.recurring=settings.recurring.map(x=>x.id!==r.id?x:(a>0?Object.assign({},x,{amount:a,u:Date.now()}):{id:x.id,del:true,u:Date.now()}));
+    logIt(a>0?"🔁 غيّر المتكرر "+entryDesc(r)+" لـ "+fmt(a)+" "+CUR:"⏹️ وقّف المتكرر "+entryDesc(r));
     putSettings(); toast(a>0?"اتغيّر من الشهر الجاي":"اتوقف"); openRecurring();
   });
 }
@@ -897,25 +923,124 @@ function openDebts(){
     const nd={id:uid(), dir, person:person.slice(0,30), amount:a, paid:0, date:dateKey(new Date()), note:"", u:Date.now()};
     if(country==="ae") nd.cn="ae";
     settings.debts=(settings.debts||[]).concat([nd]);
+    logIt(dir==="lent"?"📤 سلّف "+nd.person+" "+fmt(a)+" "+CUR:"📥 اتسلف من "+nd.person+" "+fmt(a)+" "+CUR);
     putSettings(); toast(dir==="lent"?"اتسجلت السلفة — اتخصمت من اللي معاك":"اتسجل — اتضاف للي معاك"); openDebts();
   };
   $("#dLent").onclick=()=>add("lent"); $("#dBor").onclick=()=>add("borrowed");
   document.querySelectorAll("#sheet .lrow").forEach(el=>el.onclick=async()=>{
     const d=(settings.debts||[]).find(x=>x.id===el.dataset.id); if(!d) return;
     const r=d.amount-d.paid;
-    if(r<=0){ if(await askDialog("تشيل «"+d.person+"» من القايمة؟",{ok:"شيل",danger:true})){ settings.debts=settings.debts.map(x=>x.id!==d.id?x:{id:x.id,del:true,u:Date.now()}); putSettings(); openDebts(); } return; }
+    if(r<=0){ if(await askDialog("تشيل «"+d.person+"» من القايمة؟",{ok:"شيل",danger:true})){ settings.debts=settings.debts.map(x=>x.id!==d.id?x:{id:x.id,del:true,u:Date.now()}); logIt("🤝 شال «"+d.person+"» من قايمة السلف"); putSettings(); openDebts(); } return; }
     const v=await askDialog((d.dir==="lent"?d.person+" رجّع كام؟":"رجّعت لـ"+d.person+" كام؟")+" (الباقي "+fmt(r)+")",{input:true,money:true,value:fmtTyping(String(r)),ok:"سجّل السداد",no:"إلغاء"});
     if(v===null) return;
     const a=money(v); if(!(a>0)) return;
     settings.debts=settings.debts.map(x=>x.id!==d.id?x:Object.assign({},x,{paid:Math.min(x.amount,x.paid+a),u:Date.now()}));
+    logIt(d.dir==="lent"?"💵 "+d.person+" رجّع "+fmt(Math.min(a,r))+" "+CUR:"💵 رجّع لـ"+d.person+" "+fmt(Math.min(a,r))+" "+CUR);
     putSettings(); toast("اتسجل السداد"); openDebts();
   });
+}
+
+/* ---------- 📜 سجل الحركات: كل حاجة بتحصل في البرنامج، من الموبايلين ---------- */
+const DEV=(function(){ try{ let d=localStorage.getItem("masarefy_dev"); if(!d||!ID_RE.test(d)){ d=uid(); localStorage.setItem("masarefy_dev",d); } return d; }catch(e){ return "x"; } })();
+function devName(){ try{ return localStorage.getItem("masarefy_devname")||""; }catch(e){ return ""; } }
+function entryDesc(e, noAmt){
+  const what = e.kind==="in" ? "فلوس" : "مصروف «"+cat(e.cat).n+"»";
+  return what+(noAmt?"":" "+fmt(e.amount)+" "+CURS[e.cn==="ae"?"ae":"eg"]);
+}
+function diffDesc(a,b){
+  const L=[];
+  const aa=money(String(a.amount)); if(aa!==+b.amount) L.push("المبلغ "+fmt(aa)+" ← "+fmt(b.amount));
+  if(a.kind==="out" && a.cat!==b.cat) L.push("البند «"+cat(a.cat).n+"» ← «"+cat(b.cat).n+"»");
+  if(a.date!==b.date) L.push("التاريخ "+a.date+" ← "+b.date);
+  if((a.note||"")!==(b.note||"")) L.push("الملاحظة «"+(a.note||"-")+"» ← «"+(b.note||"-")+"»");
+  return L.join("، ");
+}
+function trimLogs(){ const ids=Object.keys(logs); if(ids.length<=3000) return; ids.sort((x,y)=>logs[y].t-logs[x].t).slice(3000).forEach(id=>delete logs[id]); }
+function logIt(x, opt){
+  opt=opt||{}; const id=opt.id||("l_"+uid());
+  if(Object.prototype.hasOwnProperty.call(logs,id)) return;
+  const t=Date.now(); const l={id, t, u:t, d:DEV, n:devName(), x:String(x).slice(0,200)};
+  if((opt.cn!==undefined ? opt.cn : country)==="ae") l.cn="ae";
+  logs[id]=l; trimLogs();
+}
+function openLog(){
+  const ls=Object.values(logs).filter(inCn).sort((a,b)=>b.t-a.t);
+  const nm=devName();
+  let h='<h2>سجل الحركات 📜</h2><div class="hint" style="text-align:right">كل اللي بيحصل في «'+(country==="ae"?"مصاريف الإمارات":"مصاريف مصر")+'» من الموبايلين: إضافة، مصروف، تعديل، حذف، ميزانيات، سلف، تصفير.</div>'+
+    '<div class="lrow" id="lgName"><div class="em">📱</div><div class="t"><b>اسم الموبايل ده في السجل</b><span>'+esc(nm||"مش متسمي — دوس هنا وسمّيه (مثلاً: أسامه)")+'</span></div><div class="a">✏️</div></div>';
+  if(!ls.length) h+='<div class="card empty" style="margin-top:8px"><div class="big">📜</div>لسه مفيش حركات متسجلة.<br>من دلوقتي أي حاجة تتعمل هتظهر هنا.</div>';
+  else{
+    let lastDay="";
+    h+='<div class="card" style="margin-top:8px">';
+    ls.slice(0,400).forEach(l=>{
+      const dt=new Date(l.t), dk=dateKey(dt);
+      if(dk!==lastDay){ h+='<div class="day"><span>'+esc(dayLabel(dk))+'</span><span></span></div>'; lastDay=dk; }
+      const who = l.d===DEV ? "📱 الموبايل ده"+(nm?" ("+nm+")":"") : "📲 "+(l.n||"الموبايل التاني");
+      h+='<div class="logi"><div class="tm">'+pad(dt.getHours())+":"+pad(dt.getMinutes())+'</div><div>'+esc(l.x)+'<span class="who">'+esc(who)+'</span></div></div>';
+    });
+    h+='</div>'+(ls.length>400?'<div class="hint">ظاهر آخر 400 حركة</div>':'');
+  }
+  openSheet(h);
+  $("#lgName").onclick=async()=>{
+    const v=await askDialog("اسم الموبايل ده يظهر في السجل إزاي؟",{input:true,value:nm,ok:"حفظ",no:"إلغاء",placeholder:"مثلاً: أسامه"});
+    if(v===null) return;
+    try{ localStorage.setItem("masarefy_devname", v.trim().slice(0,20)); }catch(e){}
+    openLog();
+  };
+}
+/* ---------- 🧹 التصفير: بيمسح حسابات البلد المفتوحة من الموبايلين، ويحتفظ بنسخة ترجّعها ---------- */
+function bakKey(){ return "masarefy_bak_"+country; }
+function getBak(){ try{ const b=JSON.parse(localStorage.getItem(bakKey())||"null"); return b&&b.t?b:null; }catch(e){ return null; } }
+function openReset(){
+  const name=country==="ae"?"مصاريف الإمارات":"مصاريف مصر";
+  const es=Object.values(entries).filter(e=>!e.del && inCn(e));
+  const rs=(settings.recurring||[]).filter(r=>!r.del && inCn(r));
+  const ds=(settings.debts||[]).filter(d=>!d.del && inCn(d));
+  const bk=Object.keys((settings.budgets&&settings.budgets.v)||{}).filter(k=>(k.indexOf("ae_")===0)===(country==="ae"));
+  const bak=getBak();
+  let h='<h2>تصفير «'+name+'» 🧹</h2>'+
+    '<div class="hint" style="text-align:right;font-size:13px">التصفير بيرجّع «معايا دلوقتي» صفر ويمسح من الموبايلين:</div>'+
+    '<div class="card" style="margin-top:8px">'+
+      '<div class="lrow"><div class="em">🧾</div><div class="t"><b>الحركات (فلوس ومصاريف)</b></div><div class="a">'+es.length+'</div></div>'+
+      '<div class="lrow"><div class="em">🔁</div><div class="t"><b>المتكرر كل شهر</b></div><div class="a">'+rs.length+'</div></div>'+
+      '<div class="lrow"><div class="em">🤝</div><div class="t"><b>السلف والديون</b></div><div class="a">'+ds.length+'</div></div>'+
+      '<div class="lrow"><div class="em">🎯</div><div class="t"><b>الميزانيات</b></div><div class="a">'+bk.length+'</div></div>'+
+    '</div>'+
+    '<div class="hint">'+(country==="ae"?"مصاريف مصر":"مصاريف الإمارات")+' مش هتتلمس، والبنود اللي ضفتها وسجل الحركات هيفضلوا.</div>'+
+    '<button class="btn out go" id="rsGo">🧹 صفّر '+name+'</button>';
+  if(bak) h+='<button class="btn ghost go" id="rsUndo">↩️ رجّع اللي اتمسح في آخر تصفير ('+esc(dayLabel(dateKey(new Date(bak.t))))+')</button>';
+  openSheet(h);
+  $("#rsGo").onclick=async()=>{
+    if(!es.length && !rs.length && !ds.length && !bk.length){ toast("مفيش حاجة تتصفر"); return; }
+    if(!await askDialog("متأكد؟ «"+name+"» هتبدأ من الصفر على الموبايلين.",{ok:"أيوه صفّر",no:"لأ",danger:true})) return;
+    const now=Date.now(), bv=(settings.budgets&&settings.budgets.v)||{};
+    const bak={t:now, entries:es, recurring:rs, debts:ds, budgets:{}}; bk.forEach(k=>bak.budgets[k]=bv[k]);
+    try{ localStorage.setItem(bakKey(), JSON.stringify(bak)); }catch(e){}
+    es.forEach(e=>{ entries[e.id]={id:e.id, del:true, u:now}; });
+    const rIds=new Set(rs.map(r=>r.id)), dIds=new Set(ds.map(d=>d.id));
+    settings.recurring=(settings.recurring||[]).map(r=>rIds.has(r.id)?{id:r.id,del:true,u:now}:r);
+    settings.debts=(settings.debts||[]).map(d=>dIds.has(d.id)?{id:d.id,del:true,u:now}:d);
+    if(bk.length){ const nv=Object.assign({},bv); bk.forEach(k=>delete nv[k]); settings.budgets={v:nv,u:now}; }
+    logIt("🧹 صفّر «"+name+"» — اتمسح "+es.length+" حركة"+(rs.length?" و"+rs.length+" متكرر":"")+(ds.length?" و"+ds.length+" سلفة":"")+(bk.length?" و"+bk.length+" ميزانية":""));
+    putSettings(); closeSheet(); toast("اتصفّر ✓ — تقدر ترجّعه من نفس الزرار");
+  };
+  if(bak) $("#rsUndo").onclick=async()=>{
+    if(!await askDialog("ترجّع كل اللي اتمسح في آخر تصفير؟",{ok:"رجّع",no:"لأ"})) return;
+    const now=Date.now();
+    (bak.entries||[]).forEach(e0=>{ const e=cleanEntry(String(e0.id), Object.assign({},e0,{u:now})); if(e) entries[e.id]=e; });
+    const put=(name,arr,clean)=>{ const by={}; (settings[name]||[]).forEach(x=>by[x.id]=x); (arr||[]).forEach(x0=>{ const x=clean(Object.assign({},x0,{u:now})); if(x) by[x.id]=x; }); settings[name]=Object.values(by); };
+    put("recurring", bak.recurring, cleanRec); put("debts", bak.debts, cleanDebt);
+    const nv=Object.assign({}, (settings.budgets&&settings.budgets.v)||{}, bak.budgets||{}); settings.budgets={v:nv,u:now};
+    try{ localStorage.removeItem(bakKey()); }catch(e){}
+    logIt("↩️ رجّع اللي اتمسح في التصفير ("+(bak.entries||[]).length+" حركة)");
+    putSettings(); closeSheet(); toast("رجعت ✓");
+  };
 }
 
 /* ---------- wiring ---------- */
 function setCountry(c){ country=c==="ae"?"ae":"eg"; CUR=CURS[country]; try{localStorage.setItem("masarefy_cn",country)}catch(e){} document.querySelectorAll("#cnSw button").forEach(b=>b.classList.toggle("on",b.dataset.c===country)); render(); }
 document.querySelectorAll("#cnSw button").forEach(b=>{ b.classList.toggle("on",b.dataset.c===country); b.onclick=()=>setCountry(b.dataset.c); });
-$("#tBud").onclick=openBudgets; $("#tRec").onclick=openRecurring; $("#tDebt").onclick=openDebts;
+$("#tBud").onclick=openBudgets; $("#tRec").onclick=openRecurring; $("#tDebt").onclick=openDebts; $("#tLog").onclick=openLog; $("#tReset").onclick=openReset;
 $("#addIn").onclick=()=>entryForm("in");
 $("#addOut").onclick=()=>entryForm("out");
 $("#prev").onclick=()=>{const [y,m]=viewMonth.split("-").map(Number); viewMonth=monthKey(new Date(y,m-2,1)); render();};
@@ -928,7 +1053,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261220120000";
+const BUILD="20261221001500";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
