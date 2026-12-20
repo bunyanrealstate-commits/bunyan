@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/build.dart';
 import 'i18n.dart';
 import '../core/store.dart';
 import '../core/engine.dart';
@@ -129,7 +130,7 @@ class HomePage extends StatelessWidget {
     if (Skin.id == 'ps') {
       return ListView(padding: const EdgeInsets.only(bottom: 90), children: [
         Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 14), child: SkinHero(e)),
-        Container(padding: const EdgeInsets.fromLTRB(10, 14, 14, 0), decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(26))), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_Renew(e), UnitProfitCard(e), MoreDetails(children: [...moneyW, ...rest.skip(1)]), rest.first])),
+        Container(padding: const EdgeInsets.fromLTRB(10, 14, 14, 0), decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(26))), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_Renew(e), UnitProfitCard(e), MyStudiosCard(e), MoreDetails(children: [...moneyW, ...rest.skip(1)]), rest.first])),
       ]);
     }
     if (!Skin.classic) {
@@ -139,6 +140,7 @@ class HomePage extends StatelessWidget {
         const SizedBox(height: 10),
         _Renew(e),
         UnitProfitCard(e),
+        MyStudiosCard(e),
         MoreDetails(children: [...moneyW, ...rest.skip(1)]),
         rest.first,
       ]);
@@ -149,6 +151,7 @@ class HomePage extends StatelessWidget {
       rest.first,
       ...moneyW,
       UnitProfitCard(e),
+      MyStudiosCard(e),
       ...rest.skip(1),
 
     ]);
@@ -252,6 +255,49 @@ class UnitProfitCard extends StatelessWidget {
       ptxt(money(rp['profit']!), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: rp['profit']! < 0 ? kRed : kGreen)),
     ])));
     return Fold(Tr.t('🏠 مكسب كل استديو'), sub: '${Store.I.S['pmode'] == 'me' ? Tr.t('صافي مكسبي') : Tr.t('صافي مكسب المجموعة')} ${money(rp['profit']!)}', open: true, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows));
+  }
+}
+
+/// 🏠 استديوهاتي أنا: عدد الاستديوهات اللي أسامة داخل فيها ونصيبه منها (كل المجموعات) — مش بيظهر في نسخة حكيم
+class MyStudiosCard extends StatelessWidget {
+  final Engine e;
+  const MyStudiosCard(this.e, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (kHakim) return const SizedBox.shrink();
+    final gs = objs(Store.I.S['groups']); final us = e.units; if (us.isEmpty) return const SizedBox.shrink();
+    String f1(double v) { final r = (v * 10).round() / 10; return r == r.roundToDouble() ? r.toInt().toString() : r.toString(); }
+    final rows = <Widget>[]; var tot = 0, mine = 0.0, holdMine = 0.0, holdN = 0;
+    final keys = <String>[...gs.map((g) => str(g['id'])), ''];
+    for (final gid in keys) {
+      final n = us.where((u) => str(u['g']) == gid).length;
+      final holds = objs(Store.I.S['adj']).where((a) => str(a['k']) == 'hold' && str(a['g']) == gid).length;
+      if (n == 0 && holds == 0) continue;
+      final sh = e.shR(gid.isEmpty ? null : gid);
+      final g = gs.where((x) => str(x['id']) == gid).firstOrNull;
+      tot += n; mine += n * sh; holdN += holds; holdMine += holds * sh;
+      rows.add(Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFEDEFF4)))),
+        child: Row(children: [
+          Text(g == null ? Tr.t('لوحدي') : str(g['name']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: kInk)),
+          const SizedBox(width: 6),
+          Text('$n ${Tr.t('استديو')} × ${(sh * 100).round()}%', style: const TextStyle(fontSize: 12, color: kMuted)),
+          const Spacer(),
+          Text('${f1(n * sh)} ${Tr.t('استديو')}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF4F46E5))),
+        ]),
+      ));
+    }
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Fold(Tr.t('🏠 استديوهاتي أنا'), sub: '${Tr.t('داخل في')} $tot ${Tr.t('استديو')} — ${Tr.t('نصيبي')} ${f1(mine)}', open: true, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ...rows,
+      Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [
+        Expanded(child: Text('${Tr.t('داخل في')} $tot ${Tr.t('استديو')} — ${Tr.t('نصيبي')}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: kInk))),
+        Text('${f1(mine)} ${Tr.t('استديو')}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: Color(0xFF4F46E5))),
+      ])),
+      if (holdN > 0) Padding(padding: const EdgeInsets.only(top: 4), child: Text('+ $holdN ${Tr.t('استديو محجوز')} — ${Tr.t('لما يتفتحوا يبقى نصيبك')} ${f1(mine + holdMine)}', style: const TextStyle(fontSize: 11.5, color: kMuted))),
+      const Padding(padding: EdgeInsets.only(top: 4), child: Text('🔒 بيظهر عندك بس', style: TextStyle(fontSize: 11, color: kMuted))),
+    ]));
   }
 }
 
