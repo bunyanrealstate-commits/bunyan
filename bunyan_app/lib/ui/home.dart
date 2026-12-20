@@ -61,6 +61,7 @@ class HomePage extends StatelessWidget {
       ]),
       const SizedBox(height: 12),
       WithdrawCard(e),
+      StudioStepsCard(e),
       NewStudioCard(e),
     ];
     final rest = <Widget>[
@@ -130,7 +131,7 @@ class HomePage extends StatelessWidget {
     if (Skin.id == 'ps') {
       return ListView(padding: const EdgeInsets.only(bottom: 90), children: [
         Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 14), child: SkinHero(e)),
-        Container(padding: const EdgeInsets.fromLTRB(10, 14, 14, 0), decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(26))), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_Renew(e), UnitProfitCard(e), MyStudiosCard(e), MoreDetails(children: [...moneyW, ...rest.skip(1)]), rest.first])),
+        Container(padding: const EdgeInsets.fromLTRB(10, 14, 14, 0), decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(26))), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [StudioStepsCard(e), _Renew(e), UnitProfitCard(e), MyStudiosCard(e), MoreDetails(children: [...moneyW, ...rest.skip(1)]), rest.first])),
       ]);
     }
     if (!Skin.classic) {
@@ -138,6 +139,7 @@ class HomePage extends StatelessWidget {
       return ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 96), children: [
         SkinHero(e),
         const SizedBox(height: 10),
+        StudioStepsCard(e),
         _Renew(e),
         UnitProfitCard(e),
         MyStudiosCard(e),

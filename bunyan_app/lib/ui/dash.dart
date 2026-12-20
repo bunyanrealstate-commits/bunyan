@@ -176,6 +176,36 @@ class WithdrawCard extends StatelessWidget {
   }
 }
 
+/// خطوات: استديو واحد / استديوهين / 3 — يفضل كام أو عجز
+class StudioStepsCard extends StatelessWidget {
+  final Engine e;
+  const StudioStepsCard(this.e, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    if (e.events().isEmpty) return const SizedBox.shrink();
+    const ms = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    final steps = e.studioSteps();
+    return Surf(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(Tr.t('🏗️ لو فتحت استديوهات جديدة'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: kInk)),
+      const SizedBox(height: 2),
+      Text('الاستديو بيكلف حوالي ${money(steps.first['cost'] as double)} (أول دفعة + الفرش) — ومحسوب إيجاره ودفعاته على الـ 5 شهور', style: const TextStyle(fontSize: 11.5, color: kMuted, fontWeight: FontWeight.w600)),
+      for (final st in steps)
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(border: st['k'] == 3 ? null : const Border(bottom: BorderSide(color: Color(0xFFEDEFF4)))),
+          child: Row(children: [
+            Text((st['left'] as double) >= 0 ? '✅' : '❌', style: const TextStyle(fontSize: 15)),
+            const SizedBox(width: 8),
+            Text(st['k'] == 1 ? 'استديو واحد' : st['k'] == 2 ? 'استديوهين' : '3 استديوهات', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: kInk)),
+            const Spacer(),
+            ptxt((st['left'] as double) >= 0 ? 'يفضل معاك ${money(st['left'] as double)}' : 'عجز ${money(-(st['left'] as double))} يوم ${(st['d'] as DateTime).day} ${ms[(st['d'] as DateTime).month - 1]}',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: deep((st['left'] as double) >= 0 ? kGreen : kRed))),
+          ]),
+        ),
+    ]));
+  }
+}
+
 /* ───────── الإيجارات وصافي ربح كل استديو (شهري) — زي upc() في القديم ───────── */
 class PerUnitCard extends StatelessWidget {
   final Engine e;

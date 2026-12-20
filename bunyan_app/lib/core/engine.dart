@@ -414,6 +414,34 @@ class Engine {
     return {'x': x, 'r': r, 'minD': minD, 'baseMin': baseMin, 'baseMinD': baseMinD, 'cash': cash};
   }
 
+  /// خطوات: لو فتحت 1 / 2 / 3 استديو جديد — يفضل معاك كام في أقل نقطة على الـ 5 شهور (سالب = عجز)
+  List<Map<String, dynamic>> studioSteps() {
+    final t = today(); final lim = addM(t, 5); final cash = cashNow(); final res = n0(S['res']);
+    var sum = 0.0, cnt = 0;
+    for (final u in SU()) { for (final L in objs(u['leases'])) { if (!pd(L['start']).isAfter(t) && lend(L).isAfter(t)) { final r = n0(L['rent']) + n0(L['inet']); if (r > 0) { sum += r; cnt++; } } } }
+    final r = cnt > 0 ? sum / cnt : 3200.0;
+    var isum = 0.0, icnt = 0, fsum = 0.0, fcnt = 0;
+    for (final u in SU()) {
+      final ins = objs(u['inst']); if (ins.isNotEmpty) { final tot = truthy(u['total']) ? n(u['total']) : isumOf(u); isum += tot / ins.length; icnt++; }
+      if (n0(u['furn']) > 0) { fsum += n0(u['furn']); fcnt++; }
+    }
+    final ni = icnt > 0 ? isum / icnt : 6250.0; final fu = fcnt > 0 ? fsum / fcnt : 6750.0; final cost = ni + fu;
+    int rentsBy(DateTime d) { var k = 0; while (k < 12 && !addM(t, k).isAfter(d)) { k++; } return k; }
+    double instBy(DateTime d) { var k = 0; for (var m = 3; m < 24; m += 3) { if (!addM(t, m).isAfter(d)) k++; } return ni * k; }
+    final out = <Map<String, dynamic>>[];
+    for (var k = 1; k <= 3; k++) {
+      var b = cash - k * cost; var minV = b; var minD = t;
+      for (final e in events()) {
+        final d = e['d'] as DateTime; if (!d.isBefore(lim)) break;
+        b += e['a'] as double;
+        final v = b + k * (r * rentsBy(d) - instBy(d));
+        if (v < minV) { minV = v; minD = d; }
+      }
+      out.add({'k': k, 'left': minV - res, 'd': minD, 'cost': cost});
+    }
+    return out;
+  }
+
   Map<String, dynamic> project(List<Map<String, dynamic>> ev) {
     final lim = addM(today(), 12); var b = cashNow(); var min = b; var minD = today(); final m = <int, Map<String, dynamic>>{}; final order = <int>[];
     for (final e in ev) {
