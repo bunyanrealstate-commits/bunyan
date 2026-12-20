@@ -49,9 +49,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       final j = jsonDecode(msg) as Map;
       id = '${j['id']}'.replaceAll(RegExp(r'[^0-9]'), '');
       final u = Uri.parse('${j['url']}');
-      if (u.scheme != 'https' || u.host != 'getpantry.cloud') throw 'blocked';
+      if (u.scheme != 'https' || (u.host != 'getpantry.cloud' && u.host != 'ntfy.sh')) throw 'blocked';
       final m = '${j['method']}'.toUpperCase();
-      final h = {'Content-Type': 'application/json', 'Accept': 'application/json'};
+      final h = {'Content-Type': u.host == 'ntfy.sh' ? 'text/plain; charset=utf-8' : 'application/json', 'Accept': 'application/json'}; // ntfy.sh بقى بيرفض النشر من صفحات الويب، فالطلب بيعدي من التطبيق نفسه
       final b = j['body'] == null ? null : '${j['body']}';
       final r = m == 'POST'
           ? await http.post(u, headers: h, body: b).timeout(const Duration(seconds: 25))
