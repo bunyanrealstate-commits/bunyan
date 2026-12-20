@@ -65,6 +65,15 @@ header .sub{font-size:12px;color:var(--muted)}
 .item .t b{display:block;font-size:14px}
 .item .t span{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .a{font-weight:800;font-size:14px;direction:ltr}
+.item .t span span{display:inline}
+.item .t .by{color:#6366f1;font-weight:700}
+.item.gone{opacity:.55;cursor:default}
+.item.gone .a{text-decoration:line-through;color:var(--muted)}
+.item.gone .t b{text-decoration:line-through}
+.lgrow{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;border-bottom:1px dashed var(--line);font-size:11.5px;color:#475569;line-height:1.5}
+.lgrow .tm{color:var(--muted);direction:ltr;min-width:34px}
+.lgrow .by{color:#6366f1;font-weight:700}
+.who2{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
 .empty .big{font-size:40px}
 
@@ -288,7 +297,10 @@ async function putEntry(e){
   }
 }
 async function removeEntry(id){
-  entries[id]={id, del:true, u:Date.now()}; saveLocal(); render(); cloudSoon();
+  const old=entries[id]||{};
+  const t=Object.assign({}, old, {id, del:true, u:Date.now()}); delete t.eb; delete t.ts;
+  if(devName()) t.dby=devName();
+  entries[id]=t; saveLocal(); render(); cloudSoon();
   if(mode==="db"){ try{ await db.doc(colPath+"/"+id).delete(); }catch(err){ goLocal(); } }
 }
 async function putSettings(){
@@ -429,13 +441,25 @@ function cleanStr(v,n){ return String(v==null?"":v).replace(/[\u0000-\u001f]/g,"
 function cleanEntry(id,r){
   if(!ID_RE.test(id) || !r || typeof r!=="object") return null;
   const u=+r.u; if(!Number.isFinite(u)) return null;
-  if(r.del) return {id, del:true, u};
+  const who=k=>{ const v=cleanStr(r[k],20).trim(); return v||null; };
+  if(r.del){
+    const o={id, del:true, u};
+    const a=+r.amount, dt=String(r.date||"");
+    if((r.kind==="in"||r.kind==="out") && Number.isFinite(a) && a>0 && a<=1e10 && DATE_RE.test(dt)){
+      o.kind=r.kind; o.amount=a; o.date=dt; o.note=cleanStr(r.note,80);
+      if(r.kind==="out"){ const k=String(r.cat||""); o.cat=ID_RE.test(k)?k:"other"; }
+      if(r.cn==="ae") o.cn="ae";
+    }
+    ["by","dby"].forEach(k=>{ const v=who(k); if(v) o[k]=v; });
+    return o;
+  }
   if(r.kind!=="in" && r.kind!=="out") return null;
   const amount=+r.amount; if(!Number.isFinite(amount) || amount<=0 || amount>1e10) return null;
   const date=String(r.date||""); if(!DATE_RE.test(date)) return null;
   const o={id, kind:r.kind, amount, date, note:cleanStr(r.note,80), ts:Number.isFinite(+r.ts)?+r.ts:u, u};
   if(r.kind==="out"){ const k=String(r.cat||""); o.cat = ID_RE.test(k)?k:"other"; }
   if(r.cn==="ae") o.cn="ae";
+  ["by","eb"].forEach(k=>{ const v=who(k); if(v) o[k]=v; });
   return o;
 }
 function cleanLog(id,r){
@@ -652,32 +676,48 @@ function render(){
 
   const v = $("#view");
   if(tab==="list"){
-    if(!mlist.length){
+    const gone = Object.values(entries).filter(e=>e.del && e.kind && inCn(e) && (e.date||"").slice(0,7)===viewMonth);
+    const olog = Object.values(logs).filter(l=>inCn(l) && !entryLog(l) && dateKey(new Date(l.t)).slice(0,7)===viewMonth);
+    if(!mlist.length && !gone.length && !olog.length){
       v.innerHTML = '<div class="card empty"><div class="big">🪙</div>'+
         (list.length? 'مفيش حركات في الشهر ده' : 'ابدأ بـ «ضيف فلوس» وحط المبلغ اللي معاك،<br>وبعدين سجل كل مصروف وهيتخصم لوحده')+'</div>';
       return;
     }
-    mlist.sort((a,b)=> (b.date+(b.ts||0)) > (a.date+(a.ts||0)) ? 1 : -1);
-    const groups={}; mlist.forEach(e=>{(groups[e.date]=groups[e.date]||[]).push(e)});
+    const all=mlist.concat(gone);
+    all.sort((a,b)=> (b.date+(b.ts||b.u||0)) > (a.date+(a.ts||a.u||0)) ? 1 : -1);
+    const groups={}, lgs={};
+    all.forEach(e=>{(groups[e.date]=groups[e.date]||[]).push(e)});
+    olog.sort((a,b)=>b.t-a.t).forEach(l=>{ const dk=dateKey(new Date(l.t)); (lgs[dk]=lgs[dk]||[]).push(l); });
+    const whoTxt=e=>{
+      const L=[]; if(e.by) L.push(e.by); else if(String(e.id).indexOf("r_")===0) L.push("🔁 لوحده");
+      if(e.eb) L.push("✏️ عدّلته "+e.eb);
+      return L.length?'<span class="by">'+esc(L.join(" · "))+'</span>':'';
+    };
     let h='<div class="card">';
-    Object.keys(groups).sort().reverse().forEach(dk=>{
-      const dayOut = groups[dk].filter(e=>e.kind==="out").reduce((s,e)=>s+(+e.amount),0);
+    Object.keys(Object.assign({},groups,lgs)).sort().reverse().forEach(dk=>{
+      const dayOut = (groups[dk]||[]).filter(e=>e.kind==="out" && !e.del).reduce((s,e)=>s+(+e.amount),0);
       h+='<div class="day"><span>'+esc(dayLabel(dk))+'</span><span>'+(dayOut?'صرفت '+fmt(dayOut):'')+'</span></div>';
-      groups[dk].forEach(e=>{
+      (groups[dk]||[]).forEach(e=>{
+        const sub=(t)=>'<span>'+(e.del?'<span class="by">🗑️ اتمسح'+(e.dby?' — مسحه '+esc(e.dby):'')+'</span>'+(e.by?' · كتبه '+esc(e.by):''):whoTxt(e)+(e.by||e.eb||String(e.id).indexOf("r_")===0?(t?' · ':''):'')+esc(t))+'</span>';
+        const cls='item'+(e.del?' gone':''), did=e.del?'':' data-id="'+esc(e.id)+'"';
         if(e.kind==="in"){
-          h+='<div class="item" data-id="'+esc(e.id)+'"><div class="em" style="background:rgba(18,185,129,.14)">💰</div>'+
-             '<div class="t"><b>فلوس اتضافت</b><span>'+esc(e.note||"إيداع")+'</span></div>'+
+          h+='<div class="'+cls+'"'+did+'><div class="em" style="background:rgba(18,185,129,.14)">💰</div>'+
+             '<div class="t"><b>فلوس اتضافت</b>'+sub(e.note||"إيداع")+'</div>'+
              '<div class="a g">+'+fmt(e.amount)+'</div></div>';
         }else{
           const c=cat(e.cat);
-          h+='<div class="item" data-id="'+esc(e.id)+'"><div class="em" style="background:'+c.c+'22">'+esc(c.e)+'</div>'+
-             '<div class="t"><b>'+esc(c.n)+'</b><span>'+esc(e.note||"")+'</span></div>'+
+          h+='<div class="'+cls+'"'+did+'><div class="em" style="background:'+c.c+'22">'+esc(c.e)+'</div>'+
+             '<div class="t"><b>'+esc(c.n)+'</b>'+sub(e.note||"")+'</div>'+
              '<div class="a r">-'+fmt(e.amount)+'</div></div>';
         }
       });
+      (lgs[dk]||[]).forEach(l=>{
+        const dt=new Date(l.t), nm=l.n||(l.d===DEV?"":"الموبايل التاني");
+        h+='<div class="lgrow"><span class="tm">'+pad(dt.getHours())+":"+pad(dt.getMinutes())+'</span><span>'+esc(l.x)+(nm?' — <span class="by">'+esc(nm)+'</span>':'')+'</span></div>';
+      });
     });
     v.innerHTML = h+'</div>';
-    v.querySelectorAll(".item").forEach(el=>el.onclick=()=>openEdit(el.dataset.id));
+    v.querySelectorAll(".item[data-id]").forEach(el=>el.onclick=()=>openEdit(el.dataset.id));
   }else{
     const outs = mlist.filter(e=>e.kind==="out");
     if(!outs.length){ v.innerHTML='<div class="card empty"><div class="big">📊</div>مفيش مصاريف في الشهر ده</div>'; return; }
@@ -823,6 +863,8 @@ function entryForm(kind, e){
     const obj={ id, kind, amount, note, date, ts:(e&&e.ts)||Date.now() };
     if(country==="ae") obj.cn="ae";
     if(isOut) obj.cat=selCat;
+    if(editing){ if(e.by) obj.by=e.by; if(devName()) obj.eb=devName(); }
+    else if(devName()) obj.by=devName();
     if(!editing) logIt((isOut?"➖ ":"➕ ")+entryDesc(obj)+(note?" — "+note:"")+(date!==dateKey(new Date())?" (بتاريخ "+date+")":""));
     else { const ch=diffDesc(e, obj); if(ch) logIt("✏️ عدّل "+entryDesc(Object.assign({},obj,{amount:e.amount,cat:e.cat}),true)+": "+ch); }
     putEntry(obj); closeSheet();
@@ -955,6 +997,20 @@ function diffDesc(a,b){
   if((a.note||"")!==(b.note||"")) L.push("الملاحظة «"+(a.note||"-")+"» ← «"+(b.note||"-")+"»");
   return L.join("، ");
 }
+// سطور السجل اللي ليها حركة ظاهرة أصلاً في القايمة (إضافة/مصروف/تعديل/حذف/متكرر لوحده)
+function entryLog(l){ return /^(➕|➖|✏️|🗑️|🔁 اتسجل لوحده)/.test(l.x||""); }
+function askWho(force){
+  if(devName() && !force) return;
+  const d=document.createElement("div"); d.className="dlg";
+  d.innerHTML='<div class="box"><div class="q">مين بيستخدم الموبايل ده؟</div><div class="hint">عشان أكتب اسمه جنب أي حاجة يسجلها أو يعدّلها أو يمسحها</div><div class="who2"><button class="btn in" data-n="أسامه">أسامه</button><button class="btn in" data-n="آيه">آيه</button><button class="btn ghost" data-n="">اسم تاني</button></div></div>';
+  document.body.appendChild(d);
+  d.querySelectorAll("button").forEach(b=>b.onclick=async()=>{
+    let n=b.dataset.n;
+    if(!n){ d.style.display="none"; n=((await askDialog("اكتب الاسم",{input:true,ok:"حفظ",no:"رجوع"}))||"").trim(); d.style.display=""; if(!n) return; }
+    try{ localStorage.setItem("masarefy_devname", n.slice(0,20)); }catch(e){}
+    d.remove(); render(); toast("أهلاً يا "+n);
+  });
+}
 function trimLogs(){ const ids=Object.keys(logs); if(ids.length<=3000) return; ids.sort((x,y)=>logs[y].t-logs[x].t).slice(3000).forEach(id=>delete logs[id]); }
 function logIt(x, opt){
   opt=opt||{}; const id=opt.id||("l_"+uid());
@@ -981,12 +1037,7 @@ function openLog(){
     h+='</div>'+(ls.length>400?'<div class="hint">ظاهر آخر 400 حركة</div>':'');
   }
   openSheet(h);
-  $("#lgName").onclick=async()=>{
-    const v=await askDialog("اسم الموبايل ده يظهر في السجل إزاي؟",{input:true,value:nm,ok:"حفظ",no:"إلغاء",placeholder:"مثلاً: أسامه"});
-    if(v===null) return;
-    try{ localStorage.setItem("masarefy_devname", v.trim().slice(0,20)); }catch(e){}
-    openLog();
-  };
+  $("#lgName").onclick=()=>{ closeSheet(); askWho(true); };
 }
 /* ---------- 🧹 التصفير: بيمسح حسابات البلد المفتوحة من الموبايلين، ويحتفظ بنسخة ترجّعها ---------- */
 function bakKey(){ return "masarefy_bak_"+country; }
@@ -1053,7 +1104,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261221001500";
+const BUILD="20261221004000";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
@@ -1064,7 +1115,7 @@ setTimeout(checkUpdate, 1500);
 setInterval(checkUpdate, 60000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkUpdate(); });
 
-loadLocal(); render(); setSync(); initDb();
+loadLocal(); render(); setSync(); initDb(); setTimeout(()=>askWho(false), 400);
 cloudSync();
 setInterval(()=>{ if(!document.hidden) cloudSync(); }, 30000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) cloudSync(); });
