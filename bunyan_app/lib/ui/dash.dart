@@ -168,7 +168,7 @@ class WithdrawCard extends StatelessWidget {
           const SizedBox(height: 2),
           ptxt(money(now), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 22, color: deep(ok ? kGreen : kRed), height: 1.15)),
           const SizedBox(height: 4),
-          Text('على الـ 3 شهور الجاية، ومحسوب إن الاستديو الجديد هيجيب حوالي ${money(q['r'] as double)} في الشهر${(q['baseMin'] as double) < 0 ? ' — من غيره هيبقى فيه عجز ${money(-(q['baseMin'] as double))} يوم ${(q['baseMinD'] as DateTime).day} ${ms[(q['baseMinD'] as DateTime).month - 1]}' : ''}', style: const TextStyle(color: kMuted, fontSize: 12, fontWeight: FontWeight.w600, height: 1.45)),
+          Text('على الـ 5 شهور الجاية، ومحسوب إن الاستديو الجديد هيجيب حوالي ${money(q['r'] as double)} في الشهر وعليه دفعة كل 3 شهور${(q['baseMin'] as double) < 0 ? ' — من غيره هيبقى فيه عجز ${money(-(q['baseMin'] as double))} يوم ${(q['baseMinD'] as DateTime).day} ${ms[(q['baseMinD'] as DateTime).month - 1]}' : ''}', style: const TextStyle(color: kMuted, fontSize: 12, fontWeight: FontWeight.w600, height: 1.45)),
         ])),
         const Icon(Icons.chevron_left_rounded, color: Color(0xFFA3ADBB)),
       ]),
