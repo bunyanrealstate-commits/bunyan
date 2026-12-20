@@ -82,7 +82,7 @@ class UnitOps {
     final units = _l('units');
     final src = str(o.remove('src')); final mx = n0(o.remove('mx')); final fmx = n0(o.remove('fmx')); final pmx = o.remove('pmx');
     final fsRaw = o.remove('fsrc'); final fsM = fsRaw == 'mix'; final fs = fsRaw == null ? '' : (fsM ? 'cash' : str(fsRaw));
-    o['share'] = 100; o['partner'] = '';
+    o['partner'] = '';
     final u0 = id == null ? null : objs(units).where((x) => x['id'] == id).firstOrNull;
     o['name'] = str(o['name']).trim().isNotEmpty ? str(o['name']).trim() : (u0 != null ? u0['name'] : 'استديو ${units.length + 1}');
     if (u0 != null) {

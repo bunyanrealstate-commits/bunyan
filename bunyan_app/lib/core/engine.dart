@@ -125,6 +125,18 @@ class Engine {
        • لو أقل من تمن الفرش      → مكسب 0، وفاضل (الفرش − اللي فضل) عشان يرجع
        • لو أكتر                  → المكسب = اللي فضل − تمن الفرش
      + استرداد الأثاث لو عقد الشركة خلص، − المصاريف العامة (اللي مش على استديو). */
+  /// إيجار الشركة الشهري في تاريخ معيّن (طلب أسامة، ديسمبر 2026): لو العقد اتجدد (renHist)
+  /// كل فترة ليها سعرها — العقد الجديد مايتحمّلش على شهور العقد القديم (زي النقبي: نوفمبر وديسمبر ببلاش، و2027 بـ27,000).
+  /// من غير تجديد = نفس الحساب القديم بالظبط (الإجمالي ÷ الشهور).
+  double compAt(Obj u, DateTime d) {
+    final cm = truthy(u['cm']) ? n(u['cm']) : 1.0; final tot = truthy(u['total']) ? n(u['total']) : isumOf(u);
+    final rh = objs(u['renHist']); if (rh.isEmpty) return tot / cm;
+    final cm0 = cm - rh.fold<double>(0, (s, h) => s + n0(h['cm'])), t0 = tot - rh.fold<double>(0, (s, h) => s + n0(h['total']));
+    var r = cm0 > 0 ? t0 / cm0 : 0.0;
+    for (final h in rh) { if (truthy(h['start']) && n0(h['cm']) > 0 && !d.isBefore(pd(h['start']))) r = n0(h['total']) / n0(h['cm']); }
+    return r;
+  }
+
   Map<String, double> rcvP() {
     final t = today(); var rev = 0.0, mo = 0.0, profit = 0.0, fLeft = 0.0, fBack = 0.0, gx = 0.0;
     final ux = <dynamic, double>{};
@@ -136,16 +148,15 @@ class Engine {
     }
     for (final u in SU()) {
       final f = sh(u); final cm = truthy(u['cm']) ? n(u['cm']) : 1.0;
-      final comp = (truthy(u['total']) ? n(u['total']) : isumOf(u)) / cm;
       final fu = n0(u['furn']) * f;
-      var R = 0.0, m = 0.0;
+      var R = 0.0, m = 0.0, cc = 0.0;
       for (final L in objs(u['leases'])) {
         for (final i in rcv(L)) {
           if (i >= months(L)) continue;
-          final mm = lf(L, i); R += (rv(L, i) + ppA(L, i)) * f; m += mm;
+          final mm = lf(L, i); R += (rv(L, i) + ppA(L, i)) * f; m += mm; cc += compAt(u, payD(L, i)) * mm;
         }
       }
-      final cover = R - comp * m * f - (ux[u['id']] ?? 0);
+      final cover = R - cc * f - (ux[u['id']] ?? 0);
       double p, left;
       if (cover < 0) { p = cover; left = fu; } else if (cover < fu) { p = 0; left = fu - cover; } else { p = cover - fu; left = 0; }
       if (!addM(pd(u['start']), cm).isAfter(t)) p += n0(u['salv']) * f;
@@ -165,14 +176,14 @@ class Engine {
     }
     for (final u in SU()) {
       final f = sh(u); final cm = truthy(u['cm']) ? n(u['cm']) : 1.0;
-      final comp = (truthy(u['total']) ? n(u['total']) : isumOf(u)) / cm; final fu = n0(u['furn']) * f;
-      var R = 0.0, m = 0.0;
-      for (final L in objs(u['leases'])) { for (final i in rcv(L)) { if (i >= months(L)) continue; R += (rv(L, i) + ppA(L, i)) * f; m += lf(L, i); } }
-      final ex = ux[u['id']] ?? 0; final cover = R - comp * m * f - ex;
+      final fu = n0(u['furn']) * f;
+      var R = 0.0, m = 0.0, cc = 0.0;
+      for (final L in objs(u['leases'])) { for (final i in rcv(L)) { if (i >= months(L)) continue; final mm = lf(L, i); R += (rv(L, i) + ppA(L, i)) * f; m += mm; cc += compAt(u, payD(L, i)) * mm; } }
+      final ex = ux[u['id']] ?? 0; final cover = R - cc * f - ex;
       double p, left;
       if (cover < 0) { p = cover; left = fu; } else if (cover < fu) { p = 0; left = fu - cover; } else { p = cover - fu; left = 0; }
       final sv = !addM(pd(u['start']), cm).isAfter(t) ? n0(u['salv']) * f : 0.0;
-      out.add({'u': u, 'R': R, 'm': m, 'comp': comp * m * f, 'ex': ex, 'cover': cover, 'fu': fu, 'left': left, 'sv': sv, 'p': p + sv});
+      out.add({'u': u, 'R': R, 'm': m, 'comp': cc * f, 'ex': ex, 'cover': cover, 'fu': fu, 'left': left, 'sv': sv, 'p': p + sv});
     }
     return out;
   }
