@@ -260,13 +260,14 @@ class UnitProfitCard extends StatelessWidget {
   }
 }
 
-/// 🏠 استديوهاتي أنا: عدد الاستديوهات اللي أسامة داخل فيها ونصيبه منها (كل المجموعات) — مش بيظهر في نسخة حكيم
+/// 🏠 استديوهاتي أنا: عدد الاستديوهات اللي أسامة داخل فيها ونصيبه منها — بيظهر في «كل المجموعات» بس، ومش بيظهر في نسخة حكيم
 class MyStudiosCard extends StatelessWidget {
   final Engine e;
   const MyStudiosCard(this.e, {super.key});
   @override
   Widget build(BuildContext context) {
-    if (kHakim) return const SizedBox.shrink();
+    // بيظهر في «كل المجموعات» بس — مش جوه أي جروب
+    if (kHakim || e.WS != 'all') return const SizedBox.shrink();
     final gs = objs(Store.I.S['groups']); final us = e.units; if (us.isEmpty) return const SizedBox.shrink();
     String f1(double v) { final r = (v * 10).round() / 10; return r == r.roundToDouble() ? r.toInt().toString() : r.toString(); }
     final rows = <Widget>[]; var tot = 0, mine = 0.0, holdMine = 0.0, holdN = 0;
