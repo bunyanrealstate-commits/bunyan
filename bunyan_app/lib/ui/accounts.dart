@@ -106,7 +106,7 @@ class _AccState extends State<AccountsPage> {
             for (final a in ad.take(60)) ListTile(dense: true, title: Text(str(a['w']), maxLines: 2, overflow: TextOverflow.ellipsis),
               subtitle: Text(iso(DateTime.fromMillisecondsSinceEpoch(n0(a['at']).toInt()))),
               trailing: ptxt(moneyRaw(n0(a['a'])), style: TextStyle(fontWeight: FontWeight.bold, color: n0(a['a']) < 0 ? kRed : kGreen)),
-              onLongPress: (a['k'] == 'draw' || a['k'] == 'hold') ? () => _delAdj(a) : null),
+              onLongPress: (a['k'] == 'draw' || a['k'] == 'hold' || a['k'] == 'xin' || a['k'] == 'xout') ? () => _delAdj(a) : null),
           ]));
         }),
         Fold(Tr.t('🔐 التأمينات'), sub: 'محجوز عندك ${money(held)} • ${deps.length}', action: TextButton.icon(onPressed: () => _dep(null), icon: const Icon(Icons.add), label: Text(Tr.t('تأمين'))), child: Column(children: [
@@ -220,7 +220,10 @@ class _AccState extends State<AccountsPage> {
 
   Future<void> _delAdj(Obj a) async {
     if (!await confirmDlg(context, 'تمسح «${str(a['w'])}»؟', ok: Tr.t('امسح'))) return;
-    (S['adj'] as List).remove(a); await Store.I.save(log: '🗑 مسحت ${str(a['w'])}');
+    (S['adj'] as List).remove(a);
+    // 🔁 التحويل ليه طرفين: لما يتمسح، الطرف التاني (والقيد في فلوسي الخاصة) يتمسح معاه
+    if (truthy(a['ref'])) { (S['adj'] as List).removeWhere((x) => x is Map && x['ref'] == a['ref']); final tx = S['tx']; if (tx is List) tx.removeWhere((x) => x is Map && x['ref'] == a['ref']); }
+    await Store.I.save(log: '🗑 مسحت ${str(a['w'])}');
     if (mounted) setState(() {});
   }
 

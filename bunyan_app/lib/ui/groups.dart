@@ -80,6 +80,9 @@ class _GroupsPageState extends State<GroupsPage> {
         const SizedBox(width: 6),
         SizedBox(width: 62, child: MiniBtn(Tr.t('سحب'), Icons.remove_rounded, () => _pot(id, -1, str(g['name'])), c: kTerra)),
       ]),
+      const SizedBox(height: 8),
+      // 🔁 تحويل فلوس للمجموعة دي: من نقدي مجموعة تانية، أو من فلوسي الخاصة، أو من فلوس شريك/حد تاني
+      SizedBox(width: double.infinity, child: MiniBtn(Tr.t('🔁 حوّل فلوس للمجموعة دي'), Icons.swap_horiz_rounded, () => _xfer(g), c: const Color(0xFF0891B2))),
       if (t != 0 && nm.length > 1) Padding(padding: const EdgeInsets.only(top: 6), child: Text([for (var i = 0; i < nm.length; i++) '${nm[i]}: ${money(t * sh[i] / 100)}'].join(' • '), style: const TextStyle(fontSize: 12, color: kMuted))),
       if (P.isNotEmpty) ExpansionTile(tilePadding: EdgeInsets.zero, title: Text('الحركات (${P.length})'), children: [
         for (var i = P.length - 1; i >= 0; i--) Builder(builder: (_) { final x = obj(P[i]) ?? {}; final a = n0(x['a']); return ListTile(dense: true, contentPadding: EdgeInsets.zero,
@@ -88,6 +91,40 @@ class _GroupsPageState extends State<GroupsPage> {
             IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () async { if (await confirmDlg(context, Tr.t('حذف هذه الحركة؟'))) { P.removeAt(i); await Store.I.save(log: Tr.t('🗑 حذفت حركة من فلوس الشراكة')); } })])); }),
       ]),
     ])));
+  }
+
+  /// 🔁 تحويل فلوس لمجموعة: بيزوّد نقدي المجموعة دي (ولو من مجموعة تانية بيقلل نقديها بنفس المبلغ)
+  /// بعدها تقدر تفرش أو تدفع دفعات الشركة من نقدي المجموعة زي العادي
+  Future<void> _xfer(Obj g) async {
+    final dst = str(g['id']), dn = str(g['name']);
+    final src = await pickDlg(context, '🔁 الفلوس جاية منين؟ ← «$dn»', [
+      for (final x in gs) if (x['id'] != dst) ['g:${x['id']}', 'من نقدي «${str(x['name'])}» (بيتخصم منها)'],
+      ['me', Tr.t('💼 من فلوسي الخاصة')],
+      ['p', Tr.t('🤝 من فلوس شريك / حد تاني')],
+    ], 'me');
+    if (src == null || !mounted) return;
+    final o = await formDlg(context, '🔁 تحويل لـ «$dn»', [
+      if (src == 'p') FieldSpec('x', Tr.t('اسمه')),
+      FieldSpec('a', Tr.t('المبلغ'), type: 'n'), FieldSpec('w', Tr.t('علشان إيه؟ (مثلاً: فرش / دفعة شركة)')),
+    ]);
+    if (o == null) return;
+    final a = (double.tryParse(o['a'] ?? '') ?? 0).abs(); if (a == 0) return;
+    final av = a == a.roundToDouble() ? a.toInt() : a; final note = (o['w'] ?? '').trim(); final nt = note.isEmpty ? '' : ' — $note';
+    final now = DateTime.now().millisecondsSinceEpoch; final ref = Act.uid();
+    final adj = (S['adj'] as List?) ?? (S['adj'] = <dynamic>[]);
+    String from;
+    if (src.startsWith('g:')) {
+      final sid = src.substring(2); final sn = str(gs.where((x) => x['id'] == sid).firstOrNull?['name']); from = '«$sn»';
+      adj.add({'id': Act.uid(), 'at': now, 'a': -av, 'k': 'xout', 'g': sid, 'ref': ref, 'w': '🔁 تحويل لـ «$dn»$nt'});
+    } else if (src == 'me') {
+      from = Tr.t('فلوسي الخاصة');
+      ((S['tx'] as List?) ?? (S['tx'] = <dynamic>[])).add({'id': Act.uid(), 'k': 'me', 'd': Act.td(), 'w': 'تحويل لـ «$dn» من أموالي الخاصة$nt', 'a': -av, 'c': 'تمويل استديو', 'ref': ref});
+    } else {
+      final who = (o['x'] ?? '').trim(); from = who.isEmpty ? Tr.t('فلوس حد تاني') : 'فلوس $who';
+    }
+    adj.add({'id': Act.uid(), 'at': now, 'a': av, 'k': 'xin', 'g': dst, 'ref': ref, if (src == 'p') 'p': (o['x'] ?? '').trim(), 'w': '🔁 تحويل من $from$nt'});
+    await Store.I.save(log: '🔁 حوّلت ${money(a)} من $from لـ «$dn»$nt');
+    if (mounted) toast(context, '✅ اتحوّل ${money(a)} لـ «$dn»');
   }
 
   Future<void> _pot(String id, int sign, String gname) async {
