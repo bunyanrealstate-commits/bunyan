@@ -111,7 +111,7 @@ class SkinHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cash = e.cashNow(); final rp = e.rcvP(); final ev = e.events(); final p = ev.isEmpty ? null : e.project(ev);
+    final cash = e.cashNow(); final rp = e.rcvP(); final ev = e.cashEv(); final p = ev.isEmpty ? null : e.project(ev);
     // «تقدر تسحب» = أقل رصيد جاي ناقص الاحتياطي — ولو بالسالب يبقى مفيش سحب وفيه عجز جاي
     final low = (e.investCap()['x'] as double); final wd = math.max(0.0, low);
     final wdL = low < 0 ? 'عجز جاي' : 'تقدر تحط في استديوهات'; final wdV = low < 0 ? -low : wd;
@@ -308,7 +308,7 @@ class _BankMovesState extends State<BankMoves> {
     final d = x['d'] as DateTime; final nd = DateTime(d.year, d.month, d.day).difference(t).inDays;
     final ty = x['_t']; final a = x['a'] as num?;
     final info = ty == 'cren' || ty == 'lend';
-    final c = info ? (ty == 'cren' ? const Color(0xFF7C3AED) : const Color(0xFFD97706)) : (a! >= 0 ? const Color(0xFF15803D) : const Color(0xFFB91C1C));
+    final c = x['ext'] == true ? const Color(0xFF64748B) : info ? (ty == 'cren' ? const Color(0xFF7C3AED) : const Color(0xFFD97706)) : (a! >= 0 ? const Color(0xFF15803D) : const Color(0xFFB91C1C));
     final ic = ty == 'cren' ? Icons.autorenew_rounded : ty == 'lend' ? Icons.event_busy_rounded : (a! >= 0 ? Icons.south_west : Icons.north_east);
     final (String dl, Color dbg, Color dfg) = nd < 0 ? ('فات ${-nd} يوم', const Color(0xFFFEE2E2), const Color(0xFFB91C1C)) : nd == 0 ? ('النهارده', const Color(0xFFFEE2E2), const Color(0xFFB91C1C)) : nd <= 7 ? ('باقي $nd يوم', const Color(0xFFFFEDD5), const Color(0xFFC2410C)) : ('باقي $nd يوم', const Color(0xFFDCFCE7), const Color(0xFF15803D));
     return InkWell(

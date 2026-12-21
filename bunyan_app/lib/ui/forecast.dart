@@ -14,7 +14,7 @@ class ForecastPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = Engine(Store.I.S, WS: Ws.I.resolve());
     final t = today(); final lim = addM(t, 12);
-    final ev = e.events().where((x) => !(x['d'] as DateTime).isAfter(lim)).toList();
+    final ev = e.cashEv().where((x) => !(x['d'] as DateTime).isAfter(lim)).toList();
     final p = e.project(ev); final rows = (p['rows'] as List).cast<Map<String, dynamic>>();
     final res = n0(Store.I.S['res']); final min = p['min'] as double; final minD = p['minD'] as DateTime;
     final ok = min >= res;

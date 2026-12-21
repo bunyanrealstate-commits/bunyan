@@ -154,7 +154,7 @@ class WithdrawCard extends StatelessWidget {
   const WithdrawCard(this.e, {super.key});
   @override
   Widget build(BuildContext context) {
-    final ev = e.events(); if (ev.isEmpty) return const SizedBox.shrink();
+    final ev = e.cashEv(); if (ev.isEmpty) return const SizedBox.shrink();
     final q = e.investCap(); final x = q['x'] as double; final now = math.max(0.0, x);
     const ms = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
     final ok = now > 0;

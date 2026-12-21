@@ -351,13 +351,17 @@ class Engine {
   }
 
   /* ───── حركات الفلوس الجاية (events) والتوقع (project) ───── */
+  /// الحركات اللي بتأثر في الكاش فعلاً (من غير دفعات «من بره الإيجارات»)
+  List<Map<String, dynamic>> cashEv() => events().where((x) => x['ext'] != true).toList();
   List<Map<String, dynamic>> events() {
     final t = today(); final ev = <Map<String, dynamic>>[];
     DateTime cl(dynamic d) { final x = pd(d); return x.isBefore(t) ? t : x; }
     for (final u in SU()) {
       const f = 1.0;
       final ins = objs(u['inst']);
-      for (var j = 0; j < ins.length; j++) { final i = ins[j]; if (!truthy(i['p']) && truthy(i['a']) && truthy(i['d'])) ev.add({'d': cl(i['d']), 'a': -n(i['a']) * f, 'l': '${str(u['name'])} – دفعة ${str(u['company']).isEmpty ? 'الشركة' : str(u['company'])}', '_t': 'inst', '_u': u, '_i': j}); }
+      // أسامة: استديو دفعاته «من بره الإيجارات» (u.isrc = 'out') — الدفعة بتظهر للتذكير بس، ومش بتتخصم من الكاش ولا من «تقدر تحط»
+      final ext = u['isrc'] == 'out';
+      for (var j = 0; j < ins.length; j++) { final i = ins[j]; if (!truthy(i['p']) && truthy(i['a']) && truthy(i['d'])) ev.add({'d': cl(i['d']), 'a': -n(i['a']) * f, 'l': '${str(u['name'])} – دفعة ${str(u['company']).isEmpty ? 'الشركة' : str(u['company'])}${ext ? ' (من بره الإيجارات)' : ''}', '_t': 'inst', '_u': u, '_i': j, if (ext) 'ext': true}); }
       if (!truthy(u['fp']) && truthy(u['furn'])) ev.add({'d': t, 'a': -n(u['furn']) * f, 'l': '${str(u['name'])} – أثاث'});
       if (truthy(u['salv'])) { final d = addM(pd(u['start']), n(u['cm'])); if (!d.isBefore(t)) ev.add({'d': d, 'a': n(u['salv']) * f, 'l': '${str(u['name'])} – استرداد الأثاث'}); }
       final ls = objs(u['leases']);
@@ -423,7 +427,7 @@ class Engine {
     final ni = icnt > 0 ? isum / icnt : 6250.0;
     double instBy(DateTime d) { var k = 0; for (var m = 3; m < 24; m += 3) { if (!addM(t, m).isAfter(d)) k++; } return ni * k; }
     var b = cash; var minV = cash + r; var minD = t; var baseMin = cash; var baseMinD = t;
-    for (final e in events()) {
+    for (final e in cashEv()) {
       final d = e['d'] as DateTime; if (!d.isBefore(lim)) break;
       b += e['a'] as double;
       if (b < baseMin) { baseMin = b; baseMinD = d; }
@@ -451,7 +455,7 @@ class Engine {
     final out = <Map<String, dynamic>>[];
     for (var k = 1; k <= 3; k++) {
       var b = cash - k * cost; var minV = b; var minD = t;
-      for (final e in events()) {
+      for (final e in cashEv()) {
         final d = e['d'] as DateTime; if (!d.isBefore(lim)) break;
         b += e['a'] as double;
         final v = b + k * (r * rentsBy(d) - instBy(d));
@@ -675,7 +679,7 @@ class Engine {
   static List<Map<String, dynamic>> _ssort(List<Map<String, dynamic>> l) { final ix = {for (var i = 0; i < l.length; i++) l[i]: i}; l.sort((a, b) { final c = (a['d'] as DateTime).compareTo(b['d'] as DateTime); return c != 0 ? c : ix[a]!.compareTo(ix[b]!); }); return l; }
   Map<String, dynamic> sim(Map s, {List<Map<String, dynamic>>? extra}) {
     final f = n0(s['share']) / 100, t = today();
-    final sev = _ssort(simEv(s)); final base = _ssort([...events(), ...?extra]);
+    final sev = _ssort(simEv(s)); final base = _ssort([...cashEv(), ...?extra]);
     final fi = n0(s['fi']), furn = n0(s['furn']), total = n0(s['total']), cm = n0(s['cm']), rent = n0(s['rent']), rm = n0(s['rm']), salv = n0(s['salv']);
     final inj = math.min(math.max(0.0, n0(s['me'])), (fi + furn) * f);
     final pw = project(_ssort([...sev, ...base, if (inj != 0) {'d': t, 'a': inj, 'l': 'من أموالي الخاصة'}])); final pb = project(base);
@@ -739,7 +743,7 @@ class Engine {
     final h = g('h').round().clamp(1, 12).toInt(), my = math.max(0.0, g('my')); // كام شهر لقدام • قد إيه أقدر أحط من جيبي
     final c = g('c'), r = g('r'), ct = g('ct'), f1 = math.min(g('f1'), g('c')); final nn = math.max(1, g('n').round());
     final t = today(), lim = addM(t, h), cash = cashNow(), res = n0(S['res']);
-    final base = [...events(), ...extRents()];
+    final base = [...cashEv(), ...extRents()];
     Map<String, dynamic> walk(DateTime t0) {
       final nev = simEv({'fi': c, 'furn': 0, 'total': c + ct - f1, 'cm': 12, 'n': nn, 'rent': r, 'rm': 12, 'adv': 1, 'share': 100, 't0': t0});
       final ev = _ssort([for (final e in [...nev, ...base]) if (!(e['d'] as DateTime).isAfter(lim)) e]);
