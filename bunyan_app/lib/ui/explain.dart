@@ -81,7 +81,7 @@ void eqCash(BuildContext context, Engine e) {
       if (truthy(L['penp']) && n0(L['pat']) > 0) add(n0(L['pat']), 'شرط جزائي $tn', n0(L['pen']), nm);
       if (truthy(L['adv']) && n0(L['advat']) > 0) add(n0(L['advat']), 'رسوم عقد $tn', n0(L['adv']), nm);
       for (final x in objs(L['pp'])) { if (n0(x['at']) > 0) add(n0(x['at']), 'دفعة مقدمة من $tn (من دفعة ${n0(x['i']).toInt() + 1})', n0(x['a']), nm); }
-      if (truthy(L['icost'])) { var ic = 0.0; for (var i = 0; i < Engine.months(L); i++) { if (!Engine.payD(L, i).isAfter(t)) ic += n(L['icost']) * Engine.lf(L, i); } add(ms(t), 'إنترنت $tn', -ic, nm); }
+      if (truthy(L['icost'])) { var ic = 0.0; for (final m in Engine.icM(L)) { if (!m.key.isAfter(t)) ic += m.value; } add(ms(t), 'إنترنت $tn', -ic, nm); }
       if (truthy(L['rme']) && truthy(L['router']) && !pd(L['start']).isAfter(t)) add(ms(pd(L['start'])), 'راوتر $tn', -n(L['router']), nm);
     }
   }

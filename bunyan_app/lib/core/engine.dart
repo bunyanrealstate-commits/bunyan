@@ -67,6 +67,14 @@ class Engine {
     final last = DateTime(y, m + 2, 0).day;
     return DateTime(y, m + 1, math.min(truthy(L['day']) ? n(L['day']).toInt() : s.day, last));
   }
+  /// 🌐 خصم النت: أسامة (21 ديسمبر 2026) — النت بيتخصم 100 كل شهر بشهره، مش مرة واحدة على قد مدة الدفعة المقدمة
+  static List<MapEntry<DateTime, double>> icM(Obj L) {
+    final c = n0(L['icost']); final r = <MapEntry<DateTime, double>>[]; if (c == 0) return r;
+    if (!hasSch(L)) { for (var i = 0; i < months(L); i++) { r.add(MapEntry(payD(L, i), c * lf(L, i))); } return r; }
+    final q = lm(L); final s = pd(L['start']);
+    for (var k = 0; k < q.ceil(); k++) { r.add(MapEntry(addM(s, k), c * math.min(1.0, q - k))); }
+    return r;
+  }
   static double ppA(Obj L, int i) => objs(L['pp']).fold(0.0, (s, x) => s + (same(x['i'], i) ? n0(x['a']) : 0));
   static double ppT(Obj L) => objs(L['pp']).fold(0.0, (s, x) => s + n0(x['a']));
   static List<int> rcv(Obj L) => lst(L['rcv']).map((e) => n(e).toInt()).toList();
@@ -92,7 +100,7 @@ class Engine {
         if (truthy(L['penp']) && n0(L['pat']) > ot) c += n0(L['pen']) * f;
         if (truthy(L['adv']) && n0(L['advat']) > ot) c += n(L['adv']) * f;
         for (final x in objs(L['pp'])) { if (n0(x['at']) > ot) c += n0(x['a']) * f; }
-        if (truthy(L['icost'])) { for (var i = 0; i < months(L); i++) { final d = payD(L, i); if (!d.isAfter(t) && iso(d).compareTo(od) > 0) c -= n(L['icost']) * lf(L, i) * f; } }
+        for (final m in icM(L)) { if (!m.key.isAfter(t) && iso(m.key).compareTo(od) > 0) c -= m.value * f; }
         if (truthy(L['rme']) && truthy(L['router']) && !pd(L['start']).isAfter(t) && str(L['start']).compareTo(od) > 0) c -= n(L['router']) * f;
       }
     }
@@ -293,6 +301,7 @@ class Engine {
       for (var k = 0; k < ls.length; k++) {
         final L = ls[k]; final rc = rcv(L);
         for (var i = 0; i < months(L); i++) { if (!rc.contains(i)) P('rent', '${u['id']}l${k}_$i', iso(payD(L, i)), 'إيجار ${str(L['tenant']).isEmpty ? 'مستأجر' : str(L['tenant'])} - ${str(u['name'])}${nthT(i + 1, months(L), 'آخر إيجار')}', la(L, i), [1, 0], {'u': u['id'], 'k': k, 'i': i}); }
+        { final im = icM(L); for (var j = 0; j < im.length; j++) { if (im[j].key.isBefore(t)) continue; P('inet', '${u['id']}n${k}_$j', iso(im[j].key), '🌐 خصم نت ${_fmt(im[j].value.roundToDouble())} (شهر ${j + 1}) - ${str(u['name'])}', im[j].value, [0]); } }
         P('end', '${u['id']}e$k', iso(lend(L)), 'انتهاء عقد ${str(L['tenant']).isEmpty ? 'المستأجر' : str(L['tenant'])} - ${str(u['name'])}', 0, [30, 14, 7, 0], {'u': u['id'], 'k': k});
       }
       P('cend', '${u['id']}c', iso(addM(pd(u['start']), n(u['cm']))), 'انتهاء عقد الشركة - ${str(u['name'])}', 0, [0], {'u': u['id']});
@@ -369,8 +378,8 @@ class Engine {
         final L = ls[k]; final rc = rcv(L);
         for (var i = 0; i < months(L); i++) {
           if (!rc.contains(i)) ev.add({'d': cl(iso(payD(L, i))), 'a': la(L, i) * f, 'l': '${str(u['name'])} – إيجار ${str(L['tenant']).isEmpty ? 'مستأجر' : str(L['tenant'])}', '_t': 'rent', '_u': u, '_k': k, '_i': i});
-          if (truthy(L['icost']) && payD(L, i).isAfter(t)) ev.add({'d': cl(iso(payD(L, i))), 'a': -n(L['icost']) * lf(L, i) * f, 'l': '${str(u['name'])} – إنترنت'});
         }
+        for (final m in icM(L)) { if (m.key.isAfter(t)) ev.add({'d': cl(iso(m.key)), 'a': -m.value * f, 'l': '${str(u['name'])} – إنترنت'}); }
         if (truthy(L['rme']) && truthy(L['router']) && pd(L['start']).isAfter(t)) ev.add({'d': cl(L['start']), 'a': -n(L['router']) * f, 'l': '${str(u['name'])} – راوتر'});
         if (truthy(L['pen']) && !truthy(L['penp']) && truthy(L['exit'])) ev.add({'d': cl(L['exit']), 'a': n(L['pen']) * f, 'l': '${str(u['name'])} – شرط جزائي'});
       }
@@ -610,7 +619,7 @@ class Engine {
         for (final i in rcv(L)) { final rv0 = idx(L['rav'], i); r.add({'d': iso(payD(L, i)), 'u': nm, 'c': 'rn', 'w': 'إيجار${truthy(L['inet']) ? ' + إنترنت' : ''} ${str(L['tenant'])}', 'a': (rv0 != null ? n(rv0) : la(L, i)) * f}); }
         if (truthy(L['adv'])) r.add({'d': str(L['start']), 'u': nm, 'c': 'rn', 'w': '${truthy(L['fee']) ? 'رسوم كتابة عقد ' : 'دفعة مقدمة '}${str(L['tenant'])}', 'a': n(L['adv']) * f});
         for (final x in objs(L['pp'])) { r.add({'d': iso(DateTime.fromMillisecondsSinceEpoch(truthy(x['at']) ? n(x['at']).toInt() : DateTime.now().millisecondsSinceEpoch)), 'u': nm, 'c': 'rn', 'w': 'دفعة مقدمة من إيجار شهر ${n(x['i']).toInt() + 1} ${str(L['tenant'])}', 'a': n0(x['a']) * f}); }
-        if (truthy(L['icost'])) { for (var i = 0; i < months(L); i++) { final d = payD(L, i); if (!d.isAfter(t)) r.add({'d': iso(d), 'u': nm, 'c': 'is', 'w': 'تكلفة إنترنت', 'a': -n(L['icost']) * lf(L, i) * f}); } }
+        for (final m in icM(L)) { if (!m.key.isAfter(t)) r.add({'d': iso(m.key), 'u': nm, 'c': 'is', 'w': 'تكلفة إنترنت', 'a': -m.value * f}); }
         if (truthy(L['rme']) && truthy(L['router']) && !pd(L['start']).isAfter(t)) r.add({'d': str(L['start']), 'u': nm, 'c': 'is', 'w': 'راوتر', 'a': -n(L['router']) * f});
         if (truthy(L['pen']) && truthy(L['penp']) && truthy(L['exit'])) r.add({'d': str(L['exit']), 'u': nm, 'c': 'pn', 'w': 'شرط جزائي', 'a': n(L['pen']) * f});
       }
