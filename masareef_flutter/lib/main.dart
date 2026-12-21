@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'notify.dart';
 
 const kHome = 'https://bunyanrealstate-commits.github.io/bunyan/masarefy/';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  initNotify(); // 🔔 فحص كل ربع ساعة: لو الموبايل التاني ضاف حاجة يطلع إشعار
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Color(0xFFF4F5FB), statusBarIconBrightness: Brightness.dark));
   runApp(const MaterialApp(debugShowCheckedModeBanner: false, title: 'مصاريف البيت', home: Shell()));
 }
@@ -34,6 +36,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       ..setBackgroundColor(const Color(0xFFF4F5FB))
       // جسر للنت: طلبات الربط بين الموبايلين بتتبعت من التطبيق نفسه (لمكان التخزين بس)
       ..addJavaScriptChannel('MasHttp', onMessageReceived: (m) => _nativeHttp(m.message))
+      // 🔔 البرنامج بيبلّغ التطبيق بكود الربط وهل الإشعارات شغالة على الموبايل ده
+      ..addJavaScriptChannel('MasNotify', onMessageReceived: (m) => notifySetup(m.message))
       ..setNavigationDelegate(NavigationDelegate(
         // أمان: الشاشة تفتح صفحة البرنامج بس، أي لينك تاني بيتقفل
         onNavigationRequest: (r) => r.url.startsWith(kHome) ? NavigationDecision.navigate : NavigationDecision.prevent,
@@ -68,7 +72,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     // لما ترجع للبرنامج: يشوف لو فيه نسخة جديدة ويتحدّث لوحده
-    if (s == AppLifecycleState.resumed) { _c.runJavaScript('try{checkUpdate&&checkUpdate()}catch(e){}'); }
+    if (s == AppLifecycleState.resumed) {
+      _c.runJavaScript('try{checkUpdate&&checkUpdate()}catch(e){}');
+      checkNew(silent: true); // إنت فاتح البرنامج وشايف كل حاجة — مفيش داعي لإشعار باللي حصل قبل كده
+    }
   }
 
   void _retry() { setState(() { _failed = false; _loading = true; }); _c.loadRequest(Uri.parse(kHome)); }

@@ -582,7 +582,7 @@ async function cloudCreate(){
   if(!Object.keys(entries).length) await publish(topic, JSON.stringify(await seal({app:"masarefy",v:2,entries:{},customCats:settings.customCats||[]}, key)));
   return topic+"."+key;
 }
-function setCode(c){ cloud.code=c; try{ c?localStorage.setItem("masarefy_code",c):localStorage.removeItem("masarefy_code"); }catch(e){} setSync(); }
+function setCode(c){ cloud.code=c; try{ c?localStorage.setItem("masarefy_code",c):localStorage.removeItem("masarefy_code"); }catch(e){} setSync(); try{ tellNative(); }catch(e){} }
 function openLink(){
   if(mode==="db"){ toast("النسخة دي محفوظة أونلاين على حسابك"); return; }
   let h='<h2>ربط الموبايلين 🔗</h2>';
@@ -1025,9 +1025,13 @@ function askWho(force){
     let n=b.dataset.n;
     if(!n){ d.style.display="none"; n=((await askDialog("اكتب الاسم",{input:true,ok:"حفظ",no:"رجوع"}))||"").trim(); d.style.display=""; if(!n) return; }
     try{ localStorage.setItem("masarefy_devname", n.slice(0,20)); }catch(e){}
-    d.remove(); render(); toast("أهلاً يا "+n);
+    d.remove(); render(); toast("أهلاً يا "+n); tellNative();
   });
 }
+/* 🔔 إشعارات: التطبيق نفسه بيفحص كل ربع ساعة ويطلع إشعار لما الموبايل التاني يعمل حاجة.
+   شغالة لوحدها على موبايل أسامه، وتقدر تشغلها/تقفلها من شاشة السجل */
+function notifOn(){ try{ const v=localStorage.getItem("masarefy_notif"); if(v==="1") return true; if(v==="0") return false; }catch(e){} return devName()==="أسامه"; }
+function tellNative(){ if(window.MasNotify && window.MasNotify.postMessage) window.MasNotify.postMessage(JSON.stringify({code:cloud.code||"", dev:DEV, on:notifOn()})); }
 function trimLogs(){ const ids=Object.keys(logs); if(ids.length<=3000) return; ids.sort((x,y)=>logs[y].t-logs[x].t).slice(3000).forEach(id=>delete logs[id]); }
 function logIt(x, opt){
   opt=opt||{}; const id=opt.id||("l_"+uid());
@@ -1041,6 +1045,7 @@ function openLog(){
   const nm=devName();
   let h='<h2>سجل الحركات 📜</h2><div class="hint" style="text-align:right">كل اللي بيحصل في «'+(country==="ae"?"مصاريف الإمارات":"مصاريف مصر")+'» من الموبايلين: إضافة، مصروف، تعديل، حذف، ميزانيات، سلف، تصفير.</div>'+
     '<div class="lrow" id="lgName"><div class="em">📱</div><div class="t"><b>اسم الموبايل ده في السجل</b><span>'+esc(nm||"مش متسمي — دوس هنا وسمّيه (مثلاً: أسامه)")+'</span></div><div class="a">✏️</div></div>';
+  h+='<div class="lrow" id="lgNotif"><div class="em">🔔</div><div class="t"><b>إشعار لما الموبايل التاني يعمل حاجة</b><span>'+(window.MasNotify?(notifOn()?"شغال ✓ — دوس عشان تقفله":"مقفول — دوس عشان تشغّله"):"محتاج تحدّث تطبيق «مصاريف البيت» نفسه مرة واحدة")+'</span></div><div class="a">'+(window.MasNotify?(notifOn()?"🟢":"⚪"):"")+'</div></div>';
   if(!ls.length) h+='<div class="card empty" style="margin-top:8px"><div class="big">📜</div>لسه مفيش حركات متسجلة.<br>من دلوقتي أي حاجة تتعمل هتظهر هنا.</div>';
   else{
     let lastDay="";
@@ -1055,6 +1060,7 @@ function openLog(){
   }
   openSheet(h);
   $("#lgName").onclick=()=>{ closeSheet(); askWho(true); };
+  $("#lgNotif").onclick=()=>{ if(!window.MasNotify){ toast("نزّل النسخة الجديدة من التطبيق الأول"); return; } try{ localStorage.setItem("masarefy_notif", notifOn()?"0":"1"); }catch(e){} tellNative(); toast(notifOn()?"الإشعارات اشتغلت 🔔":"الإشعارات اتقفلت"); openLog(); };
 }
 /* ---------- 🧹 التصفير: بيمسح حسابات البلد المفتوحة من الموبايلين، ويحتفظ بنسخة ترجّعها ---------- */
 function bakKey(){ return "masarefy_bak_"+country; }
@@ -1121,7 +1127,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261221010000";
+const BUILD="20261221103000";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
@@ -1132,7 +1138,7 @@ setTimeout(checkUpdate, 1500);
 setInterval(checkUpdate, 60000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkUpdate(); });
 
-loadLocal(); render(); setSync(); initDb(); setTimeout(()=>askWho(false), 400);
+loadLocal(); render(); setSync(); initDb(); setTimeout(()=>askWho(false), 400); setTimeout(()=>{ try{ tellNative(); }catch(e){} }, 1500);
 cloudSync();
 setInterval(()=>{ if(!document.hidden) cloudSync(); }, 30000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) cloudSync(); });
