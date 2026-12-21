@@ -86,8 +86,10 @@ void eqCash(BuildContext context, Engine e) {
     }
   }
   for (final x in e.SE()) { var c = 0; final cnt = truthy(x['n']) ? n(x['n']).toInt() : 1; for (var i = 0; i < cnt; i++) { if (!addM(pd(x['d']), i).isAfter(t)) c++; } if (c > 0) add(ms(pd(x['d'])), 'مصروف: ${str(x['w'])}', -n0(x['a']) * c, c > 1 ? '$c مرات' : ''); }
-  if (ws == 'all' || ws == '-') {
-    for (final x in objs(S['dep'])) { if (x['mode'] == 'chq') continue; final s = x['k'] == 't' ? 1 : -1; final a = n0(x['a']);
+  {
+    for (final x in objs(S['dep'])) { if (x['mode'] == 'chq') continue;
+      if (ws != 'all') { final un = truthy(x['uid']) ? e.U(x['uid']) : null; if ((un == null ? '' : str(un['g'])) != (ws == '-' ? '' : ws)) continue; }
+      final s = x['k'] == 't' ? 1 : -1; final a = n0(x['a']);
       if (n0(x['at']) > 0) add(n0(x['at']), '${s > 0 ? 'تأمين من ' : 'تأمين للشركة '}${str(x['w'])}', s * a);
       if (truthy(x['r']) && n0(x['rat']) > 0) add(n0(x['rat']), 'رد تأمين ${str(x['w'])}', -s * a); }
   }

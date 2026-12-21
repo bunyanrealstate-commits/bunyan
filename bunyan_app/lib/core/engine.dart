@@ -102,9 +102,10 @@ class Engine {
       final cnt = truthy(x['n']) ? n(x['n']).toInt() : 1;
       for (var i = 0; i < cnt; i++) { final d = addM(pd(x['d']), i); if (!d.isAfter(t) && iso(d).compareTo(od) > 0) c -= n(x['a']) * f; }
     }
-    if (WS == 'all' || WS == '-') {
+    { // 🔐 التأمين الكاش سيولة معاك لحد ما يترد — بيتحسب في نقدي المجموعة اللي الاستديو بتاعها
       for (final x in objs(S['dep'])) {
         if (x['mode'] == 'chq') continue;
+        if (WS != 'all') { final un = truthy(x['uid']) ? U(x['uid']) : null; final g = un == null ? '' : str(un['g']); if (g != (WS == '-' ? '' : WS)) continue; }
         final s = x['k'] == 't' ? 1 : -1; final a = n0(x['a']);
         if (n0(x['at']) > ot) c += s * a;
         if (truthy(x['r']) && n0(x['rat']) > ot) c -= s * a;
@@ -259,9 +260,10 @@ class Engine {
       if (AM > 0) { final cm = truthy(u['cm']) ? n(u['cm']) : 1.0; add('preCo', -(tot / cm * AM * f)); }
     }
     if (r['preCo']! < 0) { add('accCo', -r['preCo']!); r['preCo'] = 0; }
-    if (WS == 'all' || WS == '-') {
+    {
       for (final x in objs(S['dep'])) {
         if (truthy(x['r']) || x['mode'] == 'chq') continue;
+        if (WS != 'all') { final un = truthy(x['uid']) ? U(x['uid']) : null; if ((un == null ? '' : str(un['g'])) != (WS == '-' ? '' : WS)) continue; }
         if (x['k'] == 't') { add('depH', n0(x['a'])); } else { add('depP', n0(x['a'])); }
       }
     }
@@ -367,6 +369,13 @@ class Engine {
         }
         if (truthy(L['rme']) && truthy(L['router']) && pd(L['start']).isAfter(t)) ev.add({'d': cl(L['start']), 'a': -n(L['router']) * f, 'l': '${str(u['name'])} – راوتر'});
         if (truthy(L['pen']) && !truthy(L['penp']) && truthy(L['exit'])) ev.add({'d': cl(L['exit']), 'a': n(L['pen']) * f, 'l': '${str(u['name'])} – شرط جزائي'});
+      }
+      // 🔐 طلب أسامة: التأمين الكاش سيولة معاك دلوقتي، بس لازم يفكّرك إنه هيترد يوم نهاية العقد
+      for (final x in objs(S['dep'])) {
+        if (x['uid'] != u['id'] || x['k'] != 't' || x['mode'] == 'chq' || truthy(x['r'])) continue;
+        final L = ls.where((q) => q['id'] == x['lid']).firstOrNull; if (L == null) continue;
+        final le = truthy(L['exit']) ? pd(L['exit']) : lend(L);
+        ev.add({'d': cl(iso(le)), 'a': -n0(x['a']) * f, 'l': '${str(u['name'])} – رد تأمين كاش لـ ${str(x['w'])}', '_t': 'deprf', '_u': u, '_dep': x});
       }
       // طلب أسامة (ديسمبر 2026): الاستديو اللي عقد مستأجره هيخلص قبل عقد الشركة هيتأجر تاني —
       // فبنحسب إيجار متوقع بنفس آخر إيجار كل شهر، من بعد نهاية العقد لحد ما عقد الشركة يخلص.

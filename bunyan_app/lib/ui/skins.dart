@@ -231,6 +231,13 @@ Future<void> recordEv(BuildContext context, Map x) async {
     if (!ok) return;
     await Act.rentPaid(u, x['_k'] as int, x['_i'] as int);
     if (context.mounted) toast(context, '✅ اتسجّل استلام ${_m(amt)}');
+  } else if (t == 'deprf') {
+    final d = x['_dep'] as Map;
+    final ok = await confirmDlg(context, '🔐 تسجّل إنك رجّعت\n${str(x['l'])}\n${_m(amt)} درهم كاش؟', ok: '✅ رجّعته');
+    if (!ok) return;
+    d['r'] = Act.td(); d['rat'] = DateTime.now().millisecondsSinceEpoch;
+    await Store.I.save(log: '🔐 رديت التأمين ${_m(amt)} — ${str(d['w'])}');
+    if (context.mounted) toast(context, '✅ اتسجّل رد التأمين');
   } else if (t == 'inst') {
     final src = await pickDlg(context, '💳 دفعت ${str(x['l'])} (${_m(amt)}) منين؟', [['cash', 'من الرصيد'], ['gp', 'من فلوس الشراكة'], ['', 'من بره البرنامج']], 'cash');
     if (src == null) return;
