@@ -124,6 +124,7 @@ class _UnitDetailState extends State<UnitDetail> {
   void dispose() { Store.I.removeListener(_r); super.dispose(); }
 
   Obj get u => Act.unit(str(widget.u['id'])) ?? widget.u;
+  bool _showOld = false; // العقود اللي خلصت مستخبية لحد ما تدوس «إظهار»
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +180,22 @@ class _UnitDetailState extends State<UnitDetail> {
             ])),
             const SizedBox(height: 10),
           ]); }),
-        for (var k = 0; k < objs(u['leases']).length; k++) _lease(k, t),
+        // 👤 الساكن دلوقتي (أو اللي جاي) دايماً فوق، واللي عقودهم خلصت مستخبية ورا زرار «إظهار»
+        ...() {
+          final ls = objs(u['leases']);
+          bool ended(int k) { final L = ls[k]; return truthy(L['exit']) || !Engine.lend(L).isAfter(t); }
+          final cur = [for (var k = 0; k < ls.length; k++) if (!ended(k)) k]..sort((a, b) => str(ls[a]['start']).compareTo(str(ls[b]['start'])));
+          final old = [for (var k = 0; k < ls.length; k++) if (ended(k)) k]..sort((a, b) => str(ls[b]['start']).compareTo(str(ls[a]['start'])));
+          return <Widget>[
+            for (final k in cur) _lease(k, t),
+            if (cur.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(Tr.t('🏠 الاستديو فاضي دلوقتي — مفيش مستأجر ساكن'), style: const TextStyle(color: kMuted, fontWeight: FontWeight.w700))),
+            if (old.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Center(child: TextButton.icon(
+              onPressed: () => setState(() => _showOld = !_showOld),
+              icon: Icon(_showOld ? Icons.visibility_off_outlined : Icons.history_rounded, size: 18),
+              label: Text(_showOld ? Tr.t('إخفاء العقود اللي خلصت') : '${Tr.t('إظهار العقود اللي خلصت')} (${old.length})')))),
+            if (_showOld) for (final k in old) Opacity(opacity: .6, child: _lease(k, t)),
+          ];
+        }(),
       ]),
     ));
   }
