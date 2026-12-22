@@ -10,9 +10,9 @@ const RESOURCES = {"index.html": "dcba966f13a6fd406ab30ac76e3085fa",
 "flutter.js": "f393d3c16b631f36852323de8e583132",
 "assets/AssetManifest.bin": "46298cc2d0a87fb7dd994baebdaae52d",
 "assets/fonts/MaterialIcons-Regular.otf": "bc2a0327c3255d551a913fc719989147",
-"assets/fonts/PlexArabic-700.ttf": "5acc274251237cd71dee0ecafe53a10d",
-"assets/fonts/PlexArabic-500.ttf": "4b4413ae9b68a1fab401fc1090e85b86",
-"assets/fonts/PlexArabic-600.ttf": "aae931b443d6e4143cfc17934271d479",
+"assets/fonts/PlexArabic-700.ttf": "82bbc313e25dd159421e81412681e783",
+"assets/fonts/PlexArabic-500.ttf": "69c48b3fee56371376906c82477206be",
+"assets/fonts/PlexArabic-600.ttf": "284361165be82fb8033f4336243a395a",
 "assets/NOTICES": "1719348ecf422dc1ad8d2271c3b42bb9",
 "assets/AssetManifest.bin.json": "f6c923ee6862fe1e882264de82b1fc77",
 "assets/assets/hq.json": "81130e4b5b7f9f0ee29568f0f84bcac2",
@@ -35,8 +35,8 @@ const RESOURCES = {"index.html": "dcba966f13a6fd406ab30ac76e3085fa",
 "canvaskit/skwasm.wasm": "9f0c0c02b82a910d12ce0543ec130e60",
 "canvaskit/canvaskit.wasm": "1f237a213d7370cf95f443d896176460",
 "favicon.png": "c9a6c3d3596c4cba2f7214be7985d6b6",
-"flutter_bootstrap.js": "355c9fa72bc37c22954473d91c5d5ee7",
-"main.dart.js": "91fb8ad801eb2371505b9aa486494318"};
+"flutter_bootstrap.js": "425d1b046578ee23d7aaf6a5a59c4736",
+"main.dart.js": "23069c6ac23ac368b1d8290922f80676"};
 // The application shell files that are downloaded before a service worker can
 // start.
 const CORE = ["main.dart.js",
