@@ -612,8 +612,9 @@ class UpdTable extends StatelessWidget {
     );
     final ar = _tbS(d, 'tbAr');
     return Container(
-      width: 740, color: const Color(0xFFF8FBF9), padding: const EdgeInsets.only(bottom: 16),
-      child: Directionality(textDirection: TextDirection.ltr, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // أسامة: الصورة لازم تبقى بنسبة 1.6 زي صور المكاتب التانية علشان واتساب يفتحها ويكبّرها صح (مش عريضة ومقطوعة)
+      width: 740, constraints: const BoxConstraints(minHeight: 740 / 1.6), color: const Color(0xFFF8FBF9), padding: const EdgeInsets.only(bottom: 16),
+      child: Directionality(textDirection: TextDirection.ltr, child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           padding: const EdgeInsets.fromLTRB(22, 14, 22, 14),
           decoration: const BoxDecoration(gradient: _band, border: Border(bottom: BorderSide(color: _gold, width: 4))),
@@ -625,6 +626,8 @@ class UpdTable extends StatelessWidget {
         Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (final e in groups.entries) card(e.key, e.value),
           if (groups.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Add villas and units', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, color: kMuted))),
+        ])),
+        Padding(padding: const EdgeInsets.fromLTRB(18, 0, 18, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: _card.copyWith(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0xFFCFE3D6), spreadRadius: 1.5)]),
