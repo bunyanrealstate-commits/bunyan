@@ -101,8 +101,24 @@ class _UpdState extends State<UpdPage> {
       ]),
       if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(msg, style: const TextStyle(color: kMuted, fontSize: 11.5))),
       // المعاينة: الصورة نفسها (بتتعمل منها الصورة اللي بتتبعت)
-      Offstage(offstage: !prev, child: Padding(padding: const EdgeInsets.only(top: 10), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: FittedBox(child: RepaintBoundary(key: key, child: Upd.tpl(D) == 'tb' ? UpdTable(D) : UpdPoster(D, mode)))))),
+      Offstage(offstage: !prev, child: Padding(padding: const EdgeInsets.only(top: 10), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: FittedBox(child: RepaintBoundary(key: key, child: Upd.tpl(D) == 'tb' ? UpdTable(D, onText: _quick, onZone: _quickZone, onVilla: (v) async { await _editVilla(v); await _save(); }, onUnit: (v, a) async { await _editUnit(v, a); await _save(); }) : UpdPoster(D, mode)))))),
+      if (prev) const Padding(padding: EdgeInsets.only(top: 6), child: Text('👆 دوس على أي كلمة في الصورة تغيّرها', textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 12))),
     ]));
+  }
+
+  /// 👆 تعديل من الصورة نفسها: دوسة على الكلمة تفتح خانتها بس
+  Future<void> _quick(List<String> ks) async {
+    const nm = {'tbT': 'العنوان (إنجليزي)', 'tbTa': 'العنوان (عربي)', 'tbHead': 'اسم المنطقة', 'tbAr': 'سطر العقد بالعربي (فاضي = مش هيظهر)', 'tbEn': 'سطر العقد بالإنجليزي', 'tbName': 'الاسم', 'tbPh': 'الرقم'};
+    final o = await formDlg(context, ks.length == 1 ? 'غيّر ${nm[ks.first]}' : 'غيّر الكلام', [for (final k in ks) FieldSpec(k, nm[k]!, v: _tbS(d!, k))]);
+    if (o == null) return;
+    for (final k in ks) { d![k] = (o[k] ?? '').trim(); }
+    await _save('✅ اتغيّر');
+  }
+  Future<void> _quickZone(String zone, List<Map> vs) async {
+    final o = await formDlg(context, 'غيّر رقم الحوض', [FieldSpec('z', 'رقم الحوض (مثال: Zone 16)', v: zone)]);
+    if (o == null) return;
+    for (final v in vs) { v['zone'] = (o['z'] ?? '').trim(); }
+    await _save('✅ اتغيّر');
   }
 
   /* ───── الكروت الستة ───── */
@@ -574,7 +590,14 @@ class UpdPoster extends StatelessWidget {
 /* ═══════════ الجدول البسيط: كل حوض في كارت لوحده • Villa No • Unit • Description • Price ═══════════ */
 class UpdTable extends StatelessWidget {
   final Map d;
-  const UpdTable(this.d, {super.key});
+  /// 👆 لما تدوس على كلمة في المعاينة (null = صورة بس)
+  final void Function(List<String> keys)? onText;
+  final void Function(String zone, List<Map> villas)? onZone;
+  final void Function(Map<String, dynamic> v)? onVilla;
+  final void Function(Map<String, dynamic> v, Map<String, dynamic> a)? onUnit;
+  const UpdTable(this.d, {super.key, this.onText, this.onZone, this.onVilla, this.onUnit});
+  static Widget _tap(VoidCallback? on, Widget w) => on == null ? w : GestureDetector(behavior: HitTestBehavior.opaque, onTap: on, child: w);
+  Widget _txt(List<String> ks, Widget w) => _tap(onText == null ? null : () => onText!(ks), w);
   static const _gold = Color(0xFFDDBB64), _ink = Color(0xFF0F2E2B), _mid = Color(0xFF2B6E62), _rd = Color(0xFFB91C1C);
   static const _band = LinearGradient(colors: [Color(0xFF2F7466), Color(0xFF3E9277), Color(0xFF6DBE7E)], stops: [0, .55, 1], begin: Alignment(-1, -.2), end: Alignment(1, .2));
   static const _lnH = BorderSide(color: Color(0xFFD3E6DA), width: 1.5), _ln = BorderSide(color: Color(0xFFE3EEE7), width: 1.5);
@@ -599,9 +622,9 @@ class UpdTable extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF3A8A76), Color(0xFF4FA07F)]), border: Border(bottom: BorderSide(color: _gold, width: 2))),
           child: Row(children: [
-            Expanded(child: Text(_tbHead(d), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 1))),
-            if (zone.isNotEmpty) Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF2DA92), _gold]), borderRadius: BorderRadius.circular(99)),
-              child: Text(zone, style: const TextStyle(color: Color(0xFF2B5A50), fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 1))),
+            Expanded(child: _txt(const ['tbHead'], Text(_tbHead(d), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 1)))),
+            if (zone.isNotEmpty) _tap(onZone == null ? null : () => onZone!(zone, [for (final r in rows) r[0] as Map]), Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF2DA92), _gold]), borderRadius: BorderRadius.circular(99)),
+              child: Text(zone, style: const TextStyle(color: Color(0xFF2B5A50), fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 1)))),
           ]),
         ),
         Table(columnWidths: cw, defaultVerticalAlignment: TableCellVerticalAlignment.middle, border: const TableBorder(horizontalInside: _ln, verticalInside: _ln), children: [
@@ -615,20 +638,20 @@ class UpdTable extends StatelessWidget {
       // أسامة: الصورة لازم تبقى بنسبة 1.6 زي صور المكاتب التانية علشان واتساب يفتحها ويكبّرها صح (مش عريضة ومقطوعة)
       width: 740, constraints: const BoxConstraints(minHeight: 740 / 1.6), color: const Color(0xFFF8FBF9), padding: const EdgeInsets.only(bottom: 16),
       child: Directionality(textDirection: TextDirection.ltr, child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(
+        _txt(const ['tbT', 'tbTa'], Container(
           padding: const EdgeInsets.fromLTRB(22, 14, 22, 14),
           decoration: const BoxDecoration(gradient: _band, border: Border(bottom: BorderSide(color: _gold, width: 4))),
           child: Column(children: [
             Text(_tbS(d, 'tbT').toUpperCase(), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: 4)),
             Text(_tbS(d, 'tbTa'), textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: const TextStyle(color: Color(0xFFFFF1C4), fontSize: 18, fontWeight: FontWeight.w700)),
           ]),
-        ),
+        )),
         Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (final e in groups.entries) card(e.key, e.value),
           if (groups.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Add villas and units', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, color: kMuted))),
         ])),
         Padding(padding: const EdgeInsets.fromLTRB(18, 0, 18, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(
+          _txt(const ['tbEn', 'tbAr'], Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: _card.copyWith(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0xFFCFE3D6), spreadRadius: 1.5)]),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -639,8 +662,8 @@ class UpdTable extends StatelessWidget {
                 Text(_tbS(d, 'tbEn'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _ink)),
               ])),
             ]),
-          ),
-          Container(
+          )),
+          _txt(const ['tbName', 'tbPh'], Container(
             margin: const EdgeInsets.only(top: 10), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
             decoration: BoxDecoration(gradient: _band, borderRadius: BorderRadius.circular(14)),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -648,7 +671,7 @@ class UpdTable extends StatelessWidget {
               Container(width: 1.5, height: 20, margin: const EdgeInsets.symmetric(horizontal: 14), color: const Color(0x73FFFFFF)),
               Text(_tbS(d, 'tbPh'), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: 2)),
             ]),
-          ),
+          )),
         ])),
       ])),
     );
@@ -662,16 +685,17 @@ class UpdTable extends StatelessWidget {
     final cs = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink);
     // الوصف: أول جزء تقيل والباقي أهدى (Studio · Ground Floor)
     final ds = Upd.tbDesc(a).split(RegExp(r'\s+[–·-]\s+'));
+    final onU = onUnit == null ? null : () => onUnit!(v as Map<String, dynamic>, a as Map<String, dynamic>);
     return TableRow(children: [
-      cell(Text(vn, textAlign: TextAlign.center, style: cs), first: true),
-      cell(Container(width: 30, height: 30, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xFFEAF4EE), shape: BoxShape.circle, border: Border.all(color: const Color(0xFF9FCBAE), width: 1.5)),
-          child: Text(str(a['no']).isEmpty ? '—' : str(a['no']), style: TextStyle(color: bk ? ink : const Color(0xFF1E4B48), fontSize: 16, fontWeight: FontWeight.w700)))),
-      cell(Text.rich(TextSpan(children: [
+      _tap(onVilla == null ? null : () => onVilla!(v as Map<String, dynamic>), cell(Text(vn, textAlign: TextAlign.center, style: cs), first: true)),
+      _tap(onU, cell(Container(width: 30, height: 30, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xFFEAF4EE), shape: BoxShape.circle, border: Border.all(color: const Color(0xFF9FCBAE), width: 1.5)),
+          child: Text(str(a['no']).isEmpty ? '—' : str(a['no']), style: TextStyle(color: bk ? ink : const Color(0xFF1E4B48), fontSize: 16, fontWeight: FontWeight.w700))))),
+      _tap(onU, cell(Text.rich(TextSpan(children: [
         TextSpan(text: ds.first, style: cs),
         if (ds.length > 1) TextSpan(text: ' · ${ds.skip(1).join(' · ')}', style: cs.copyWith(fontWeight: FontWeight.w600, color: bk ? ink : const Color(0xFF3E5B56))),
-      ]), textAlign: TextAlign.left), left: true),
-      cell(bk ? const Text('BOOKED', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _rd, letterSpacing: 2))
-          : Text(pr == 0 ? '—' : Upd.nf(pr), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _rd))),
+      ]), textAlign: TextAlign.left), left: true)),
+      _tap(onU, cell(bk ? const Text('BOOKED', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _rd, letterSpacing: 2))
+          : Text(pr == 0 ? '—' : Upd.nf(pr), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _rd)))),
     ]);
   }
 }
