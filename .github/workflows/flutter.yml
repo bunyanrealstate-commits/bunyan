@@ -30,6 +30,8 @@ jobs:
           cp android_overrides/web/Icon-*.png web/icons/ && cp android_overrides/web/favicon.png web/favicon.png
           # ML Kit (قراية الهوية): بنستخدم الحروف اللاتيني بس — باقي اللغات مش موجودة
           printf '%s\n' '-dontwarn com.google.mlkit.vision.text.chinese.**' '-dontwarn com.google.mlkit.vision.text.devanagari.**' '-dontwarn com.google.mlkit.vision.text.japanese.**' '-dontwarn com.google.mlkit.vision.text.korean.**' >> android/app/proguard-rules.pro
+          # 🔔 الإشعارات المجدولة: من غير القواعد دي R8 بيشيل الـ Signature وكل الجدولة بتقع بـ "Missing type parameter"
+          printf '%s\n' '-keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod' '-keep class com.dexterous.** { *; }' '-keep class com.google.gson.** { *; }' '-keep class * extends com.google.gson.reflect.TypeToken { *; }' >> android/app/proguard-rules.pro
           python3 - <<'PY'
           p='android/app/src/main/AndroidManifest.xml';s=open(p).read()
           f='<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="bnyapp"/></intent-filter>'
@@ -37,7 +39,7 @@ jobs:
           if 'REQUEST_INSTALL_PACKAGES' not in s: s=s.replace('<application','<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>\n    <application',1)
           if 'UpdRx' not in s: s=s.replace('</application>','<receiver android:name=".UpdRx" android:exported="false"/></application>',1)
           if '.Reopen' not in s: s=s.replace('</application>','<receiver android:name=".Reopen" android:exported="false"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver></application>',1)
-          for perm in ['POST_NOTIFICATIONS','SCHEDULE_EXACT_ALARM','USE_EXACT_ALARM','RECEIVE_BOOT_COMPLETED','VIBRATE','WAKE_LOCK']:
+          for perm in ['POST_NOTIFICATIONS','SCHEDULE_EXACT_ALARM','USE_EXACT_ALARM','RECEIVE_BOOT_COMPLETED','VIBRATE','WAKE_LOCK','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']:
               if 'android.permission.'+perm not in s: s=s.replace('<application','<uses-permission android:name="android.permission.'+perm+'"/>\n    <application',1)
           if 'ScheduledNotificationReceiver' not in s: s=s.replace('</application>','<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/><receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.QUICKBOOT_POWERON"/><action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/></intent-filter></receiver></application>',1)
           if 'com.bunyan.furnished' not in s: s=s.replace('<queries>','<queries><package android:name="com.bunyan.furnished"/>',1) if '<queries>' in s else s.replace('</manifest>','<queries><package android:name="com.bunyan.furnished"/></queries></manifest>',1)

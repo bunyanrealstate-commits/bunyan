@@ -8,6 +8,7 @@ import '../core/store.dart';
 import '../core/engine.dart';
 import '../core/js.dart';
 import '../core/actions.dart';
+import '../core/reminders.dart';
 import '../core/native.dart';
 import 'theme.dart';
 import 'shell.dart';
@@ -190,6 +191,8 @@ class NotifPage extends StatelessWidget {
               const SizedBox(height: 6),
               const Text('📲 التطبيق بيبعتلك إشعار على الموبايل في نفس المواعيد دي حتى لو مقفول.', style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
+              OutlinedButton(onPressed: () async { final m = await Rem.test(); if (ctx.mounted) toast(ctx, m); }, child: Text(Tr.t('جرّب إشعار'))),
+              const SizedBox(height: 6),
               OutlinedButton(onPressed: () => Navigator.of(ctx).push(MaterialPageRoute(builder: (_) => const RemindersPage())), child: Text(Tr.t('⏰ تذكيراتي الخاصة'))),
               const SizedBox(height: 6),
               OutlinedButton(onPressed: () => _wab(ctx), child: Text(str(Store.I.S['wab']).isEmpty ? Tr.t('📞 رقم واتساب الأعمال (بيظهر في رسائل التذكير)') : '📞 رقمي في الرسائل: ${str(Store.I.S['wab'])}')),

@@ -28,6 +28,9 @@ class MainActivity : FlutterFragmentActivity() {
                 "version" -> res.success(try { val pi = packageManager.getPackageInfo(packageName, 0); if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong() } catch (e: Exception) { 0L })
                 "canInstall" -> res.success(if (Build.VERSION.SDK_INT >= 26) packageManager.canRequestPackageInstalls() else true)
                 "installPerm" -> { try { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName"))); res.success(true) } catch (e: Exception) { res.success(false) } }
+                "notifOk" -> res.success(androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled())
+                "notifSettings" -> { try { startActivity(if (Build.VERSION.SDK_INT >= 26) Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName) else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))); res.success(true) } catch (e: Exception) { res.success(false) } }
+                "battery" -> res.success(battery(call.argument<Boolean>("force") == true))
                 "updStatus" -> { val sp = getSharedPreferences("bny_upd", MODE_PRIVATE); res.success(sp.getString("st", "")) }
                 "install" -> { try { install(File(call.argument<String>("path")!!)); res.success(true) } catch (e: Exception) { res.success(false) } }
                 else -> res.notImplemented()
@@ -38,6 +41,18 @@ class MainActivity : FlutterFragmentActivity() {
         super.onNewIntent(intent)
         val d = intent.dataString
         if (d != null) { link = d; ch?.invokeMethod("ping", null) }
+    }
+
+    /** أونر/هواوي بيوقفوا المنبهات لو التطبيق تحت توفير البطارية — بنسأل مرة واحدة (true = مسموح خلاص) */
+    private fun battery(force: Boolean): Boolean {
+        if (Build.VERSION.SDK_INT < 23) return true
+        val pm = getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+        if (pm.isIgnoringBatteryOptimizations(packageName)) return true
+        val sp = getSharedPreferences("bny_notif", MODE_PRIVATE)
+        if (!force && sp.getBoolean("batAsked", false)) return false
+        sp.edit().putBoolean("batAsked", true).apply()
+        try { startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+        return false
     }
 
     /** تحديث لوحده: أول مرة أندرويد بيسأل، وبعد كده بيتسطّب من غير ما تعمل حاجة */

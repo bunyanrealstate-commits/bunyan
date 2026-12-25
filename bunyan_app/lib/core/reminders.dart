@@ -14,6 +14,7 @@ import 'daily.dart';
 class Rem {
   static final _n = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
+  static const _ch = MethodChannel('bny/link');
   /// 📋 لما تدوس على إشعار تقرير اليوم
   static void Function()? onDaily;
   static bool launchDaily = false;
@@ -50,9 +51,10 @@ class Rem {
     await _n.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')), onDidReceiveNotificationResponse: (r) { if (r.payload == 'daily') onDaily?.call(); });
     try { final l = await _n.getNotificationAppLaunchDetails(); if (l?.didNotificationLaunchApp == true && l?.notificationResponse?.payload == 'daily') launchDaily = true; } catch (_) {}
     final a = _n.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    await a?.requestNotificationsPermission();
-    await a?.requestExactAlarmsPermission();
     _ready = true;
+    try { await a?.requestNotificationsPermission(); } catch (_) {}
+    try { await a?.requestExactAlarmsPermission(); } catch (_) {}
+    try { await _ch.invokeMethod('battery'); } catch (_) {}
   }
 
   /// نعيد جدولة كل التذكيرات الشغالة (لحد 60 جاية)
@@ -68,10 +70,14 @@ class Rem {
     } catch (_) {}
   }
 
-  static Future<int> schedule() async {
+  /// الجدولة واحدة واحدة: لو اتنين اشتغلوا مع بعض كل واحد بيمسح شغل التاني
+  static Future<int> _q = Future.value(0);
+  static Future<int> schedule() => _q = _q.then((_) => _schedule()).catchError((_) => 0);
+
+  static Future<int> _schedule() async {
     if (kIsWeb) return 0;
     await init();
-    await _n.cancelAll();
+    try { await _n.cancelAll(); } catch (_) {} // مايوقفش الجدولة لو المسح وقع
     // بنيان الجديد بياناته منفصلة عن القديم — فبيرن لوحده دايماً (الأساسي ونسخة حكيم)
     final now = DateTime.now().millisecondsSinceEpoch; var k = 0;
     const det = NotificationDetails(android: AndroidNotificationDetails('bny_rem', 'تذكيراتي', channelDescription: 'تذكيرات بنيان', importance: Importance.max, priority: Priority.high, playSound: true, enableVibration: true));
@@ -164,8 +170,20 @@ class Rem {
   static void later() { if (kIsWeb) return; _deb?.cancel(); _deb = Timer(const Duration(seconds: 4), _run); }
   static Future<void> _run() async { if (_busy) { _again = true; return; } _busy = true; try { await schedule(); } catch (_) {} _busy = false; if (_again) { _again = false; later(); } }
 
-  static Future<void> test() async {
+  /// تجربة: إشعار دلوقتي + إشعار مجدول بعد دقيقة (ده اللي بيثبت إنها شغالة والتطبيق مقفول). بترجّع رسالة للمستخدم
+  static Future<String> test() async {
+    if (kIsWeb) return 'الإشعارات بتشتغل في تطبيق الأندرويد بس';
     await init();
+    try {
+      if (await _ch.invokeMethod<bool>('notifOk') == false) { await _ch.invokeMethod('notifSettings'); return 'الإشعارات مقفولة لبنيان — شغّلها من الصفحة اللي اتفتحت'; }
+    } catch (_) {}
+    try { await _ch.invokeMethod('battery', {'force': true}); } catch (_) {}
+    try {
+      await _n.zonedSchedule(998, '🔔 تجربة بعد دقيقة', 'الإشعارات شغالة حتى والتطبيق مقفول ✅', tz.TZDateTime.now(tz.local).add(const Duration(minutes: 1)),
+        const NotificationDetails(android: AndroidNotificationDetails('bny_alerts', 'تنبيهات بنيان', channelDescription: 'الإيجارات والأقساط والعقود', importance: Importance.max, priority: Priority.high)),
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle, uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime);
+    } catch (e) { return 'الجدولة وقعت: $e'; }
     await _n.show(999, '🔔 تجربة', 'التذكيرات شغالة ✅', const NotificationDetails(android: AndroidNotificationDetails('bny_rem', 'تذكيراتي', importance: Importance.max, priority: Priority.high)));
+    return 'جالك إشعار دلوقتي، والتاني بعد دقيقة — اقفل التطبيق واستناه';
   }
 }
