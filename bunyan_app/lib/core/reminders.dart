@@ -48,7 +48,7 @@ class Rem {
     if (kIsWeb || _ready) return;
     tzd.initializeTimeZones();
     try { tz.setLocalLocation(tz.getLocation('Asia/Dubai')); } catch (_) {}
-    await _n.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')), onDidReceiveNotificationResponse: (r) { if (r.payload == 'daily') onDaily?.call(); });
+    await _n.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_notif')), onDidReceiveNotificationResponse: (r) { if (r.payload == 'daily') onDaily?.call(); });
     try { final l = await _n.getNotificationAppLaunchDetails(); if (l?.didNotificationLaunchApp == true && l?.notificationResponse?.payload == 'daily') launchDaily = true; } catch (_) {}
     final a = _n.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     _ready = true;
