@@ -304,7 +304,7 @@ class _UpdState extends State<UpdPage> {
   Future<void> _editUnit(Map<String, dynamic> v, Map<String, dynamic>? a0) async {
     final D = d!; final P = Upd.PM(D); final a = a0 ?? <String, dynamic>{'floor': 'G', 'type': 'st', 'furn': mode == 'f'};
     var fl = str(a['floor']).isEmpty ? 'G' : str(a['floor']), ty = str(a['type']).isEmpty ? 'st' : str(a['type']);
-    var furn = truthy(a['furn']), bk = truthy(a['booked']), hd = truthy(a['hide']);
+    var furn = truthy(a['furn']), bk = truthy(a['booked']), hd = truthy(a['hide']), nw = truthy(a['nw']);
     final c = {for (final k in ['no', 'tx', 'price', 'mo', 'note', 'desc', 'p1', 'p2', 'p3', 'p4']) k: TextEditingController(text: str(a[k]) == '0' ? '' : str(a[k]))};
     InputDecoration dec(String l) => InputDecoration(labelText: l, border: const OutlineInputBorder(), isDense: true);
     final n = P['n'] as int;
@@ -329,13 +329,14 @@ class _UpdState extends State<UpdPage> {
         TextField(controller: c['desc'], decoration: dec('الوصف في الجدول البسيط (Description) — فاضي = ${Upd.tbDesc(a)}')),
         CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true, value: furn, onChanged: (x) => ss(() => furn = x!), title: const Text('مفروشة')),
         CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true, value: bk, onChanged: (x) => ss(() => bk = x!), title: const Text('محجوزة (BOOKED)')),
+        CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true, value: nw, onChanged: (x) => ss(() => nw = x!), title: const Text('جديد (NEW)')),
         CheckboxListTile(contentPadding: EdgeInsets.zero, dense: true, value: hd, onChanged: (x) => ss(() => hd = x!), title: const Text('اخفيها من الصورة مؤقتاً')),
       ])),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ'))],
     ))));
     if (ok != true) return;
     num nn(String k) { final x = double.tryParse(c[k]!.text.replaceAll(',', '').trim()) ?? 0; return x == x.roundToDouble() ? x.toInt() : x; }
-    a['floor'] = fl; a['type'] = ty; a['no'] = c['no']!.text.trim(); a['tx'] = ty == 'x' ? c['tx']!.text.trim() : ''; a['furn'] = furn; a['booked'] = bk; a['hide'] = hd;
+    a['floor'] = fl; a['type'] = ty; a['no'] = c['no']!.text.trim(); a['tx'] = ty == 'x' ? c['tx']!.text.trim() : ''; a['furn'] = furn; a['booked'] = bk; a['hide'] = hd; a['nw'] = nw;
     a['price'] = P['m'] == 'sep' ? nn('p1') : nn('price'); for (var i = 1; i <= 4; i++) { if (P['m'] == 'sep') a['p$i'] = nn('p$i'); }
     a['mo'] = nn('mo'); a['note'] = c['note']!.text.trim(); a['desc'] = c['desc']!.text.trim();
     if (a0 == null) { a['id'] = Upd.uid(); a['at'] = DateTime.now().millisecondsSinceEpoch; ((v['units'] as List?) ?? (v['units'] = <dynamic>[])).add(a); }
@@ -738,6 +739,9 @@ class UpdTable extends StatelessWidget {
       _tap(onU, cell(Text.rich(TextSpan(children: [
         TextSpan(text: ds.first, style: cs),
         if (ds.length > 1) TextSpan(text: ' · ${ds.skip(1).join(' · ')}', style: cs.copyWith(fontWeight: FontWeight.w600, color: bk ? ink : const Color(0xFF3E5B56))),
+        // 🆕 علامة NEW — أسامة بيحطها ويشيلها بإيده من خانة الشقة، وبتختفي لو محجوزة
+        if (truthy(a['nw']) && !bk) WidgetSpan(alignment: PlaceholderAlignment.middle, child: Container(margin: const EdgeInsets.only(left: 12), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: _gold, borderRadius: BorderRadius.circular(99)),
+            child: const Text('NEW', style: TextStyle(color: Color(0xFF1E4B48), fontSize: 13, fontWeight: FontWeight.w700, letterSpacing: .5)))),
       ]), textAlign: TextAlign.left), left: true)),
       _tap(onU, cell(bk ? const Text('BOOKED', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _rd, letterSpacing: 2))
           : Text(pr == 0 ? '—' : Upd.nf(pr), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: _rd)))),

@@ -46,6 +46,25 @@ void main() {
     expect(find.descendant(of: find.byType(UpdTable), matching: find.text('Al Shamkha')), findsOneWidget);
     await t.pump(const Duration(seconds: 6));
   });
+  testWidgets('علامة NEW تتحط وتتشال وتختفي مع الحجز', (t) async {
+    SharedPreferences.setMockInitialValues({'bny_upd_u': jsonEncode({'at': 1, 'villas': [{'id': 'v1', 'name': 'al bariki', 'zone': 'Zone 21', 'units': [{'id': 'a1', 'no': '8', 'type': 'st', 'floor': '1', 'mo': 3800}]}]})});
+    await Store.I.initTest(<String, dynamic>{'units': [], 'groups': []});
+    t.view.physicalSize = const Size(1080, 2340); t.view.devicePixelRatio = 2.625; addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(theme: bunyanTheme(), home: const UpdPage())); await t.pumpAndSettle();
+    await t.tap(find.text('شوف الصورة')); await t.pumpAndSettle();
+    Finder inT(String x) => find.descendant(of: find.byType(UpdTable), matching: find.text(x));
+    Future<void> flip(String opt, String at) async {
+      await t.ensureVisible(inT(at)); await t.pumpAndSettle(); await t.tap(inT(at)); await t.pumpAndSettle();
+      await t.ensureVisible(find.text(opt)); await t.pumpAndSettle(); await t.tap(find.text(opt)); await t.pumpAndSettle();
+      await t.tap(find.text('حفظ')); await t.pumpAndSettle();
+    }
+    expect(inT('NEW'), findsNothing);
+    await flip('جديد (NEW)', '3,800'); expect(inT('NEW'), findsOneWidget);
+    await flip('محجوزة (BOOKED)', '3,800'); expect(inT('NEW'), findsNothing);
+    await flip('محجوزة (BOOKED)', 'BOOKED'); expect(inT('NEW'), findsOneWidget);
+    await flip('جديد (NEW)', '3,800'); expect(inT('NEW'), findsNothing);
+    await t.pump(const Duration(seconds: 6));
+  });
   test('اسم الفيلا ورقمها والصورة', () {
     expect(Upd.vName({'name': 'VILLA AL RASHED 44'}), 'VILLA AL RASHED'); expect(Upd.vNo({'name': 'VILLA AL RASHED 44'}), '44');
     expect(Upd.vName({'name': 'Villa al bariki'}), 'Villa al bariki'); expect(Upd.vNo({'name': 'Villa al bariki'}), ''); expect(Upd.vNo({'name': 'x 4', 'vno': '12'}), '12');
