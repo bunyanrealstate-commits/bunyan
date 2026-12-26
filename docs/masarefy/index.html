@@ -138,7 +138,8 @@ header .sub{font-size:12px;color:var(--muted)}
 .sheet .row2 .btn{flex:1}
 .btn.ghost{background:var(--bg);color:var(--ink)}
 .btn.del{background:transparent;color:var(--red);border:1px solid var(--red)}
-.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:-2px 0 10px}
+.tools button[hidden]{display:none}
+.tools{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:-2px 0 10px}
 .tools button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 2px;font:700 11px "Cairo";cursor:pointer;box-shadow:var(--shadow)}
 .tools button b{display:block;font-size:16px;line-height:1.2}
 .hero .debtline{font-size:11px;opacity:.9;margin-top:6px;position:relative;z-index:1}
@@ -195,7 +196,7 @@ header .sub{font-size:12px;color:var(--muted)}
     <button id="tRec"><b>🔁</b>المتكرر</button>
     <button id="tDebt"><b>🤝</b>ليك وعليك</button>
     <button id="tLog"><b>📜</b>السجل</button>
-    <button id="tReset"><b>🧹</b>تصفير</button>
+    <button id="tReset" hidden><b>↩️</b>رجّع</button>
   </div>
 
   <div class="card">
@@ -746,6 +747,7 @@ function render(){
   $("#next").style.opacity = $("#next").disabled?.35:1;
 
   const v = $("#view");
+  $("#tReset").hidden=!getBak();
   $("#finder").hidden = tab!=="list"; if(tab==="list") drawChips();
   if(tab==="list"){
     const nq=norm(query);
@@ -1184,42 +1186,12 @@ function openLog(){
   if($("#lgAuto")) $("#lgAuto").onclick=()=>window.MasNotify.postMessage(JSON.stringify({act:"autostart"}));
   $("#lgNotif").onclick=()=>{ if(!window.MasNotify){ toast("نزّل النسخة الجديدة من التطبيق الأول"); return; } try{ localStorage.setItem("masarefy_notif", notifOn()?"0":"1"); }catch(e){} tellNative(); toast(notifOn()?"الإشعارات اشتغلت 🔔":"الإشعارات اتقفلت"); openLog(); };
 }
-/* ---------- 🧹 التصفير: بيمسح حسابات البلد المفتوحة من الموبايلين، ويحتفظ بنسخة ترجّعها ---------- */
+/* ---------- ↩️ التصفير اتشال بطلب أسامه. فاضل بس ترجيع اللي اتمسح في تصفير قديم، لو نسخته لسه على الموبايل ---------- */
 function bakKey(){ return "masarefy_bak_"+country; }
 function getBak(){ try{ const b=JSON.parse(localStorage.getItem(bakKey())||"null"); return b&&b.t?b:null; }catch(e){ return null; } }
 function openReset(){
-  const name=country==="ae"?"مصاريف الإمارات":"مصاريف مصر";
-  const es=Object.values(entries).filter(e=>!e.del && inCn(e));
-  const rs=(settings.recurring||[]).filter(r=>!r.del && inCn(r));
-  const ds=(settings.debts||[]).filter(d=>!d.del && inCn(d));
-  const bk=Object.keys((settings.budgets&&settings.budgets.v)||{}).filter(k=>(k.indexOf("ae_")===0)===(country==="ae"));
-  const bak=getBak();
-  let h='<h2>تصفير «'+name+'» 🧹</h2>'+
-    '<div class="hint" style="text-align:right;font-size:13px">التصفير بيرجّع «معايا دلوقتي» صفر ويمسح من الموبايلين:</div>'+
-    '<div class="card" style="margin-top:8px">'+
-      '<div class="lrow"><div class="em">🧾</div><div class="t"><b>الحركات (فلوس ومصاريف)</b></div><div class="a">'+es.length+'</div></div>'+
-      '<div class="lrow"><div class="em">🔁</div><div class="t"><b>المتكرر كل شهر</b></div><div class="a">'+rs.length+'</div></div>'+
-      '<div class="lrow"><div class="em">🤝</div><div class="t"><b>ليك وعليك (السلف والفلوس اللي هتيجي)</b></div><div class="a">'+ds.length+'</div></div>'+
-      '<div class="lrow"><div class="em">🎯</div><div class="t"><b>الميزانيات</b></div><div class="a">'+bk.length+'</div></div>'+
-    '</div>'+
-    '<div class="hint">'+(country==="ae"?"مصاريف مصر":"مصاريف الإمارات")+' مش هتتلمس، والبنود اللي ضفتها وسجل الحركات هيفضلوا.</div>'+
-    '<button class="btn out go" id="rsGo">🧹 صفّر '+name+'</button>';
-  if(bak) h+='<button class="btn ghost go" id="rsUndo">↩️ رجّع اللي اتمسح في آخر تصفير ('+esc(dayLabel(dateKey(new Date(bak.t))))+')</button>';
-  openSheet(h);
-  $("#rsGo").onclick=async()=>{
-    if(!es.length && !rs.length && !ds.length && !bk.length){ toast("مفيش حاجة تتصفر"); return; }
-    if(!await askDialog("متأكد؟ «"+name+"» هتبدأ من الصفر على الموبايلين.",{ok:"أيوه صفّر",no:"لأ",danger:true})) return;
-    const now=Date.now(), bv=(settings.budgets&&settings.budgets.v)||{};
-    const bak={t:now, entries:es, recurring:rs, debts:ds, budgets:{}}; bk.forEach(k=>bak.budgets[k]=bv[k]);
-    try{ localStorage.setItem(bakKey(), JSON.stringify(bak)); }catch(e){}
-    es.forEach(e=>{ entries[e.id]={id:e.id, del:true, u:now}; });
-    const rIds=new Set(rs.map(r=>r.id)), dIds=new Set(ds.map(d=>d.id));
-    settings.recurring=(settings.recurring||[]).map(r=>rIds.has(r.id)?{id:r.id,del:true,u:now}:r);
-    settings.debts=(settings.debts||[]).map(d=>dIds.has(d.id)?{id:d.id,del:true,u:now}:d);
-    if(bk.length){ const nv=Object.assign({},bv); bk.forEach(k=>delete nv[k]); settings.budgets={v:nv,u:now}; }
-    logIt("🧹 صفّر «"+name+"» — اتمسح "+es.length+" حركة"+(rs.length?" و"+rs.length+" متكرر":"")+(ds.length?" و"+ds.length+" سلفة":"")+(bk.length?" و"+bk.length+" ميزانية":""));
-    putSettings(); closeSheet(); toast("اتصفّر ✓ — تقدر ترجّعه من نفس الزرار");
-  };
+  const bak=getBak(); if(!bak) return;
+  openSheet('<h2>رجّع اللي اتمسح ↩️</h2><div class="hint" style="text-align:right;font-size:13px">فيه '+(bak.entries||[]).length+' حركة اتمسحت في تصفير يوم '+esc(dayLabel(dateKey(new Date(bak.t))))+' في «'+(country==="ae"?"مصاريف الإمارات":"مصاريف مصر")+'».</div><button class="btn in go" id="rsUndo">رجّعهم</button>');
   if(bak) $("#rsUndo").onclick=async()=>{
     if(!await askDialog("ترجّع كل اللي اتمسح في آخر تصفير؟",{ok:"رجّع",no:"لأ"})) return;
     const now=Date.now();
@@ -1252,7 +1224,7 @@ $("#q").onkeydown=e=>{ if(e.key==="Enter") $("#q").blur(); };
 $("#qX").onclick=()=>{ query=""; $("#q").value=""; $("#qX").hidden=true; render(); };
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261226235000";
+const BUILD="20261226235500";
 let lastChk=0;
 function checkUpdate(){
   if(document.hidden || Date.now()-lastChk<50000) return; lastChk=Date.now();
