@@ -310,13 +310,22 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 
 /* ---------- storage ---------- */
 function saveLocal(){
-  try{ localStorage.setItem("masarefy_v1", JSON.stringify({entries, settings, logs, seens})); }catch(e){}
+  const js=JSON.stringify({entries, settings, logs, seens});
+  try{ localStorage.setItem("masarefy_v1", js); }catch(e){ setTimeout(()=>toast("⚠️ الموبايل مش قادر يحفظ — فضّي مساحة"),0); return; }
+  // نسخة كل يوم على الموبايل نفسه (آخر 3 أيام)، ومابتتاخدش من بيانات فاضية
+  if(!Object.keys(entries).length) return;
+  try{ const day=Math.floor(Date.now()/86400e3), k="masarefy_snap"+(day%3), m=k+"_d"; if(localStorage.getItem(m)!==String(day)){ localStorage.setItem(k, js); localStorage.setItem(m, String(day)); } }catch(e){}
 }
 function loadLocal(){
   try{
-    const raw = localStorage.getItem("masarefy_v1");
-    if(raw){
-      const o=JSON.parse(raw); entries={}; settings={customCats:[]};
+    let raw = localStorage.getItem("masarefy_v1"), ok=null;
+    try{ ok=raw?JSON.parse(raw):null; }catch(e){ try{ localStorage.setItem("masarefy_bad", raw); }catch(_){} }
+    if(!ok || typeof ok!=="object"){   // الملف تلف أو ضاع: رجّع أحدث نسخة يومية
+      ok=null; const L=[0,1,2].map(i=>[+localStorage.getItem("masarefy_snap"+i+"_d")||0,i]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]);
+      for(const x of L){ try{ ok=JSON.parse(localStorage.getItem("masarefy_snap"+x[1])); if(ok) break; }catch(e){} }
+    }
+    if(ok){
+      const o=ok; entries={}; settings={customCats:[]};
       Object.keys(o.entries||{}).forEach(id=>{ const e=cleanEntry(id, Object.assign({u:0},o.entries[id])); if(e) entries[id]=e; });
       ((o.settings&&o.settings.customCats)||[]).forEach(c0=>{ const c=cleanCat(c0); if(c) settings.customCats.push(c); });
       const st=o.settings||{};
@@ -428,53 +437,66 @@ async function publish(topic, text){
   const r=await netFetch(NTFY+topic,{method:"POST",body:text});
   if(!r.ok) throw new Error("رد السيرفر "+r.status);
 }
+function markGot(topic,o){   // اللي وصل من التاني زي ما هو عندي مش محتاج يتبعت تاني
+  const m=sentMap(topic); [["e",entries,o.entries],["l",logs,o.logs]].forEach(([p,mine,got])=>{ Object.keys(got||{}).forEach(id=>{ const x=mine[id], g=got[id]; if(x && g && +g.u===+x.u) m[p+":"+id]=+x.u; }); });
+}
 async function applyRemote(topic,key,onlyNew){ // بيرجع {ok,bad}
   let ok=0,bad=0,changed=false;
   for(const m of await remoteMsgs(topic,onlyNew)){
-    try{ const o=await unseal(JSON.parse(m), key); if(mergeIn(o)) changed=true; ok++; }catch(_){ bad++; }
+    try{ const o=await unseal(JSON.parse(m), key); if(mergeIn(o)) changed=true; ok++; markGot(topic,o); }catch(_){ bad++; }
   }
   if(changed){ saveLocal(); render(); }
+  if(ok) saveSent(topic);
   return {ok,bad};
 }
-function pushedKey(t){ return "masarefy_pushed_"+t; }
-async function pushLocal(topic,key){
-  let since=0, pmu=-1; try{ const o=JSON.parse(localStorage.getItem(pushedKey(topic))||"{}"); since=+o.u||0; pmu=o.mu==null?-1:+o.mu; }catch(_){}
-  const pend=Object.values(entries).filter(e=>(+e.u||0)>since).map(e=>["e",e])
-    .concat(Object.values(logs).filter(l=>(+l.u||0)>since).map(l=>["l",l]))
-    .sort((a,b)=>a[1].u-b[1].u)
-    .concat(seenQ().map(k=>seens[k]).filter(Boolean).map(x=>["s",x]));
-  const mu=+settings.mu||0;
-  if(!pend.length && mu===pmu) return;
-  let chunk={}, lchunk={}, sch=[], size=0, maxU=since, first=true;
+/* اللي اتبعت أو وصل قبل كده: id -> رقم آخر نسخة. كده مفيش حركة تتنسي حتى لو ساعة الموبايلين مختلفة */
+function sentKey(t){ return "masarefy_sent_"+t; }
+let sentC=null;
+function sentMap(t){ if(sentC && sentC.t===t) return sentC.m; let m={}; try{ m=JSON.parse(localStorage.getItem(sentKey(t))||"{}")||{}; }catch(_){} sentC={t,m}; return m; }
+function saveSent(t){ const m=sentMap(t); Object.keys(m).forEach(k=>{ const id=k.slice(2); if(k[0]!=="m" && !(k[0]==="e"?entries:logs)[id]) delete m[k]; }); try{ localStorage.setItem(sentKey(t), JSON.stringify(m)); }catch(_){} }
+function byteLen(x){ return new TextEncoder().encode(x).length; }
+/* ntfy أقصى حجم للرسالة 4096 بايت، والأكبر من كده بيضيع: فبنقسّم على 2700 بايت قبل التشفير */
+const MAX_BODY=2700;
+async function sendParts(topic,key,parts){   // parts: [نوع, بيانات]
+  let body=null, size=0, inn=[];
   const flush=async()=>{
-    const body=Object.assign({app:"masarefy", v:2, entries:chunk, logs:lchunk, seens:sch}, first?metaPack():{}); first=false;
-    await publish(topic, JSON.stringify(await seal(body, key)));
-    try{ localStorage.setItem(pushedKey(topic), JSON.stringify({u:maxU, mu})); }catch(_){}
-    if(sch.length) seenSent(sch);
-    chunk={}; lchunk={}; sch=[]; size=0;
+    if(!body) return;
+    await publish(topic, JSON.stringify(await seal(body,key)));
+    const m=sentMap(topic); inn.forEach(([ty,x])=>{ if(ty==="e"||ty==="l") m[ty+":"+x.id]=+x.u||0; });
+    seenSent(inn.filter(x=>x[0]==="s").map(x=>x[1])); saveSent(topic);
+    body=null; size=0; inn=[];
   };
-  for(const [ty,e] of pend){
-    const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush();
-    size+=js.length;
-    if(ty==="s"){ sch.push(e); continue; }
-    (ty==="e"?chunk:lchunk)[e.id]=e; maxU=Math.max(maxU, +e.u||0);
+  for(const [ty,x] of parts){
+    const n=byteLen(JSON.stringify(x))+45; if(body && size+n>MAX_BODY) await flush();
+    if(!body) body={app:"masarefy",v:2,entries:{},logs:{},seens:[]};
+    if(ty==="e") body.entries[x.id]=x; else if(ty==="l") body.logs[x.id]=x; else if(ty==="s") body.seens.push(x);
+    else if(ty==="budgets") body.budgets=x; else (body[ty]=body[ty]||[]).push(x);
+    size+=n; inn.push([ty,x]);
   }
   await flush();
+}
+function metaParts(){ const m=metaPack(), L=[]; ["customCats","recurring","debts"].forEach(k=>m[k].forEach(x=>L.push([k,x]))); if(+m.budgets.u) L.push(["budgets",m.budgets]); return L; }
+async function pushLocal(topic,key){
+  const m=sentMap(topic), mu=+settings.mu||0;
+  const pend=Object.values(entries).filter(e=>m["e:"+e.id]!==(+e.u||0)).map(e=>["e",e])
+    .concat(Object.values(logs).filter(l=>m["l:"+l.id]!==(+l.u||0)).map(l=>["l",l]))
+    .sort((a,b)=>a[1].u-b[1].u)
+    .concat(seenQ().map(k=>seens[k]).filter(Boolean).map(x=>["s",x]));
+  const meta = m["m:u"]!==mu ? metaParts() : [];
+  if(pend.length || meta.length) await sendParts(topic,key,meta.concat(pend));
+  if(m["m:u"]!==mu){ m["m:u"]=mu; saveSent(topic); }
 }
 /* ntfy بيشيل الرسايل 12 ساعة بس: كل 6 ساعات الموبايل بيبعت تاني حركات آخر 45 يوم، عشان الموبايل التاني ميفوتوش حاجة */
 async function refreshRecent(topic,key){
   const k="masarefy_refresh_"+topic; let last=0; try{ last=+localStorage.getItem(k)||0; }catch(_){}
   // مرة واحدة بعد التحديث ده: كل موبايل يبعت كل اللي متخزن عليه (مش آخر 45 يوم بس) عشان لو حاجة ناقصة عند التاني ترجع
-  const fk="masarefy_full1_"+topic; let all=false; try{ all=!localStorage.getItem(fk); }catch(_){}
+  const fk="masarefy_full2_"+topic; let all=false; try{ all=!localStorage.getItem(fk); }catch(_){}
   if(!all && Date.now()-last < 6*3600e3) return;
   const lim=all?0:Date.now()-45*86400e3;
-  const list=Object.values(entries).filter(e=>(+e.u||0)>=lim).map(e=>["e",e])
-    .concat(Object.values(logs).filter(l=>(+l.u||0)>=lim).map(l=>["l",l]))
-    .concat(Object.values(seens).filter(x=>x.d===DEV && x.t>=lim).map(x=>["s",x]));
-  let chunk={}, lchunk={}, sch=[], size=0, first=true;
-  const flush=async()=>{ const body=Object.assign({app:"masarefy",v:2,entries:chunk,logs:lchunk,seens:sch}, first?metaPack():{}); first=false; await publish(topic, JSON.stringify(await seal(body,key))); chunk={}; lchunk={}; sch=[]; size=0; };
-  for(const [ty,e] of list){ const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush(); if(ty==="s") sch.push(e); else (ty==="e"?chunk:lchunk)[e.id]=e; size+=js.length; }
-  if(size>0 || first) await flush();
+  await sendParts(topic,key, metaParts().concat(
+    Object.values(entries).filter(e=>(+e.u||0)>=lim).map(e=>["e",e]),
+    Object.values(logs).filter(l=>(+l.u||0)>=lim).map(l=>["l",l]),
+    Object.values(seens).filter(x=>x.d===DEV && x.t>=lim).map(x=>["s",x])));
   try{ localStorage.setItem(k, String(Date.now())); if(all) localStorage.setItem(fk,"1"); }catch(_){}
 }
 function regKey(t){ return "masarefy_reg_"+t; }
@@ -623,8 +645,8 @@ async function cloudSync(){
   try{
     const sc = splitCode(cloud.code);
     await applyRemote(sc.id, sc.key, true);
-    await pushLocal(sc.id, sc.key);
     await refreshRecent(sc.id, sc.key);
+    await pushLocal(sc.id, sc.key);
     registerTopic(sc.id).catch(()=>{});
     cloud.state="ok"; cloud.last=Date.now();
   }catch(e){ cloud.state="err"; }
@@ -1224,7 +1246,7 @@ $("#q").onkeydown=e=>{ if(e.key==="Enter") $("#q").blur(); };
 $("#qX").onclick=()=>{ query=""; $("#q").value=""; $("#qX").hidden=true; render(); };
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261226235500";
+const BUILD="20261227000500";
 let lastChk=0;
 function checkUpdate(){
   if(document.hidden || Date.now()-lastChk<50000) return; lastChk=Date.now();
