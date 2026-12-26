@@ -1,0 +1,108 @@
+
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_pdf_test.dart: contract pdf renders
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_tpl_test.dart: contract templates → PDF
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/sig_test.dart: توقيع من صورة: بيشيل الورقة ويقصّ
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/hakim_groups_test.dart: نسخة حكيم: مجموعة عمرو وحكيم بتفضل
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: كاش كتير ⇒ أيوه
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: كاش 10 آلاف: 10000 − 15000 + 3200 = −1800 ⇒ ناقصك 1800
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: من جيبك: كاش 10 آلاف + أقدر أحط 2000 ⇒ تقدر (هتحط 1800)
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: مفيش كاش ⇒ لأ وناقصك 11800
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: الزبون اللي بيخرج: زبون جديد بنفس السعر، والشركة بتتجدد ⇒ الإيجار مكمّل
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: الاستديو الفاضي: نفترض اتأجر من النهارده بنفس السعر
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: تجديد الشركة بنفس الدفعات
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/hold_test.dart: الحجز بيتشال ومكانه دفعات الاستديو الفعلية
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/old_lease_test.dart: الشهور اللي فاتت بتتعلّم مقبوضة والرصيد ثابت
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/pages_test.dart: كل الصفحات تفتح (ar)
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: تغيير اسم المنطقة من الصورة
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: اسم الفيلا ورقمها والصورة
+::group::❌ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: صورة الفيلا فوق على اليمين وبتفتح قايمتها (failed)
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 13 pixels on the bottom.
+
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#1fbd6 DISPOSED OVERFLOWING:
+  creator: MultiChildRenderObjectElement#6f809(DEFUNCT) ←
+    SingleChildRenderObjectElement#c1192(DEFUNCT) ← SingleChildRenderObjectElement#dcf10(DEFUNCT) ←
+    SingleChildRenderObjectElement#b15f5(DEFUNCT) ← StatefulElement#ead44(DEFUNCT) ←
+    StatelessElement#bfcef(DEFUNCT) ← ParentDataElement<FlexParentData>#98b03(DEFUNCT) ←
+    MultiChildRenderObjectElement#29547(DEFUNCT) ← SingleChildRenderObjectElement#cb740(DEFUNCT) ←
+    SingleChildRenderObjectElement#15e64(DEFUNCT) ← SingleChildRenderObjectElement#5feeb(DEFUNCT)
+  parentData: offset=Offset(22.0, 14.0) (can use size)
+  constraints: BoxConstraints(w=460.0, h=116.0)
+  size: Size(460.0, 116.0)
+  direction: vertical
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  verticalDirection: down
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY WIDGET INSPECTOR ╞══════════════════════════════════════════════════════════
+The following assertion was thrown:
+Looking up a deactivated widget's ancestor is unsafe.
+At this point the state of the widget's element tree is no longer stable.
+To safely refer to a widget's ancestor in its dispose() method, save a reference to the ancestor by
+calling dependOnInheritedWidgetOfExactType() in the widget's didChangeDependencies() method.
+
+When the exception was thrown, this was the stack:
+#0      Element._debugCheckStateIsActiveForAncestorLookup.<anonymous closure> (package:flutter/src/widgets/framework.dart:4873:9)
+#1      Element._debugCheckStateIsActiveForAncestorLookup (package:flutter/src/widgets/framework.dart:4887:6)
+#2      Element.visitAncestorElements (package:flutter/src/widgets/framework.dart:4999:12)
+#3      _describeRelevantUserCode (package:flutter/src/widgets/widget_inspector.dart:3616:13)
+#4      _parseDiagnosticsNode (package:flutter/src/widgets/widget_inspector.dart:3539:12)
+#5      debugTransformDebugCreator (package:flutter/src/widgets/widget_inspector.dart:3515:21)
+#6      _FlutterErrorDetailsNode.builder (package:flutter/src/foundation/assertions.dart:1295:31)
+#7      DiagnosticableNode.getProperties (package:flutter/src/foundation/diagnostics.dart:2854:105)
+#8      TextTreeRenderer._debugRender (package:flutter/src/foundation/diagnostics.dart:1258:63)
+#9      TextTreeRenderer.render (package:flutter/src/foundation/diagnostics.dart:1131:14)
+#10     FlutterError.dumpErrorToConsole (package:flutter/src/foundation/assertions.dart:1022:13)
+#11     _defaultTestExceptionReporter (package:flutter_test/src/test_exception_reporter.dart:29:16)
+#12     TestWidgetsFlutterBinding._createTestCompletionHandler.<anonymous closure> (package:flutter_test/src/binding.dart:830:28)
+<asynchronous suspension>
+(elided 8 frames from dart:async and package:stack_trace)
+
+This exception was caught while trying to describe the user-relevant code of another error.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY WIDGET INSPECTOR ╞══════════════════════════════════════════════════════════
+The following assertion was thrown:
+Looking up a deactivated widget's ancestor is unsafe.
+At this point the state of the widget's element tree is no longer stable.
+To safely refer to a widget's ancestor in its dispose() method, save a reference to the ancestor by
+calling dependOnInheritedWidgetOfExactType() in the widget's didChangeDependencies() method.
+
+When the exception was thrown, this was the stack:
+#0      Element._debugCheckStateIsActiveForAncestorLookup.<anonymous closure> (package:flutter/src/widgets/framework.dart:4873:9)
+#1      Element._debugCheckStateIsActiveForAncestorLookup (package:flutter/src/widgets/framework.dart:4887:6)
+#2      Element.visitAncestorElements (package:flutter/src/widgets/framework.dart:4999:12)
+#3      _describeRelevantUserCode (package:flutter/src/widgets/widget_inspector.dart:3616:13)
+#4      _parseDiagnosticsNode (package:flutter/src/widgets/widget_inspector.dart:3539:12)
+#5      debugTransformDebugCreator (package:flutter/src/widgets/widget_inspector.dart:3515:21)
+#6      _FlutterErrorDetailsNode.builder (package:flutter/src/foundation/assertions.dart:1295:31)
+#7      DiagnosticableNode.emptyBodyDescription (package:flutter/src/foundation/diagnostics.dart:2851:77)
+#8      TextTreeRenderer._debugRender (package:flutter/src/foundation/diagnostics.dart:1296:14)
+#9      TextTreeRenderer.render (package:flutter/src/foundation/diagnostics.dart:1131:14)
+#10     FlutterError.dumpErrorToConsole (package:flutter/src/foundation/assertions.dart:1022:13)
+#11     _defaultTestExceptionReporter (package:flutter_test/src/test_exception_reporter.dart:29:16)
+#12     TestWidgetsFlutterBinding._createTestCompletionHandler.<anonymous closure> (package:flutter_test/src/binding.dart:830:28)
+<asynchronous suspension>
+(elided 8 frames from dart:async and package:stack_trace)
+
+This exception was caught while trying to describe the user-relevant code of another error.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+Test failed. See exception logs above.
+The test description was: صورة الفيلا فوق على اليمين وبتفتح قايمتها
+
+::endgroup::
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/pages_test.dart: كل الصفحات تفتح (en)
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/pages_test.dart: كل الصفحات تفتح (ar + العين)
+
+::error::18 tests passed, 1 failed.
