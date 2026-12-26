@@ -18,6 +18,7 @@ void main() {
     final l = FontLoader('Plex');
     for (final f in ['fonts/PlexArabic-500.ttf', 'fonts/PlexArabic-700.ttf']) { l.addFont(Future.value(ByteData.sublistView(Uint8List.fromList(File(f).readAsBytesSync())))); }
     await l.load();
+    for (final f in {'MessiriEn': 'latin', 'MessiriAr': 'arabic'}.entries) { final m = FontLoader(f.key)..addFont(Future.value(ByteData.sublistView(Uint8List.fromList(File('assets/fonts/el-messiri-${f.value}.ttf').readAsBytesSync())))); await m.load(); }
   });
   testWidgets('تغيير اسم المنطقة من الصورة', (t) async {
     final D = {'at': 1, 'villas': [{'id': 'v1', 'name': 'al bariki', 'zone': 'Zone 21', 'units': [{'id': 'a1', 'no': '8', 'type': 'st', 'floor': '1', 'mo': 3800}]}]};
