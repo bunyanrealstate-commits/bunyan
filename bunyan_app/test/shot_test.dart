@@ -30,6 +30,3 @@ void main() {
     await expectLater(find.byType(UpdTable), matchesGoldenFile('shot.png'));
   });
 }
-de/w/shot.png'));
-  });
-}
