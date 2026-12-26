@@ -1,0 +1,2 @@
+pluginManagement { repositories { mavenCentral(); google() } }
+rootProject.name="t"

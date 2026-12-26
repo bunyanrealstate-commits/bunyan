@@ -65,6 +65,10 @@ header .sub{font-size:12px;color:var(--muted)}
 .item .t b{display:block;font-size:14px}
 .item .t span{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .a{font-weight:800;font-size:14px;direction:ltr}
+.item .end{flex:none;text-align:left}
+.sn{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.sn.ok{color:#0a8f62}
+@media (prefers-color-scheme: dark){.sn.ok{color:#34d399}}
 .item .t span span{display:inline}
 .item .t .by{color:#6366f1;font-weight:700}
 .item.gone{opacity:.55;cursor:default}
@@ -238,10 +242,12 @@ const PALETTE = ["#f97316","#06b6d4","#22c55e","#6366f1","#ec4899","#eab308","#1
 let entries = {};          // id -> entry
 let settings = {customCats:[]};
 let logs = {};             // id -> سطر في سجل الحركات
+let seens = {};            // "id|جهاز" -> مين شاف الحركة وإمتى
 let mode = "local";        // "db" | "local"
 let db = null, colPath = null;
 let viewMonth = monthKey(new Date());
 let tab = "list";
+let sheetOpen=false;
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?"":s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -271,7 +277,7 @@ function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 
 /* ---------- storage ---------- */
 function saveLocal(){
-  try{ localStorage.setItem("masarefy_v1", JSON.stringify({entries, settings, logs})); }catch(e){}
+  try{ localStorage.setItem("masarefy_v1", JSON.stringify({entries, settings, logs, seens})); }catch(e){}
 }
 function loadLocal(){
   try{
@@ -286,6 +292,7 @@ function loadLocal(){
       settings.debts=(Array.isArray(st.debts)?st.debts:[]).map(cleanDebt).filter(Boolean);
       settings.mu=+st.mu||0;
       logs={}; Object.keys(o.logs||{}).forEach(id=>{ const l=cleanLog(id,o.logs[id]); if(l) logs[id]=l; });
+      seens={}; Object.values(o.seens||{}).forEach(x=>{ const c=cleanSeen(x); if(c) seens[c.id+"|"+c.d]=c; });
     }
   }catch(e){}
 }
@@ -397,19 +404,23 @@ async function pushLocal(topic,key){
   let since=0, pmu=-1; try{ const o=JSON.parse(localStorage.getItem(pushedKey(topic))||"{}"); since=+o.u||0; pmu=o.mu==null?-1:+o.mu; }catch(_){}
   const pend=Object.values(entries).filter(e=>(+e.u||0)>since).map(e=>["e",e])
     .concat(Object.values(logs).filter(l=>(+l.u||0)>since).map(l=>["l",l]))
-    .sort((a,b)=>a[1].u-b[1].u);
+    .sort((a,b)=>a[1].u-b[1].u)
+    .concat(seenQ().map(k=>seens[k]).filter(Boolean).map(x=>["s",x]));
   const mu=+settings.mu||0;
   if(!pend.length && mu===pmu) return;
-  let chunk={}, lchunk={}, size=0, maxU=since, first=true;
+  let chunk={}, lchunk={}, sch=[], size=0, maxU=since, first=true;
   const flush=async()=>{
-    const body=Object.assign({app:"masarefy", v:2, entries:chunk, logs:lchunk}, first?metaPack():{}); first=false;
+    const body=Object.assign({app:"masarefy", v:2, entries:chunk, logs:lchunk, seens:sch}, first?metaPack():{}); first=false;
     await publish(topic, JSON.stringify(await seal(body, key)));
     try{ localStorage.setItem(pushedKey(topic), JSON.stringify({u:maxU, mu})); }catch(_){}
-    chunk={}; lchunk={}; size=0;
+    if(sch.length) seenSent(sch);
+    chunk={}; lchunk={}; sch=[]; size=0;
   };
   for(const [ty,e] of pend){
     const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush();
-    (ty==="e"?chunk:lchunk)[e.id]=e; size+=js.length; maxU=Math.max(maxU, +e.u||0);
+    size+=js.length;
+    if(ty==="s"){ sch.push(e); continue; }
+    (ty==="e"?chunk:lchunk)[e.id]=e; maxU=Math.max(maxU, +e.u||0);
   }
   await flush();
 }
@@ -419,10 +430,11 @@ async function refreshRecent(topic,key){
   if(Date.now()-last < 6*3600e3) return;
   const lim=Date.now()-45*86400e3;
   const list=Object.values(entries).filter(e=>(+e.u||0)>=lim).map(e=>["e",e])
-    .concat(Object.values(logs).filter(l=>(+l.u||0)>=lim).map(l=>["l",l]));
-  let chunk={}, lchunk={}, size=0, first=true;
-  const flush=async()=>{ const body=Object.assign({app:"masarefy",v:2,entries:chunk,logs:lchunk}, first?metaPack():{}); first=false; await publish(topic, JSON.stringify(await seal(body,key))); chunk={}; lchunk={}; size=0; };
-  for(const [ty,e] of list){ const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush(); (ty==="e"?chunk:lchunk)[e.id]=e; size+=js.length; }
+    .concat(Object.values(logs).filter(l=>(+l.u||0)>=lim).map(l=>["l",l]))
+    .concat(Object.values(seens).filter(x=>x.d===DEV && x.t>=lim).map(x=>["s",x]));
+  let chunk={}, lchunk={}, sch=[], size=0, first=true;
+  const flush=async()=>{ const body=Object.assign({app:"masarefy",v:2,entries:chunk,logs:lchunk,seens:sch}, first?metaPack():{}); first=false; await publish(topic, JSON.stringify(await seal(body,key))); chunk={}; lchunk={}; sch=[]; size=0; };
+  for(const [ty,e] of list){ const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush(); if(ty==="s") sch.push(e); else (ty==="e"?chunk:lchunk)[e.id]=e; size+=js.length; }
   if(size>0 || first) await flush();
   try{ localStorage.setItem(k, String(Date.now())); }catch(_){}
 }
@@ -469,6 +481,11 @@ function cleanLog(id,r){
   const o={id, t, u:t, d:cleanStr(r.d,40), n:cleanStr(r.n,20), x};
   if(r.cn==="ae") o.cn="ae";
   return o;
+}
+function cleanSeen(r){
+  if(!r || typeof r!=="object" || !ID_RE.test(String(r.id||"")) || !ID_RE.test(String(r.d||""))) return null;
+  const eu=+r.eu, t=+r.t; if(!Number.isFinite(eu) || !Number.isFinite(t)) return null;
+  return {id:String(r.id), d:String(r.d), n:cleanStr(r.n,20).trim(), eu, t};
 }
 function cleanCat(c){
   if(!c || typeof c!=="object" || !ID_RE.test(String(c.k||"")) || String(c.k).indexOf("c_")!==0) return null;
@@ -549,6 +566,7 @@ function mergeIn(rem){
   if(mergeList("debts", rem && rem.debts, cleanDebt)) changed=true;
   const rl=(rem && rem.logs && typeof rem.logs==="object") ? rem.logs : {};
   Object.keys(rl).slice(0,5000).forEach(id=>{ if(Object.prototype.hasOwnProperty.call(logs,id)) return; const l=cleanLog(id, rl[id]); if(l){ logs[id]=l; changed=true; } });
+  (Array.isArray(rem && rem.seens)?rem.seens:[]).slice(0,5000).forEach(x0=>{ const x=cleanSeen(x0); if(!x) return; const k=x.id+"|"+x.d, l=seens[k]; if(!l || x.eu>l.eu){ seens[k]=x; changed=true; } });
   if(changed) trimLogs();
   return changed;
 }
@@ -574,6 +592,7 @@ async function cloudSync(){
   cloud.busy=false; setSync();
   if(cloud.again){ cloud.again=false; cloudSync(); }
 }
+window.masSync=()=>{ cloudSync(); };   // التطبيق بينده عليها أول ما توصل حركة جديدة
 function cloudSoon(){ if(!cloud.code) return; clearTimeout(cloud.t); cloud.t=setTimeout(cloudSync, 800); }
 async function cloudCreate(){
   const topic=newTopic(), key=b64u(crypto.getRandomValues(new Uint8Array(16)));
@@ -699,25 +718,29 @@ function render(){
       h+='<div class="day"><span>'+esc(dayLabel(dk))+'</span><span>'+(dayOut?'صرفت '+fmt(dayOut):'')+'</span></div>';
       (groups[dk]||[]).forEach(e=>{
         const sub=(t)=>'<span>'+(e.del?'<span class="by">🗑️ اتمسح'+(e.dby?' — مسحه '+esc(e.dby):'')+'</span>'+(e.by?' · كتبه '+esc(e.by):''):whoTxt(e)+(e.by||e.eb||String(e.id).indexOf("r_")===0?(t?' · ':''):'')+esc(t))+'</span>';
-        const cls='item'+(e.del?' gone':''), did=e.del?'':' data-id="'+esc(e.id)+'"';
+        const cls='item'+(e.del?' gone':''), mine=entryActor(e)===devName(), ver=+e.u||0,
+          did=(e.del?'':' data-id="'+esc(e.id)+'"')+(entryActor(e) && needSeen(e.id,ver,mine)?' data-sid="'+esc(e.id)+'" data-sv="'+ver+'"':''),
+          mk=entryActor(e)?seenMark(e.id,ver,mine):'';
         if(e.kind==="in"){
           h+='<div class="'+cls+'"'+did+'><div class="em" style="background:rgba(18,185,129,.14)">💰</div>'+
              '<div class="t"><b>فلوس اتضافت</b>'+sub(e.note||"إيداع")+'</div>'+
-             '<div class="a g">+'+fmt(e.amount)+'</div></div>';
+             '<div class="end"><div class="a g">+'+fmt(e.amount)+'</div>'+mk+'</div></div>';
         }else{
           const c=cat(e.cat);
           h+='<div class="'+cls+'"'+did+'><div class="em" style="background:'+c.c+'22">'+esc(c.e)+'</div>'+
              '<div class="t"><b>'+esc(c.n)+'</b>'+sub(e.note||"")+'</div>'+
-             '<div class="a r">-'+fmt(e.amount)+'</div></div>';
+             '<div class="end"><div class="a r">-'+fmt(e.amount)+'</div>'+mk+'</div></div>';
         }
       });
       (lgs[dk]||[]).forEach(l=>{
         const dt=new Date(l.t), nm=l.n||(l.d===DEV?"":"الموبايل التاني");
-        h+='<div class="lgrow"><span class="tm">'+pad(dt.getHours())+":"+pad(dt.getMinutes())+'</span><span>'+esc(l.x)+(nm?' — <span class="by">'+esc(nm)+'</span>':'')+'</span></div>';
+        const lm=l.d===DEV;
+        h+='<div class="lgrow"'+(needSeen(l.id,l.t,lm)?' data-sid="'+esc(l.id)+'" data-sv="'+l.t+'"':'')+'><span class="tm">'+pad(dt.getHours())+":"+pad(dt.getMinutes())+'</span><span>'+esc(l.x)+(nm?' — <span class="by">'+esc(nm)+'</span>':'')+seenMark(l.id,l.t,lm)+'</span></div>';
       });
     });
     v.innerHTML = h+'</div>';
     v.querySelectorAll(".item[data-id]").forEach(el=>el.onclick=()=>openEdit(el.dataset.id));
+    watchSeen(v);
   }else{
     const outs = mlist.filter(e=>e.kind==="out");
     if(!outs.length){ v.innerHTML='<div class="card empty"><div class="big">📊</div>مفيش مصاريف في الشهر ده</div>'; return; }
@@ -768,7 +791,6 @@ function render(){
 }
 
 /* ---------- sheets ---------- */
-let sheetOpen=false;
 function openSheet(html){
   $("#sheet").innerHTML='<button class="back" id="sBackTop" aria-label="رجوع">→ رجوع</button>'+html+'<button class="btn ghost go" id="sBackBottom">رجوع</button>';
   $("#sBackTop").onclick=()=>closeSheet(); $("#sBackBottom").onclick=()=>closeSheet();
@@ -777,7 +799,7 @@ function openSheet(html){
 }
 function closeSheet(fromPop){
   if(!sheetOpen) return;
-  sheetOpen=false; $("#ov").classList.remove("show");
+  sheetOpen=false; $("#ov").classList.remove("show"); if(tab==="list") watchSeen($("#view"));
   if(!fromPop && history.state && history.state.sheet){ try{ history.back(); }catch(e){} }
 }
 window.addEventListener("popstate", ()=>{ if(sheetOpen) closeSheet(true); });
@@ -1028,7 +1050,44 @@ function askWho(force){
     d.remove(); render(); toast("أهلاً يا "+n); tellNative();
   });
 }
-/* 🔔 إشعارات: التطبيق نفسه بيفحص كل ربع ساعة ويطلع إشعار لما الموبايل التاني يعمل حاجة.
+/* ---------- ✓✓ «شافها»: لوحدها أول ما الحركة تظهر قدام الموبايل التاني، من غير ما حد يدوس ---------- */
+const SEEN_FROM=Date.UTC(2026,11,25,20);   // الحركات الأقدم من كده مش هيتكتب عليها «لسه»
+function seenQ(){ try{ const a=JSON.parse(localStorage.getItem("masarefy_seenq")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function setSeenQ(a){ try{ localStorage.setItem("masarefy_seenq", JSON.stringify(a.slice(-500))); }catch(e){} }
+function seenSent(list){ const done=new Set(list.filter(x=>seens[x.id+"|"+x.d]===x).map(x=>x.id+"|"+x.d)); setSeenQ(seenQ().filter(k=>!done.has(k))); }
+function entryActor(e){ return e.del ? (e.dby||"") : (e.eb||e.by||""); }
+function otherName(){
+  const me=devName(); if(me==="أسامه") return "آيه"; if(me==="آيه") return "أسامه";
+  let b=null; Object.values(logs).forEach(l=>{ if(l.d!==DEV && l.n && (!b||l.t>b.t)) b=l; }); return b?b.n:"الموبايل التاني";
+}
+function seenMark(id, ver, mine){
+  if(!cloud.code || !mine) return "";
+  let s=null; Object.keys(seens).forEach(k=>{ const x=seens[k]; if(x.id===id && x.d!==DEV && x.eu>=ver && (!s||x.t<s.t)) s=x; });
+  const nm=(s&&s.n)||otherName(), f=nm==="آيه";
+  if(!s) return ver>=SEEN_FROM ? '<div class="sn">✓ '+esc(nm)+' لسه '+(f?"ماشافتهاش":"ماشافهاش")+'</div>' : "";
+  const d=new Date(s.t), dk=dateKey(d);
+  return '<div class="sn ok">✓✓ '+esc(nm)+(f?' شافتها ':' شافها ')+'<bdi>'+(dk===dateKey(new Date())?"":d.getDate()+"/"+(d.getMonth()+1)+" ")+pad(d.getHours())+":"+pad(d.getMinutes())+'</bdi></div>';
+}
+function needSeen(id, ver, mine){ if(!cloud.code || mine || !devName() || ver<SEEN_FROM) return false; const s=seens[id+"|"+DEV]; return !s || s.eu<ver; }
+let seenIO=null; const seenT=new Map();
+function watchSeen(root){
+  seenT.forEach(t=>clearTimeout(t)); seenT.clear(); if(seenIO) seenIO.disconnect();
+  const rows=root.querySelectorAll("[data-sv]"); if(!rows.length || !window.IntersectionObserver) return;
+  seenIO=new IntersectionObserver(es=>es.forEach(x=>{
+    const el=x.target; clearTimeout(seenT.get(el)); seenT.delete(el);
+    if(x.isIntersecting) seenT.set(el,setTimeout(()=>markSeen(el),700));   // لازم تفضل ظاهرة قدامه لحظة
+  }),{threshold:.6});
+  rows.forEach(el=>seenIO.observe(el));
+}
+function markSeen(el){
+  if(document.hidden || sheetOpen || document.querySelector(".dlg") || !el.isConnected) return;
+  const id=el.dataset.sid, eu=+el.dataset.sv; if(!needSeen(id,eu,false)) return;
+  const k=id+"|"+DEV; seens[k]={id, d:DEV, n:devName(), eu, t:Date.now()};
+  const ks=Object.keys(seens); if(ks.length>3000) ks.sort((a,b)=>seens[a].t-seens[b].t).slice(0,ks.length-3000).forEach(x=>delete seens[x]);
+  setSeenQ(seenQ().filter(x=>x!==k).concat([k])); saveLocal(); cloudSoon();
+}
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && tab==="list") watchSeen($("#view")); });
+/* 🔔 إشعارات: التطبيق نفسه بيفحص طول الوقت ويطلع إشعار لما الموبايل التاني يعمل حاجة.
    شغالة لوحدها على موبايل أسامه، وتقدر تشغلها/تقفلها من شاشة السجل */
 function notifOn(){ try{ const v=localStorage.getItem("masarefy_notif"); if(v==="1") return true; if(v==="0") return false; }catch(e){} return devName()==="أسامه"; }
 function tellNative(){ if(window.MasNotify && window.MasNotify.postMessage) window.MasNotify.postMessage(JSON.stringify({code:cloud.code||"", dev:DEV, on:notifOn()})); }
@@ -1046,6 +1105,7 @@ function openLog(){
   let h='<h2>سجل الحركات 📜</h2><div class="hint" style="text-align:right">كل اللي بيحصل في «'+(country==="ae"?"مصاريف الإمارات":"مصاريف مصر")+'» من الموبايلين: إضافة، مصروف، تعديل، حذف، ميزانيات، سلف، تصفير.</div>'+
     '<div class="lrow" id="lgName"><div class="em">📱</div><div class="t"><b>اسم الموبايل ده في السجل</b><span>'+esc(nm||"مش متسمي — دوس هنا وسمّيه (مثلاً: أسامه)")+'</span></div><div class="a">✏️</div></div>';
   h+='<div class="lrow" id="lgNotif"><div class="em">🔔</div><div class="t"><b>إشعار لما الموبايل التاني يعمل حاجة</b><span>'+(window.MasNotify?(notifOn()?"شغال ✓ — دوس عشان تقفله":"مقفول — دوس عشان تشغّله"):"محتاج تحدّث تطبيق «مصاريف البيت» نفسه مرة واحدة")+'</span></div><div class="a">'+(window.MasNotify?(notifOn()?"🟢":"⚪"):"")+'</div></div>';
+  if(window.MasApp>=2 && notifOn()) h+='<div class="lrow" id="lgAuto"><div class="em">⚡</div><div class="t"><b>خلي الإشعار ييجي والبرنامج مقفول</b><span>دوس هنا واسمح لـ«مصاريف البيت» بالتشغيل التلقائي (مرة واحدة)</span></div><div class="a">›</div></div>';
   if(!ls.length) h+='<div class="card empty" style="margin-top:8px"><div class="big">📜</div>لسه مفيش حركات متسجلة.<br>من دلوقتي أي حاجة تتعمل هتظهر هنا.</div>';
   else{
     let lastDay="";
@@ -1060,6 +1120,7 @@ function openLog(){
   }
   openSheet(h);
   $("#lgName").onclick=()=>{ closeSheet(); askWho(true); };
+  if($("#lgAuto")) $("#lgAuto").onclick=()=>window.MasNotify.postMessage(JSON.stringify({act:"autostart"}));
   $("#lgNotif").onclick=()=>{ if(!window.MasNotify){ toast("نزّل النسخة الجديدة من التطبيق الأول"); return; } try{ localStorage.setItem("masarefy_notif", notifOn()?"0":"1"); }catch(e){} tellNative(); toast(notifOn()?"الإشعارات اشتغلت 🔔":"الإشعارات اتقفلت"); openLog(); };
 }
 /* ---------- 🧹 التصفير: بيمسح حسابات البلد المفتوحة من الموبايلين، ويحتفظ بنسخة ترجّعها ---------- */
@@ -1127,7 +1188,7 @@ const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+"
 $("#sync").onclick=openLink;
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261221103000";
+const BUILD="20261226223000";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{

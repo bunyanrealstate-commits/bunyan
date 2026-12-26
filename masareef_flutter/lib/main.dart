@@ -12,7 +12,6 @@ const kHome = 'https://bunyanrealstate-commits.github.io/bunyan/masarefy/';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  initNotify(); // 🔔 فحص كل ربع ساعة: لو الموبايل التاني ضاف حاجة يطلع إشعار
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Color(0xFFF4F5FB), statusBarIconBrightness: Brightness.dark));
   runApp(const MaterialApp(debugShowCheckedModeBanner: false, title: 'مصاريف البيت', home: Shell()));
 }
@@ -31,6 +30,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    initNotify(() => _c.runJavaScript('window.masSync&&masSync()')); // 🔔 جديد من الموبايل التاني
     _c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFFF4F5FB))
@@ -41,7 +41,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       ..setNavigationDelegate(NavigationDelegate(
         // أمان: الشاشة تفتح صفحة البرنامج بس، أي لينك تاني بيتقفل
         onNavigationRequest: (r) => r.url.startsWith(kHome) ? NavigationDecision.navigate : NavigationDecision.prevent,
-        onPageFinished: (_) { if (mounted) setState(() => _loading = false); },
+        onPageFinished: (_) { _c.runJavaScript('window.MasApp=2'); if (mounted) setState(() => _loading = false); },
         onWebResourceError: (e) { if (e.isForMainFrame == true && mounted) setState(() { _failed = true; _loading = false; }); },
       ))
       ..loadRequest(Uri.parse(kHome));
@@ -74,7 +74,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     // لما ترجع للبرنامج: يشوف لو فيه نسخة جديدة ويتحدّث لوحده
     if (s == AppLifecycleState.resumed) {
       _c.runJavaScript('try{checkUpdate&&checkUpdate()}catch(e){}');
-      checkNew(silent: true); // إنت فاتح البرنامج وشايف كل حاجة — مفيش داعي لإشعار باللي حصل قبل كده
     }
   }
 

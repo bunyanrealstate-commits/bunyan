@@ -13,6 +13,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      - name: Test the notification service
+        run: |
+          cp masareef_flutter/android_overrides/Watch.kt masareef_flutter/watch_test/src/main/kotlin/
+          cd masareef_flutter/watch_test && gradle test --console=plain 2>&1 | tee /tmp/build.log; test ${PIPESTATUS[0]} -eq 0
       - uses: subosito/flutter-action@v2
         with: { channel: stable, flutter-version: 3.24.5, cache: true }
       - name: Create platform folder + settings
@@ -23,11 +27,19 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#android:label="masarefy"#android:label="مصاريف البيت"#' $M
           cp android_overrides/MainActivity.kt android/app/src/main/kotlin/com/osama/masarefy/MainActivity.kt
+          cp android_overrides/Watch.kt android/app/src/main/kotlin/com/osama/masarefy/Watch.kt
           cp -r android_overrides/res/. android/app/src/main/res/
           python3 - <<'PY'
           p='android/app/src/main/AndroidManifest.xml';s=open(p).read()
           if 'android.permission.INTERNET' not in s: s=s.replace('<application','<uses-permission android:name="android.permission.INTERNET"/>\n    <application',1)
           if 'POST_NOTIFICATIONS' not in s: s=s.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application',1)
+          # 🔔 خدمة الإشعارات الفورية (Watch.kt)
+          for q in ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_REMOTE_MESSAGING','RECEIVE_BOOT_COMPLETED','WAKE_LOCK','ACCESS_NETWORK_STATE','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']:
+              s=s.replace('<application','<uses-permission android:name="android.permission.%s"/>\n    <application'%q,1)
+          s=s.replace('</application>','''    <service android:name=".WatchService" android:exported="false" android:foregroundServiceType="remoteMessaging"/>
+                  <service android:name=".CheckJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE"/>
+                  <receiver android:name=".BootReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
+              </application>''',1)
           # مفيش صلاحية تثبيت تطبيقات — ده اللي كان مخلي أندرويد يعتبره ضار
           assert 'REQUEST_INSTALL_PACKAGES' not in s
           s=s.replace('android:allowBackup="true"','android:allowBackup="false"')
@@ -74,10 +86,12 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/aapt dump permissions masareef_flutter/build/app/outputs/flutter-apk/app-release.apk | tee /tmp/perms.txt
           ! grep -q "INSTALL_PACKAGES" /tmp/perms.txt
+      - name: Keep the built manifest
+        run: cp masareef_flutter/build/app/intermediates/merged_manifests/release/*/AndroidManifest.xml /tmp/manifest.xml || cp $(find masareef_flutter/build -name AndroidManifest.xml -path '*merged_manifest*' | head -1) /tmp/manifest.xml || true
       - name: Publish APK to branch apk-masareef
         run: |
           mkdir -p /tmp/out && cp masareef_flutter/build/app/outputs/flutter-apk/app-release.apk /tmp/out/Masareef.apk
           echo "{\"code\":$((100 + ${{ github.run_number }}))}" > /tmp/out/version.json
-          cp /tmp/an.log /tmp/out/analyze.log || true; cp /tmp/perms.txt /tmp/out/perms.txt || true
+          cp /tmp/an.log /tmp/out/analyze.log || true; cp /tmp/perms.txt /tmp/out/perms.txt || true; cp /tmp/manifest.xml /tmp/out/manifest.xml || true
           cd /tmp/out && git init -q -b apk-masareef && git config user.name gh && git config user.email gh@github.com
           git add . && git commit -q -m "Masareef Flutter APK" && git push -f https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git apk-masareef
