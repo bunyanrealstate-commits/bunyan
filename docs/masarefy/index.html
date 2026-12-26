@@ -463,8 +463,10 @@ async function pushLocal(topic,key){
 /* ntfy بيشيل الرسايل 12 ساعة بس: كل 6 ساعات الموبايل بيبعت تاني حركات آخر 45 يوم، عشان الموبايل التاني ميفوتوش حاجة */
 async function refreshRecent(topic,key){
   const k="masarefy_refresh_"+topic; let last=0; try{ last=+localStorage.getItem(k)||0; }catch(_){}
-  if(Date.now()-last < 6*3600e3) return;
-  const lim=Date.now()-45*86400e3;
+  // مرة واحدة بعد التحديث ده: كل موبايل يبعت كل اللي متخزن عليه (مش آخر 45 يوم بس) عشان لو حاجة ناقصة عند التاني ترجع
+  const fk="masarefy_full1_"+topic; let all=false; try{ all=!localStorage.getItem(fk); }catch(_){}
+  if(!all && Date.now()-last < 6*3600e3) return;
+  const lim=all?0:Date.now()-45*86400e3;
   const list=Object.values(entries).filter(e=>(+e.u||0)>=lim).map(e=>["e",e])
     .concat(Object.values(logs).filter(l=>(+l.u||0)>=lim).map(l=>["l",l]))
     .concat(Object.values(seens).filter(x=>x.d===DEV && x.t>=lim).map(x=>["s",x]));
@@ -472,7 +474,7 @@ async function refreshRecent(topic,key){
   const flush=async()=>{ const body=Object.assign({app:"masarefy",v:2,entries:chunk,logs:lchunk,seens:sch}, first?metaPack():{}); first=false; await publish(topic, JSON.stringify(await seal(body,key))); chunk={}; lchunk={}; sch=[]; size=0; };
   for(const [ty,e] of list){ const js=JSON.stringify(e); if(size+js.length>1800 && size>0) await flush(); if(ty==="s") sch.push(e); else (ty==="e"?chunk:lchunk)[e.id]=e; size+=js.length; }
   if(size>0 || first) await flush();
-  try{ localStorage.setItem(k, String(Date.now())); }catch(_){}
+  try{ localStorage.setItem(k, String(Date.now())); if(all) localStorage.setItem(fk,"1"); }catch(_){}
 }
 function regKey(t){ return "masarefy_reg_"+t; }
 async function registerTopic(topic){
@@ -1250,7 +1252,7 @@ $("#q").onkeydown=e=>{ if(e.key==="Enter") $("#q").blur(); };
 $("#qX").onclick=()=>{ query=""; $("#q").value=""; $("#qX").hidden=true; render(); };
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261226232500";
+const BUILD="20261226235000";
 let lastChk=0;
 function checkUpdate(){
   if(document.hidden || Date.now()-lastChk<50000) return; lastChk=Date.now();
