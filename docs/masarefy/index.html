@@ -55,6 +55,25 @@ header .sub{font-size:12px;color:var(--muted)}
 .mstats div{background:var(--bg);border-radius:10px;padding:4px;text-align:center}
 .mstats span{display:block;font-size:11px;color:var(--muted)}
 .mstats b{font-size:14px}
+.mbar{height:9px;border-radius:99px;background:rgba(18,185,129,.2);margin:10px 0 7px;overflow:hidden}
+.mbar i{display:block;height:100%;width:0;border-radius:99px;background:var(--red)}
+.msum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:13px;font-weight:700}
+.msum bdi{direction:ltr;unicode-bidi:isolate}
+.find{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:3px 12px;margin-bottom:8px}
+.find:focus-within{border-color:var(--pri)}
+.find input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:600 14px "Cairo";padding:6px 0;outline:none;-webkit-appearance:none}
+.find input::-webkit-search-cancel-button{display:none}
+.find input::placeholder{color:var(--muted)}
+.find button{border:0;background:none;color:var(--muted);font-size:15px;padding:6px 8px;margin-inline-end:-8px;cursor:pointer}
+.chips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 10px;padding:0 14px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 14px;font:700 13px "Cairo";cursor:pointer}
+.chips button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.dcard{padding:9px 12px 4px}
+.dcard .dh{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.dcard .dh span:last-child{font-size:12.5px;font-weight:700}
+.dcard .item{padding:8px 0}
+.found{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 4px 8px}
 .g{color:var(--green)} .r{color:var(--red)}
 
 .day{font-size:11px;color:var(--muted);font-weight:700;margin:8px 2px 2px;display:flex;justify-content:space-between}
@@ -185,11 +204,8 @@ header .sub{font-size:12px;color:var(--muted)}
       <div class="m" id="monthName"></div>
       <button id="prev" aria-label="الشهر اللي قبله">‹</button>
     </div>
-    <div class="mstats">
-      <div><span>اتضاف خلال الشهر</span><b class="g" id="mIn">0</b></div>
-      <div><span>المصاريف خلال الشهر</span><b class="r" id="mOut">0</b></div>
-      <div><span>متوسط مصروف اليوم</span><b id="mAvg">0</b></div>
-    </div>
+    <div class="mbar"><i id="mBar"></i></div>
+    <div class="msum"><span class="g">دخل <bdi id="mIn">0</bdi></span><span class="r">اتصرف <bdi id="mOut">0</bdi></span><span id="mLeftW">باقي <bdi id="mLeft">0</bdi></span></div>
   </div>
 
   <div class="tabs">
@@ -197,6 +213,10 @@ header .sub{font-size:12px;color:var(--muted)}
     <button data-v="cats">المصاريف على إيه</button>
   </div>
 
+  <div id="finder">
+    <div class="find"><span>🔍</span><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="دوّر على أي حركة" aria-label="دوّر على أي حركة"><button id="qX" aria-label="امسح البحث" hidden>✕</button></div>
+    <div class="chips" id="chips"></div>
+  </div>
   <div id="view"></div>
 </div>
 
@@ -271,7 +291,19 @@ function dayLabel(dk){
   const [Y,M,D]=dk.split("-").map(Number); const d=new Date(Y,M-1,D);
   return DAYS[d.getDay()]+" "+D+" "+MONTHS[M-1];
 }
-function allCats(){return DEFAULT_CATS.concat(settings.customCats||[])}
+/* رمز مناسب لكل بند ضافوه بإيديهم، بدل 🏷️ على كله */
+const ICONS=[["📖","حفظ قران قرآن تحفيظ"],["📚","كتاب كتب مدرس حضان دروس درس كراس تعليم"],["🎁","نقط هديه عيد ميلاد فرح"],["💊","دوا علاج صيدلي بخاخ"],["🩺","دكتور كشف تحليل مستشف اشعه"],["🚗","عربي تاكسي مواصلات اوبر بنزين سواق"],["💡","كهربا نور"],["🔥","غاز"],["💧","مياه"],["🏠","ايجار شقه عفش"],["💇","كوافير حلاق"],["🧴","كريم شامبو ميكب ميكاب"],["👶","بامبرز حفاض لبن بيبي"],["🍗","فراخ لحم سمك جزار"],["🥖","عيش فرن مخبز"],["🍎","فاكه خضار"],["🍰","حلو تورت كيك"],["☕","قهو كافي"],["👕","لبس هدوم جزم شنط"],["🧸","لعب"],["🧹","تنظيف منظف شغال"],["🛠️","سباك تصليح صيان نجار"],["💍","دهب ذهب"],["✈️","سفر تذكر طيار"],["🤲","صدق زكا تبرع"],["💳","قسط دين جمعي"],["🏋️","جيم نادي"]];
+const SPARE=["📌","🗂️","🪙","🔖","🧾","📎","🎯","⭐"];
+function norm(t){ return String(t==null?"":t).toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/(\d),(?=\d)/g,"$1").replace(/\s+/g," ").trim(); }
+const iconMemo={};
+function iconFor(n){
+  if(iconMemo[n]) return iconMemo[n];
+  const w=norm(n).split(" ").map(x=>x.replace(/^(و|ال|وال)(?=...)/,"")); let e="";
+  for(const [ic,ks] of ICONS){ if(ks.split(" ").some(k=>w.some(x=>x.indexOf(norm(k))===0))){ e=ic; break; } }
+  if(!e){ let h=0; for(const ch of norm(n)) h=(h*31+ch.codePointAt(0))>>>0; e=SPARE[h%SPARE.length]; }
+  return iconMemo[n]=e;
+}
+function allCats(){return DEFAULT_CATS.concat((settings.customCats||[]).map(c=>c.e==="🏷️"?Object.assign({},c,{e:iconFor(c.n)}):c))}
 function cat(k){const c=allCats().find(c=>c.k===k) || {k, n:"حاجات تانية", e:"📦", c:"#94a3b8"}; return COLOR_RE.test(String(c.c))?c:Object.assign({},c,{c:"#94a3b8"});}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 
@@ -670,6 +702,19 @@ function debtTotals(){
 }
 function monthSpent(catK, mk){ return Object.values(entries).filter(e=>!e.del && inCn(e) && e.kind==="out" && e.cat===catK && (e.date||"").slice(0,7)===mk).reduce((s,e)=>s+(+e.amount),0); }
 
+/* ---------- البحث والفلتر ---------- */
+let query="", flt="all";
+function drawChips(){
+  const me=devName(), names=[]; const add=n=>{ if(n && names.indexOf(n)<0) names.push(n); };
+  if(me==="أسامه"||me==="آيه"){ add("آيه"); add("أسامه"); }
+  Object.values(entries).forEach(e=>{ if(e.kind && inCn(e)) add(e.by); });
+  const L=[["all","الكل"],["out","مصاريف"],["in","داخل"]].concat(names.slice(0,6).map(n=>["by:"+n,n]));
+  if(!L.some(x=>x[0]===flt)) flt="all";
+  const box=$("#chips"), key=JSON.stringify([L,flt]); if(box.dataset.key===key) return; box.dataset.key=key;
+  box.innerHTML=L.map(x=>'<button data-f="'+esc(x[0])+'" aria-pressed="'+(x[0]===flt)+'"'+(x[0]===flt?' class="on"':'')+'>'+esc(x[1])+'</button>').join("");
+  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{ flt=b.dataset.f; render(); });
+}
+
 /* ---------- render ---------- */
 function render(){
   applyRecurring();
@@ -689,34 +734,46 @@ function render(){
   $("#mIn").textContent=fmt(mi); $("#mOut").textContent=fmt(mo);
   const now=new Date(); const [Y,M]=viewMonth.split("-").map(Number);
   const days = (Y===now.getFullYear() && M===now.getMonth()+1) ? now.getDate() : new Date(Y,M,0).getDate();
-  $("#mAvg").textContent = fmt(mo/Math.max(1,days));
+  const left=mi-mo; $("#mLeft").textContent=(left<0?"-":"")+fmt(Math.abs(left)); $("#mLeftW").className=left<0?"r":"";
+  $("#mBar").style.width=(mo<=0?0:mi>0?Math.min(100,mo/mi*100):100)+"%";
   $("#next").disabled = viewMonth>=monthKey(new Date());
   $("#next").style.opacity = $("#next").disabled?.35:1;
 
   const v = $("#view");
+  $("#finder").hidden = tab!=="list"; if(tab==="list") drawChips();
   if(tab==="list"){
-    const gone = Object.values(entries).filter(e=>e.del && e.kind && inCn(e) && (e.date||"").slice(0,7)===viewMonth);
-    const olog = Object.values(logs).filter(l=>inCn(l) && !entryLog(l) && dateKey(new Date(l.t)).slice(0,7)===viewMonth);
-    if(!mlist.length && !gone.length && !olog.length){
-      v.innerHTML = '<div class="card empty"><div class="big">🪙</div>'+
-        (list.length? 'مفيش حركات في الشهر ده' : 'ابدأ بـ «ضيف فلوس» وحط المبلغ اللي معاك،<br>وبعدين سجل كل مصروف وهيتخصم لوحده')+'</div>';
+    const nq=norm(query);
+    const match=e=>{
+      if(flt==="in"||flt==="out"){ if(e.kind!==flt) return false; }
+      else if(flt.indexOf("by:")===0 && (e.by||"")!==flt.slice(3)) return false;
+      if(!nq) return true;
+      const hay=norm([e.kind==="in"?"فلوس اتضافت إيداع":cat(e.cat).n, e.note, e.by, e.amount, dayLabel(e.date)].join(" "));
+      return nq.split(" ").every(w=>hay.indexOf(w)>=0);
+    };
+    // البحث بيدوّر في كل الشهور، ومن غيره بيظهر الشهر المفتوح بس
+    const pool=Object.values(entries).filter(e=>e.kind && inCn(e) && (nq || (e.date||"").slice(0,7)===viewMonth));
+    const all=pool.filter(match);
+    if(!all.length){
+      v.innerHTML = '<div class="card empty"><div class="big">'+(nq||flt!=="all"?'🔍':'🪙')+'</div>'+
+        (nq? 'مفيش حركات فيها «'+esc(query.trim())+'»' : flt!=="all" && pool.length? 'مفيش حركات من النوع ده في الشهر ده' : list.length? 'مفيش حركات في الشهر ده' : 'ابدأ بـ «ضيف فلوس» وحط المبلغ اللي معاك،<br>وبعدين سجل كل مصروف وهيتخصم لوحده')+'</div>';
       return;
     }
-    const all=mlist.concat(gone);
     all.sort((a,b)=> (b.date+(b.ts||b.u||0)) > (a.date+(a.ts||a.u||0)) ? 1 : -1);
-    const groups={}, lgs={};
+    const groups={};
     all.forEach(e=>{(groups[e.date]=groups[e.date]||[]).push(e)});
-    olog.sort((a,b)=>b.t-a.t).forEach(l=>{ const dk=dateKey(new Date(l.t)); (lgs[dk]=lgs[dk]||[]).push(l); });
     const whoTxt=e=>{
       const L=[]; if(e.by) L.push(e.by); else if(String(e.id).indexOf("r_")===0) L.push("🔁 لوحده");
       if(e.eb) L.push("✏️ عدّلته "+e.eb);
       return L.length?'<span class="by">'+esc(L.join(" · "))+'</span>':'';
     };
-    let h='<div class="card">';
-    Object.keys(Object.assign({},groups,lgs)).sort().reverse().forEach(dk=>{
-      const dayOut = (groups[dk]||[]).filter(e=>e.kind==="out" && !e.del).reduce((s,e)=>s+(+e.amount),0);
-      h+='<div class="day"><span>'+esc(dayLabel(dk))+'</span><span>'+(dayOut?'صرفت '+fmt(dayOut):'')+'</span></div>';
-      (groups[dk]||[]).forEach(e=>{
+    const sum=(L,k)=>L.filter(e=>e.kind===k && !e.del).reduce((t,e)=>t+(+e.amount),0);
+    let h='';
+    if(nq){ const o=sum(all,"out"), i=sum(all,"in"), c=all.filter(e=>!e.del).length; h+='<div class="found">'+(c===1?'حركة واحدة':c===2?'حركتين':c+(c>=3&&c<=10?' حركات':' حركة'))+(o?' · صرفت '+fmt(o):'')+(i?' · دخل '+fmt(i):'')+' (كل الشهور)</div>'; }
+    const thisY=String(new Date().getFullYear());
+    Object.keys(groups).sort().reverse().forEach(dk=>{
+      const o=sum(groups[dk],"out"), i=sum(groups[dk],"in");
+      h+='<div class="card dcard"><div class="dh"><span>'+esc(dayLabel(dk))+(dk.slice(0,4)!==thisY?' '+dk.slice(0,4):'')+'</span><span class="'+(o?'r':'g')+'">'+(o?'صرفت '+fmt(o):i?'دخل '+fmt(i):'')+'</span></div>';
+      groups[dk].forEach(e=>{
         const sub=(t)=>'<span>'+(e.del?'<span class="by">🗑️ اتمسح'+(e.dby?' — مسحه '+esc(e.dby):'')+'</span>'+(e.by?' · كتبه '+esc(e.by):''):whoTxt(e)+(e.by||e.eb||String(e.id).indexOf("r_")===0?(t?' · ':''):'')+esc(t))+'</span>';
         const cls='item'+(e.del?' gone':''), mine=entryActor(e)===devName(), ver=+e.u||0,
           did=(e.del?'':' data-id="'+esc(e.id)+'"')+(entryActor(e) && needSeen(e.id,ver,mine)?' data-sid="'+esc(e.id)+'" data-sv="'+ver+'"':''),
@@ -732,15 +789,11 @@ function render(){
              '<div class="end"><div class="a r">-'+fmt(e.amount)+'</div>'+mk+'</div></div>';
         }
       });
-      (lgs[dk]||[]).forEach(l=>{
-        const dt=new Date(l.t), nm=l.n||(l.d===DEV?"":"الموبايل التاني");
-        const lm=l.d===DEV;
-        h+='<div class="lgrow"'+(needSeen(l.id,l.t,lm)?' data-sid="'+esc(l.id)+'" data-sv="'+l.t+'"':'')+'><span class="tm">'+pad(dt.getHours())+":"+pad(dt.getMinutes())+'</span><span>'+esc(l.x)+(nm?' — <span class="by">'+esc(nm)+'</span>':'')+seenMark(l.id,l.t,lm)+'</span></div>';
-      });
+      h+='</div>';
     });
-    v.innerHTML = h+'</div>';
+    v.innerHTML = h;
     v.querySelectorAll(".item[data-id]").forEach(el=>el.onclick=()=>openEdit(el.dataset.id));
-    watchSeen(v);
+    if(!sheetOpen) watchSeen(v);
   }else{
     const outs = mlist.filter(e=>e.kind==="out");
     if(!outs.length){ v.innerHTML='<div class="card empty"><div class="big">📊</div>مفيش مصاريف في الشهر ده</div>'; return; }
@@ -1080,7 +1133,7 @@ function watchSeen(root){
   rows.forEach(el=>seenIO.observe(el));
 }
 function markSeen(el){
-  if(document.hidden || sheetOpen || document.querySelector(".dlg") || !el.isConnected) return;
+  if(document.hidden || (sheetOpen && !el.closest("#sheet")) || document.querySelector(".dlg") || !el.isConnected) return;
   const id=el.dataset.sid, eu=+el.dataset.sv; if(!needSeen(id,eu,false)) return;
   const k=id+"|"+DEV; seens[k]={id, d:DEV, n:devName(), eu, t:Date.now()};
   const ks=Object.keys(seens); if(ks.length>3000) ks.sort((a,b)=>seens[a].t-seens[b].t).slice(0,ks.length-3000).forEach(x=>delete seens[x]);
@@ -1114,11 +1167,13 @@ function openLog(){
       const dt=new Date(l.t), dk=dateKey(dt);
       if(dk!==lastDay){ h+='<div class="day"><span>'+esc(dayLabel(dk))+'</span><span></span></div>'; lastDay=dk; }
       const who = l.d===DEV ? "📱 الموبايل ده"+(nm?" ("+nm+")":"") : "📲 "+(l.n||"الموبايل التاني");
-      h+='<div class="logi"><div class="tm">'+pad(dt.getHours())+":"+pad(dt.getMinutes())+'</div><div>'+esc(l.x)+'<span class="who">'+esc(who)+'</span></div></div>';
+      const ol=!entryLog(l), lm=l.d===DEV;
+      h+='<div class="logi"'+(ol && needSeen(l.id,l.t,lm)?' data-sid="'+esc(l.id)+'" data-sv="'+l.t+'"':'')+'><div class="tm">'+pad(dt.getHours())+":"+pad(dt.getMinutes())+'</div><div>'+esc(l.x)+'<span class="who">'+esc(who)+'</span>'+(ol?seenMark(l.id,l.t,lm):'')+'</div></div>';
     });
     h+='</div>'+(ls.length>400?'<div class="hint">ظاهر آخر 400 حركة</div>':'');
   }
   openSheet(h);
+  watchSeen($("#sheet"));
   $("#lgName").onclick=()=>{ closeSheet(); askWho(true); };
   if($("#lgAuto")) $("#lgAuto").onclick=()=>window.MasNotify.postMessage(JSON.stringify({act:"autostart"}));
   $("#lgNotif").onclick=()=>{ if(!window.MasNotify){ toast("نزّل النسخة الجديدة من التطبيق الأول"); return; } try{ localStorage.setItem("masarefy_notif", notifOn()?"0":"1"); }catch(e){} tellNative(); toast(notifOn()?"الإشعارات اشتغلت 🔔":"الإشعارات اتقفلت"); openLog(); };
@@ -1186,9 +1241,12 @@ document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
 const d=new Date(); $("#today").textContent = DAYS[d.getDay()]+" "+d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear();
 
 $("#sync").onclick=openLink;
+$("#q").oninput=()=>{ query=$("#q").value; $("#qX").hidden=!query; render(); };
+$("#q").onkeydown=e=>{ if(e.key==="Enter") $("#q").blur(); };
+$("#qX").onclick=()=>{ query=""; $("#q").value=""; $("#qX").hidden=true; render(); };
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261226223000";
+const BUILD="20261226225500";
 function checkUpdate(){
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
