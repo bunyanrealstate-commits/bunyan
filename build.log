@@ -1,0 +1,72 @@
+
+Welcome to Gradle 9.9.4!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.4/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkKotlinGradlePluginConfigurationErrors
+> Task :processResources NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :compileTestKotlin
+w: file:///home/runner/work/bunyan/bunyan/masareef_flutter/watch_test/src/test/kotlin/WatchTest.kt:31:124 'get(String!): Any!' is deprecated. Deprecated in Java
+
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+
+> Task :test
+
+WatchTest > go FAILED
+    java.lang.NoClassDefFoundError: androidx/test/platform/app/InstrumentationRegistry
+        at org.robolectric.android.internal.AndroidTestEnvironment.clearEnvironment(AndroidTestEnvironment.java:624)
+        at org.robolectric.android.internal.AndroidTestEnvironment.setUpApplicationState(AndroidTestEnvironment.java:155)
+        at org.robolectric.RobolectricTestRunner.beforeTest(RobolectricTestRunner.java:283)
+        at org.robolectric.internal.SandboxTestRunner$2.lambda$evaluate$2(SandboxTestRunner.java:285)
+        at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThread$0(Sandbox.java:104)
+        at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:264)
+        at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1136)
+        at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+        at java.base/java.lang.Thread.run(Thread.java:840)
+
+        Caused by:
+        java.lang.ClassNotFoundException: androidx.test.platform.app.InstrumentationRegistry
+            at org.robolectric.internal.bytecode.SandboxClassLoader.getByteCode(SandboxClassLoader.java:192)
+            at org.robolectric.internal.bytecode.SandboxClassLoader.maybeInstrumentClass(SandboxClassLoader.java:150)
+            at org.robolectric.internal.bytecode.SandboxClassLoader.lambda$loadClass$0(SandboxClassLoader.java:136)
+            at org.robolectric.util.PerfStatsCollector.measure(PerfStatsCollector.java:51)
+            at org.robolectric.internal.bytecode.SandboxClassLoader.loadClass(SandboxClassLoader.java:136)
+            at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:525)
+            ... 9 more
+
+1 test completed, 1 failed
+
+> Task :test FAILED
+
+[Incubating] Problems report is available at: file:///home/runner/work/bunyan/bunyan/masareef_flutter/watch_test/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///home/runner/work/bunyan/bunyan/masareef_flutter/watch_test/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.4/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 1m 24s
+4 actionable tasks: 4 executed
