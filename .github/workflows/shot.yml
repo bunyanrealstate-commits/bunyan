@@ -1,0 +1,17 @@
+name: Shot
+on: { push: { branches: [upd-preview] } }
+permissions: { contents: write }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.24.5, cache: true }
+      - working-directory: bunyan_app
+        run: |
+          pip install -q fonttools brotli && python3 tool/fonts.py ../rental-tracker.html fonts
+          flutter pub get
+          (flutter test --update-goldens test/shot_test.dart; flutter test test/upd_tap_test.dart test/pages_test.dart) 2>&1 | tail -60 > test/log.txt || true
+          git config user.name gh; git config user.email gh@github.com
+          git add -f test/log.txt test/*.png; git commit -qm "shot [skip ci]"; git push
