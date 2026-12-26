@@ -627,8 +627,10 @@ class UpdTable extends StatelessWidget {
   Widget _txt(List<String> ks, Widget w) => _tap(onText == null ? null : () => onText!(ks), w);
   static const _gold = Color(0xFFDDBB64), _ink = Color(0xFF0F2E2B), _mid = Color(0xFF2B6E62), _rd = Color(0xFFB91C1C);
   static const _band = LinearGradient(colors: [Color(0xFF2F7466), Color(0xFF3E9277), Color(0xFF6DBE7E)], stops: [0, .55, 1], begin: Alignment(-1, -.2), end: Alignment(1, .2));
-  static const _lnH = BorderSide(color: Color(0xFFD3E6DA), width: 1.5), _ln = BorderSide(color: Color(0xFFE3EEE7), width: 1.5);
-  static const _card = BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(16)), boxShadow: [BoxShadow(color: Color(0xFFCFE3D6), spreadRadius: 1.5), BoxShadow(color: Color(0x141E4B48), blurRadius: 16, offset: Offset(0, 6))]);
+  // أسامة: حدود واضحة — برواز أخضر ودهبي + خطوط الجدول
+  static const _frame = Color(0xFF2F7466);
+  static const _ln = BorderSide(color: Color(0xFF5F9C80), width: 1.5);
+  static const _card = BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(16)), boxShadow: [BoxShadow(color: _frame, spreadRadius: 2), BoxShadow(color: Color(0x141E4B48), blurRadius: 16, offset: Offset(0, 6))]);
   @override
   Widget build(BuildContext context) {
     final groups = <String, List<List>>{};
@@ -675,17 +677,19 @@ class UpdTable extends StatelessWidget {
     final ar = _tbS(d, 'tbAr');
     return Container(
       // أسامة: الصورة لازم تبقى بنسبة 1.6 زي صور المكاتب التانية علشان واتساب يفتحها ويكبّرها صح (مش عريضة ومقطوعة)
-      width: 740, constraints: const BoxConstraints(minHeight: 740 / 1.6), color: const Color(0xFFF8FBF9), padding: const EdgeInsets.only(bottom: 16),
+      width: 740, constraints: const BoxConstraints(minHeight: 740 / 1.6), padding: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(color: const Color(0xFFF8FBF9), border: Border.all(color: _frame, width: 6)),
+      foregroundDecoration: BoxDecoration(border: Border.all(color: _gold, width: 2)),
       child: Directionality(textDirection: TextDirection.ltr, child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          height: top == null ? null : 148,
+          height: top == null ? null : 118,
           decoration: const BoxDecoration(gradient: _band, border: Border(bottom: BorderSide(color: _gold, width: 4))),
           child: Row(crossAxisAlignment: top == null ? CrossAxisAlignment.center : CrossAxisAlignment.stretch, children: [
-            Expanded(child: _txt(const ['tbT', 'tbTa'], Padding(padding: const EdgeInsets.fromLTRB(22, 14, 22, 14), child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [ // عنوان طويل = يصغر، مايتقصّش
+            Expanded(child: _txt(const ['tbT', 'tbTa'], Padding(padding: const EdgeInsets.fromLTRB(22, 10, 22, 10), child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [ // عنوان طويل = يصغر، مايتقصّش
               Text(_tbS(d, 'tbT').toUpperCase(), textAlign: TextAlign.center, style: TextStyle(fontFamily: 'MessiriEn', fontFamilyFallback: const ['MessiriAr', 'Plex'], color: Colors.white, fontSize: top == null ? 29 : 34, height: 1.25, letterSpacing: 3)),
               Text(_tbS(d, 'tbTa'), textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: TextStyle(fontFamily: 'MessiriAr', fontFamilyFallback: const ['MessiriEn', 'Plex'], color: const Color(0xFFFFF1C4), fontSize: top == null ? 23 : 28, height: 1.45)),
             ]))))),
-            if (top != null) pic(top, 236, onPhoto == null ? null : () => onPhoto!(tv as Map<String, dynamic>)),
+            if (top != null) pic(top, 188, onPhoto == null ? null : () => onPhoto!(tv as Map<String, dynamic>)),
           ]),
         ),
         Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -695,7 +699,7 @@ class UpdTable extends StatelessWidget {
         Padding(padding: const EdgeInsets.fromLTRB(18, 0, 18, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _txt(const ['tbEn', 'tbAr'], Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: _card.copyWith(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0xFFCFE3D6), spreadRadius: 1.5)]),
+            decoration: _card.copyWith(borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: _frame, spreadRadius: 2)]),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Container(width: 30, height: 30, decoration: const BoxDecoration(color: _gold, shape: BoxShape.circle), child: const Icon(Icons.check_rounded, color: Colors.white, size: 20)),
               const SizedBox(width: 12),
@@ -707,11 +711,11 @@ class UpdTable extends StatelessWidget {
           )),
           _txt(const ['tbName', 'tbPh'], Container(
             margin: const EdgeInsets.only(top: 10), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-            decoration: BoxDecoration(gradient: _band, borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(gradient: _band, borderRadius: BorderRadius.circular(14), border: Border.all(color: _gold, width: 2)),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(_tbS(d, 'tbName').toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: 2)),
+              Text(_tbS(d, 'tbName').toUpperCase(), style: const TextStyle(fontFamily: 'MessiriEn', fontFamilyFallback: ['MessiriAr', 'Plex'], color: Colors.white, fontSize: 20, letterSpacing: 1.5)),
               Container(width: 1.5, height: 20, margin: const EdgeInsets.symmetric(horizontal: 14), color: const Color(0x73FFFFFF)),
-              Text(_tbS(d, 'tbPh'), style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: 2)),
+              Text(_tbS(d, 'tbPh'), style: const TextStyle(fontFamily: 'MessiriEn', fontFamilyFallback: ['MessiriAr', 'Plex'], color: Colors.white, fontSize: 28, letterSpacing: 2)),
             ]),
           )),
         ])),
