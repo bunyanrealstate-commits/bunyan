@@ -682,8 +682,8 @@ class UpdTable extends StatelessWidget {
           decoration: const BoxDecoration(gradient: _band, border: Border(bottom: BorderSide(color: _gold, width: 4))),
           child: Row(crossAxisAlignment: top == null ? CrossAxisAlignment.center : CrossAxisAlignment.stretch, children: [
             Expanded(child: _txt(const ['tbT', 'tbTa'], Padding(padding: const EdgeInsets.fromLTRB(22, 14, 22, 14), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(_tbS(d, 'tbT').toUpperCase(), textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: top == null ? 24 : 28, fontWeight: FontWeight.w700, letterSpacing: 4)),
-              Text(_tbS(d, 'tbTa'), textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: TextStyle(color: const Color(0xFFFFF1C4), fontSize: top == null ? 18 : 21, fontWeight: FontWeight.w700)),
+              Text(_tbS(d, 'tbT').toUpperCase(), textAlign: TextAlign.center, style: TextStyle(fontFamily: 'MessiriEn', fontFamilyFallback: const ['MessiriAr', 'Plex'], color: Colors.white, fontSize: top == null ? 29 : 34, height: 1.25, letterSpacing: 3)),
+              Text(_tbS(d, 'tbTa'), textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: TextStyle(fontFamily: 'MessiriAr', fontFamilyFallback: const ['MessiriEn', 'Plex'], color: const Color(0xFFFFF1C4), fontSize: top == null ? 23 : 28, height: 1.45)),
             ])))),
             if (top != null) pic(top, 236, onPhoto == null ? null : () => onPhoto!(tv as Map<String, dynamic>)),
           ]),
