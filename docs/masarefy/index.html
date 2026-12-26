@@ -411,21 +411,25 @@ const REG_TOPIC="masreg-6w6z34ch2y42rocu";
 const ARCH="https://bunyanrealstate-commits.github.io/bunyan/masarefy/sync/";
 const CODE_RE=/^mas[a-z2-7]{21}\.[A-Za-z0-9_-]{22}$/;
 function newTopic(){ const al="abcdefghijklmnopqrstuvwxyz234567"; const b=crypto.getRandomValues(new Uint8Array(21)); let t="mas"; b.forEach(x=>t+=al[x%32]); return t; }
-async function remoteMsgs(topic){
-  const out=new Map();
-  try{ const r=await fetch(ARCH+topic+".json?b="+Date.now(),{cache:"no-store"}); if(r.ok){ const a=await r.json(); (Array.isArray(a)?a:[]).forEach(m=>{ if(m&&typeof m.id==="string"&&typeof m.m==="string") out.set(m.id,m.m); }); } }catch(_){}
-  const r=await netFetch(NTFY+topic+"/json?poll=1&since=all",{cache:"no-store"});
+/* توفير بطارية ونت: أول مرة بيجيب كل حاجة، وبعدها بيسأل عن الجديد بس (ومرة كل ساعة كله احتياطي) */
+const inc={topic:"", id:"", full:0};
+async function remoteMsgs(topic, onlyNew){
+  const out=new Map(), part=!!onlyNew && inc.topic===topic && !!inc.id && Date.now()-inc.full<3600e3, at=Date.now();
+  let last=part?inc.id:"";
+  if(!part) try{ const r=await fetch(ARCH+topic+".json?b="+Date.now(),{cache:"no-store"}); if(r.ok){ const a=await r.json(); (Array.isArray(a)?a:[]).forEach(m=>{ if(m&&typeof m.id==="string"&&typeof m.m==="string") out.set(m.id,m.m); }); } }catch(_){}
+  const r=await netFetch(NTFY+topic+"/json?poll=1&since="+(part?encodeURIComponent(inc.id):"all"),{cache:"no-store"});
   if(!r.ok) throw new Error("رد السيرفر "+r.status);
-  (await r.text()).split("\n").forEach(l=>{ try{ const o=JSON.parse(l); if(o.event==="message"&&typeof o.id==="string"&&typeof o.message==="string") out.set(o.id,o.message); }catch(_){} });
+  (await r.text()).split("\n").forEach(l=>{ try{ const o=JSON.parse(l); if(o.event==="message"&&typeof o.id==="string"&&typeof o.message==="string"){ out.set(o.id,o.message); last=o.id; } }catch(_){} });
+  inc.topic=topic; inc.id=last; if(!part) inc.full=at;
   return [...out.values()];
 }
 async function publish(topic, text){
   const r=await netFetch(NTFY+topic,{method:"POST",body:text});
   if(!r.ok) throw new Error("رد السيرفر "+r.status);
 }
-async function applyRemote(topic,key){ // بيرجع {ok,bad}
+async function applyRemote(topic,key,onlyNew){ // بيرجع {ok,bad}
   let ok=0,bad=0,changed=false;
-  for(const m of await remoteMsgs(topic)){
+  for(const m of await remoteMsgs(topic,onlyNew)){
     try{ const o=await unseal(JSON.parse(m), key); if(mergeIn(o)) changed=true; ok++; }catch(_){ bad++; }
   }
   if(changed){ saveLocal(); render(); }
@@ -615,7 +619,7 @@ async function cloudSync(){
   cloud.busy=true; cloud.state="busy"; setSync();
   try{
     const sc = splitCode(cloud.code);
-    await applyRemote(sc.id, sc.key);
+    await applyRemote(sc.id, sc.key, true);
     await pushLocal(sc.id, sc.key);
     await refreshRecent(sc.id, sc.key);
     registerTopic(sc.id).catch(()=>{});
@@ -624,7 +628,7 @@ async function cloudSync(){
   cloud.busy=false; setSync();
   if(cloud.again){ cloud.again=false; cloudSync(); }
 }
-window.masSync=()=>{ cloudSync(); };   // التطبيق بينده عليها أول ما توصل حركة جديدة
+window.masSync=()=>{ if(!document.hidden) cloudSync(); };   // التطبيق بينده عليها أول ما توصل حركة جديدة
 function cloudSoon(){ if(!cloud.code) return; clearTimeout(cloud.t); cloud.t=setTimeout(cloudSync, 800); }
 async function cloudCreate(){
   const topic=newTopic(), key=b64u(crypto.getRandomValues(new Uint8Array(16)));
@@ -1246,20 +1250,23 @@ $("#q").onkeydown=e=>{ if(e.key==="Enter") $("#q").blur(); };
 $("#qX").onclick=()=>{ query=""; $("#q").value=""; $("#qX").hidden=true; render(); };
 
 if("serviceWorker" in navigator && location.hostname.endsWith("github.io")){ navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}); }
-const BUILD="20261226225500";
+const BUILD="20261226232500";
+let lastChk=0;
 function checkUpdate(){
+  if(document.hidden || Date.now()-lastChk<50000) return; lastChk=Date.now();
   if(!location.hostname.endsWith("github.io")) return;
   fetch("./index.html?b="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
     const m=t.match(/const BUILD="(\d+)"/); if(m && m[1]!==BUILD && !sheetOpen) location.reload();
   }).catch(()=>{});
 }
 setTimeout(checkUpdate, 1500);
-setInterval(checkUpdate, 60000);
+setInterval(checkUpdate, 15*60000);   // وكمان كل مرة تفتح فيها البرنامج
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkUpdate(); });
 
 loadLocal(); render(); setSync(); initDb(); setTimeout(()=>askWho(false), 400); setTimeout(()=>{ try{ tellNative(); }catch(e){} }, 1500);
 cloudSync();
-setInterval(()=>{ if(!document.hidden) cloudSync(); }, 30000);
+/* والبرنامج مفتوح بس. ولو التطبيق متصل على طول (الإشعارات شغالة) هو اللي بيقول لما ييجي جديد، فمفيش داعي نسأل كل شوية */
+setInterval(()=>{ if(!document.hidden && Date.now()-cloud.last > (window.MasApp>=2 && notifOn() ? 170000 : 25000)) cloudSync(); }, 30000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) cloudSync(); });
 })();
 </script>

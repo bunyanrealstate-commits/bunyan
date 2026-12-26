@@ -23,6 +23,7 @@ import android.net.Network
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Base64
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -38,6 +39,8 @@ object Core {
     private val TOPIC = Regex("^mas[a-z2-7]{21}$")
     internal var base = "https://ntfy.sh/"
     @Volatile var foreground = false
+    /** آخر مرة الخط المفتوح جاب أي حاجة (عشان الفحص الاحتياطي مايشتغلش على الفاضي) */
+    @Volatile var lastAlive = 0L
     @Volatile var onNews: (() -> Unit)? = null
 
     fun prefs(c: Context): SharedPreferences = c.getSharedPreferences("masarefy_watch", Context.MODE_PRIVATE)
@@ -46,6 +49,7 @@ object Core {
         return if (TOPIC.matches(t)) t else ""
     }
     private fun key(c: Context) = (prefs(c).getString("code", "") ?: "").substringAfter('.', "")
+    fun seeded(c: Context) = prefs(c).getBoolean("seeded_" + topic(c), false)
     fun enabled(c: Context) = prefs(c).getBoolean("on", false) && topic(c).isNotEmpty()
 
     private fun unseal(message: String, k: String): JSONObject {
@@ -87,7 +91,7 @@ object Core {
         if (quiet) return
         fresh.sortBy { it.second.optLong("t") }
         for ((id, l) in fresh.takeLast(8)) notifyNews(c, id, l)
-        if (body != null) onNews?.invoke()
+        if (body != null && foreground) onNews?.invoke()
     }
 
     private fun open(url: String, readMs: Int): HttpURLConnection {
@@ -113,7 +117,7 @@ object Core {
     }
 
     /** خط مفتوح: بيستنى الجديد لحد ما الخط يقطع */
-    fun stream(c: Context, hold: (HttpURLConnection) -> Unit, alive: () -> Unit) {
+    fun stream(c: Context, hold: (HttpURLConnection) -> Unit, busy: (Boolean) -> Unit) {
         val t = topic(c); if (t.isEmpty()) return
         val since = prefs(c).getString("since_$t", null) ?: (System.currentTimeMillis() / 1000 - 60).toString()
         val h = open(base + "$t/json?since=" + URLEncoder.encode(since, "UTF-8"), 150000) // السيرفر بيبعت نبضة كل شوية
@@ -123,8 +127,9 @@ object Core {
             val r = h.inputStream.bufferedReader(Charsets.UTF_8)
             while (true) {
                 val line = r.readLine() ?: break
-                alive()
-                handle(c, line, t, false)
+                lastAlive = SystemClock.elapsedRealtime()
+                // النبضات مابتصحّيش المعالج: بيصحى بس لما توصل حركة بجد
+                if (line.contains("\"event\":\"message\"")) { busy(true); try { handle(c, line, t, false) } finally { busy(false) } } else busy(false)
             }
         } finally { h.disconnect() }
     }
@@ -189,11 +194,13 @@ class WatchService : Service() {
         if (!Core.enabled(this)) { stopSelf(); return START_NOT_STICKY }
         if (!running) {
             running = true
-            worker = Thread({ loop() }, "masarefy-watch").also { it.start() }
             val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             if (Build.VERSION.SDK_INT >= 24) netCb = object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(net: Network) { kick() }   // النت رجع أو اتبدّل: افتح خط جديد فوراً
+                private var last: Network? = cm.activeNetwork       // null لو بدأنا من غير نت، فأول ما يرجع يتصل فوراً
+                override fun onAvailable(net: Network) { if (net != last) kick(); last = net }   // النت رجع أو اتبدّل: افتح خط جديد
+                override fun onLost(net: Network) { last = null }
             }.also { try { cm.registerDefaultNetworkCallback(it) } catch (e: Exception) { netCb = null } }
+            worker = Thread({ loop() }, "masarefy-watch").also { it.start() }
         } else if (i?.getBooleanExtra("restart", false) == true) kick()
         return START_STICKY
     }
@@ -206,23 +213,32 @@ class WatchService : Service() {
 
     private fun hold(h: HttpURLConnection) { if (!running) throw java.io.IOException("stopped"); conn = h }
 
+    @Suppress("DEPRECATION")
+    private fun online(): Boolean = Build.VERSION.SDK_INT < 24 || netCb == null ||
+        (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).activeNetwork != null
+
     private fun loop() {
         val wl = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "masarefy:watch")
         wl.setReferenceCounted(false)
-        var wait = 3000L
+        var wait = 5000L
         while (running) {
             val g = synchronized(lock) { gen }
-            try {
-                wl.acquire(60000L)
-                Core.poll(this) { hold(it) }
-                Core.stream(this, { hold(it) }) { wait = 3000L; wl.acquire(10000L) }
+            val t0 = SystemClock.elapsedRealtime()
+            val net = online()
+            if (net) try {
+                wl.acquire(30000L)                                   // وقت فتح الخط بس
+                if (!Core.seeded(this)) Core.poll(this) { hold(it) }
+                Core.stream(this, { hold(it) }) { busy -> if (busy) wl.acquire(15000L) else if (wl.isHeld) wl.release() }
             } catch (e: Exception) {
-            } finally { conn = null }
+            } finally { conn = null; if (wl.isHeld) wl.release() }
+            if (SystemClock.elapsedRealtime() - t0 > 60000L) wait = 5000L
             synchronized(lock) {
                 if (running && gen == g) {
-                    try { lock.wait(wait) } catch (e: InterruptedException) {}
-                    wait = minOf(wait * 2, 300000L)
-                } else { wait = 3000L }
+                    // مفيش نت: يستنى لحد ما يرجع بدل ما يجرب كل شوية
+                    try { lock.wait(if (net) wait else 1800000L) } catch (e: InterruptedException) {}
+                    wait = minOf(wait * 2, 600000L)
+                }
+                if (gen != g) wait = 5000L
             }
         }
         if (wl.isHeld) wl.release()
@@ -240,6 +256,7 @@ class WatchService : Service() {
 class CheckJob : JobService() {
     override fun onStartJob(p: JobParameters): Boolean {
         if (!Core.enabled(this)) return false
+        if (Core.lastAlive > 0 && SystemClock.elapsedRealtime() - Core.lastAlive < 300000L) return false   // الخط شغال، مفيش داعي
         Thread {
             try { Core.poll(this) } catch (e: Exception) {}
             Core.apply(this)
