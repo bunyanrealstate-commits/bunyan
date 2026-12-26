@@ -1,54 +1,7 @@
-test/shot_test.dart:33:3: Error: Expected a declaration, but got '/'.
-de/w/shot.png'));
-  ^
-test/shot_test.dart:33:4: Error: Variables must be declared using the keywords 'const', 'final', 'var' or a type name.
-Try adding the name of the type of the variable or the keyword 'var'.
-de/w/shot.png'));
-   ^
-test/shot_test.dart:33:4: Error: Expected ';' after this.
-de/w/shot.png'));
-   ^
-test/shot_test.dart:33:5: Error: Expected a declaration, but got '/'.
-de/w/shot.png'));
-    ^
-test/shot_test.dart:33:6: Error: A function declaration needs an explicit list of parameters.
-Try adding a parameter list to the function declaration.
-de/w/shot.png'));
-     ^^^^
-test/shot_test.dart:33:10: Error: Expected '{' before this.
-de/w/shot.png'));
-         ^
-test/shot_test.dart:33:10: Error: Expected a declaration, but got '.'.
-de/w/shot.png'));
-         ^
-test/shot_test.dart:33:11: Error: Variables must be declared using the keywords 'const', 'final', 'var' or a type name.
-Try adding the name of the type of the variable or the keyword 'var'.
-de/w/shot.png'));
-          ^^^
-test/shot_test.dart:33:11: Error: Expected ';' after this.
-de/w/shot.png'));
-          ^^^
-test/shot_test.dart:33:14: Error: Expected a declaration, but got ''));''.
-de/w/shot.png'));
-             ^^^^
-test/shot_test.dart:34:3: Error: Expected a declaration, but got '}'.
-  });
-  ^
-test/shot_test.dart:34:4: Error: Expected a declaration, but got ')'.
-  });
-   ^
-test/shot_test.dart:34:5: Error: Unexpected token ';'.
-  });
-    ^
-test/shot_test.dart:35:1: Error: Expected a declaration, but got '}'.
-}
-^
-::group::❌ loading /home/runner/work/bunyan/bunyan/bunyan_app/test/shot_test.dart (failed)
-Failed to load "/home/runner/work/bunyan/bunyan/bunyan_app/test/shot_test.dart": Compilation failed for testPath=/home/runner/work/bunyan/bunyan/bunyan_app/test/shot_test.dart
 
-::endgroup::
+✅ shot
 
-::error::0 tests passed, 1 failed.
+🎉 1 test passed.
 
 ✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: تغيير اسم المنطقة من الصورة
 ✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: اسم الفيلا ورقمها والصورة
