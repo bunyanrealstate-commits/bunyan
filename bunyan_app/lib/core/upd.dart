@@ -1,6 +1,8 @@
 /// 📢 الأبديت — نفس ملف upd.json / upd_f.json اللي بنيان القديم بيعمله باك أب في الريبو (الأحدث at يكسب)
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as im;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'js.dart';
 import 'store.dart';
@@ -18,6 +20,14 @@ class Upd {
   static Future<Map<String, dynamic>> local(String mode) async { final p = await SharedPreferences.getInstance(); final s = p.getString('bny_upd_$mode'); if (s != null) { try { return jsonDecode(s) as Map<String, dynamic>; } catch (_) {} } return blank(); }
   static Future<void> _keep(String mode, Map d) async { final p = await SharedPreferences.getInstance(); await p.setString('bny_upd_$mode', jsonOut(d)); }
 
+  /// محتوى الملف — جيت هاب بيرجّع content فاضي لو الملف عدّى 1 ميجا (صور فلل كتير) فبنجيبه خام
+  static Future<Map<String, dynamic>> _body(String mode, Map j) async {
+    final c = str(j['content']).replaceAll('\n', '');
+    if (c.isNotEmpty) return jsonDecode(utf8.decode(base64.decode(c))) as Map<String, dynamic>;
+    final r = await http.get(_u(mode, t: true), headers: {..._h(), 'Accept': 'application/vnd.github.raw+json'}).timeout(const Duration(seconds: 30));
+    return jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+  }
+
   /// بيجيب من الريبو لو أحدث
   static Future<Map<String, dynamic>> pull(String mode) async {
     var d = await local(mode);
@@ -25,7 +35,7 @@ class Upd {
     try {
       final r = await http.get(_u(mode, t: true), headers: _h()).timeout(const Duration(seconds: 20));
       if (r.statusCode == 200) {
-        final j = jsonDecode(r.body); final x = jsonDecode(utf8.decode(base64.decode(str(j['content']).replaceAll('\n', '')))) as Map<String, dynamic>;
+        final j = jsonDecode(r.body); final x = await _body(mode, j);
         if (n0(x['at']) > n0(d['at'])) { d = x; await _keep(mode, d); }
       } else if (r.statusCode == 404 && n0(d['at']) > 0) { await save(mode, d); }
     } catch (_) {}
@@ -40,7 +50,7 @@ class Upd {
       if (g.statusCode == 200) {
         final j = jsonDecode(g.body); sha = str(j['sha']);
         // حماية: لو النسخة اللي في الريبو اتعدلت بعد ما فتحنا (من القديم) منكتبش فوقها
-        final x = jsonDecode(utf8.decode(base64.decode(str(j['content']).replaceAll('\n', '')))) as Map;
+        final x = await _body(mode, j);
         if (n0(x['at']) > prev) return false;
       } else if (g.statusCode != 404) { return false; }
       final r = await http.put(_u(mode), headers: _h(), body: jsonEncode({'message': '📢 update list (Flutter)', 'content': base64.encode(utf8.encode(jsonOut(d))), if (sha != null && sha.isNotEmpty) 'sha': sha})).timeout(const Duration(seconds: 25));
@@ -72,6 +82,25 @@ class Upd {
   }
   static bool shown(Map d, Map a) => !truthy(a['hide']) && !(truthy(d['hideBooked']) && truthy(a['booked']));
   static List<Map<String, String>> phl(Map d) { final N = lst(d['phnm']); return [d['phone'], ...lst(d['phones'])].indexed.map((e) => {'p': str(e.$2).replaceAll('​', '').trim(), 'n': e.$1 < N.length ? str(N[e.$1]).trim() : ''}).where((x) => x['p']!.isNotEmpty).toList(); }
+
+  /// رقم الفيلا (العمود الشمال): المكتوب، أو آخر رقم في الاسم
+  static String vNo(Map v) { final t = str(v['vno']).trim(); if (t.isNotEmpty) return t; return RegExp(r'\d+').allMatches(str(v['name'])).map((m) => m.group(0)!).lastOrNull ?? ''; }
+  /// اسم الفيلا في الشريط الأخضر — من غير الرقم اللي في الآخر (الرقم ليه عمود لوحده)
+  static String vName(Map v) { final n = str(v['name']).trim(); final x = n.replaceFirst(RegExp(r'[\s\-–#]*(?:no\.?\s*)?\d+\s*$', caseSensitive: false), '').trim(); return x.isEmpty ? n : x; }
+  /// 🖼 صورة الفيلا (JPEG صغيرة base64 جوه نفس الملف) — متخزنة مؤقتاً علشان ماتتفكّش مع كل رسمة
+  static final _phc = <String, Uint8List>{};
+  static Uint8List? photo(Map v) { final s = str(v['img']); if (s.isEmpty) return null; try { return _phc[s] ??= base64Decode(s); } catch (_) { return null; } }
+
+  /// بيعدل الصورة ويقصّها على مقاس مكانها ويصغّرها (JPEG) — null = مش صورة مدعومة
+  static String? shrink(Uint8List b) {
+    try {
+      final x = im.decodeImage(b); if (x == null) return null;
+      final o = im.bakeOrientation(x); const r = 236 / 148;
+      final w = o.width / o.height > r ? (o.height * r).round() : o.width, h = o.width / o.height > r ? o.height : (o.width / r).round();
+      final c = im.copyCrop(o, x: (o.width - w) ~/ 2, y: (o.height - h) ~/ 2, width: w, height: h);
+      return base64Encode(im.encodeJpg(c.width > 900 ? im.copyResize(c, width: 900, interpolation: im.Interpolation.average) : c, quality: 78));
+    } catch (_) { return null; }
+  }
 
   /// نص الواتساب (txt) — نفس القديم
   static String txt(Map d) {

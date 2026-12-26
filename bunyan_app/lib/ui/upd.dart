@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:image_picker/image_picker.dart';
 import 'i18n.dart';
 import '../core/upd.dart';
 import '../core/js.dart';
@@ -101,7 +102,7 @@ class _UpdState extends State<UpdPage> {
       ]),
       if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(msg, style: const TextStyle(color: kMuted, fontSize: 11.5))),
       // المعاينة: الصورة نفسها (بتتعمل منها الصورة اللي بتتبعت)
-      Offstage(offstage: !prev, child: Padding(padding: const EdgeInsets.only(top: 10), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: FittedBox(child: RepaintBoundary(key: key, child: Upd.tpl(D) == 'tb' ? UpdTable(D, onText: _quick, onZone: _quickZone, onVilla: (v) async { await _editVilla(v); await _save(); }, onUnit: (v, a) async { await _editUnit(v, a); await _save(); }) : UpdPoster(D, mode)))))),
+      Offstage(offstage: !prev, child: Padding(padding: const EdgeInsets.only(top: 10), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: FittedBox(child: RepaintBoundary(key: key, child: Upd.tpl(D) == 'tb' ? UpdTable(D, onText: _quick, onZone: _quickZone, onPhoto: _photo, onVilla: (v) async { await _editVilla(v); await _save(); }, onUnit: (v, a) async { await _editUnit(v, a); await _save(); }) : UpdPoster(D, mode)))))),
       if (prev) const Padding(padding: EdgeInsets.only(top: 6), child: Text('👆 دوس على أي كلمة في الصورة تغيّرها', textAlign: TextAlign.center, style: TextStyle(color: kMuted, fontSize: 12))),
     ]));
   }
@@ -119,6 +120,26 @@ class _UpdState extends State<UpdPage> {
     if (o == null) return;
     for (final v in vs) { v['zone'] = (o['z'] ?? '').trim(); }
     await _save('✅ اتغيّر');
+  }
+
+  /// 🖼 صورة الفيلا: من الموبايل أو الكاميرا، أو شيلها
+  Future<void> _photo(Map<String, dynamic> v) async {
+    final has = Upd.photo(v) != null;
+    final how = await showModalBottomSheet<String>(context: context, builder: (ctx) => Directionality(textDirection: Tr.dir, child: SafeArea(child: Wrap(children: [
+      ListTile(leading: const Icon(Icons.photo_library), title: const Text('اختار من صور الموبايل'), onTap: () => Navigator.pop(ctx, 'gal')),
+      ListTile(leading: const Icon(Icons.photo_camera), title: const Text('صوّر دلوقتي'), onTap: () => Navigator.pop(ctx, 'cam')),
+      if (has) ListTile(leading: const Icon(Icons.delete_outline, color: kRed), title: const Text('شيل الصورة', style: TextStyle(color: kRed)), onTap: () => Navigator.pop(ctx, 'del')),
+    ]))));
+    if (how == null) return;
+    if (how == 'del') { v['img'] = ''; await _save('اتشالت الصورة'); return; }
+    try {
+      final x = await ImagePicker().pickImage(source: how == 'cam' ? ImageSource.camera : ImageSource.gallery, maxWidth: 1600, maxHeight: 1600, imageQuality: 88);
+      if (x == null) return;
+      final b = Upd.shrink(await x.readAsBytes());
+      if (b == null) { if (mounted) toast(context, '⚠️ الصورة دي مش مدعومة — جرّب صورة تانية'); return; }
+      v['img'] = b; prev = true;
+      await _save('✅ الصورة اتحطت في الأبديت');
+    } catch (e) { if (mounted) toast(context, '⚠️ مقدرتش أفتح الصور/الكاميرا: $e'); }
   }
 
   /* ───── الكروت الستة ───── */
@@ -175,6 +196,10 @@ class _UpdState extends State<UpdPage> {
             Text(str(v['name']).isEmpty ? 'فيلا' : str(v['name']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: _G)),
             if (truthy(v['area'])) Text('📍 ${v['area']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kMuted)),
           ])),
+          InkWell(borderRadius: BorderRadius.circular(10), onTap: () => _photo(v), child: Upd.photo(v) != null
+              ? ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(Upd.photo(v)!, width: 58, height: 38, fit: BoxFit.cover))
+              : Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: const Color(0xFFE8F5EE), borderRadius: BorderRadius.circular(10)), child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.add_a_photo_outlined, size: 15, color: _G2), SizedBox(width: 5), Text('صورة الفيلا', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _G2))]))),
+          const SizedBox(width: 4),
           const Icon(Icons.chevron_left_rounded, color: kMuted, size: 20),
         ]),
         const SizedBox(height: 8),
@@ -214,6 +239,7 @@ class _UpdState extends State<UpdPage> {
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Wrap(spacing: 6, runSpacing: 6, children: [
                   FilledButton.tonal(onPressed: () async { await _editUnit(v, null); up(); }, child: const Text('➕ شقة')),
                   OutlinedButton(onPressed: () async { await _editVilla(v); up(); }, child: const Text('✎ الفيلا')),
+                  OutlinedButton(onPressed: () async { await _photo(v); ss(() {}); }, child: const Text('🖼 الصورة')),
                   if (truthy(v['loc'])) OutlinedButton(onPressed: () => Native.openUrl(str(v['loc'])), child: const Text('📍 اللوكيشن')),
                   if (vi > 0) OutlinedButton(onPressed: () { final L = D['villas'] as List; final x = L.removeAt(vi); L.insert(vi - 1, x); up(); }, child: const Text('⬆ فوق')),
                   OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'تلغي «${v['name']}» بكل شققها من الأبديت؟', ok: '🗑 امسح')) return; (D['villas'] as List).removeAt(vi); up(); }, child: const Text('🗑', style: TextStyle(color: kRed))),
@@ -264,7 +290,7 @@ class _UpdState extends State<UpdPage> {
   Future<void> _editVilla(Map<String, dynamic>? v) async {
     final x = v ?? {};
     final o = await formDlg(context, v == null ? 'فيلا جديدة' : 'الفيلا', [
-      FieldSpec('name', 'اسم الفيلا ورقمها (مثال: VILLA AL RASHED 44)', v: str(x['name'])), FieldSpec('zone', 'رقم الحوض (مثال: Zone 16) — الفلل اللي في نفس الحوض بتتجمع في كارت واحد', v: str(x['zone'])), FieldSpec('vno', 'رقم الفيلا في الجدول البسيط (Villa No) — فاضي = آخر رقم في الاسم', v: str(x['vno'])), FieldSpec('area', 'المنطقة (مثال: Al Shamkha South)', v: str(x['area'])),
+      FieldSpec('name', 'اسم الفيلا ورقمها (مثال: VILLA AL RASHED 44)', v: str(x['name'])), FieldSpec('zone', 'رقم الحوض (مثال: Zone 16) — الفلل اللي في نفس الحوض بتتجمع في كارت واحد', v: str(x['zone'])), FieldSpec('vno', 'رقم الفيلا (Villa No) — بيظهر على الشمال — فاضي = آخر رقم في الاسم', v: str(x['vno'])), FieldSpec('area', 'المنطقة (مثال: Al Shamkha South)', v: str(x['area'])),
       FieldSpec('loc', 'لينك اللوكيشن (جوجل ماب ← مشاركة ← نسخ الرابط)', v: str(x['loc'])), FieldSpec('note', 'ملاحظة على الفيلا (تظهر في الصورة)', v: str(x['note'])),
     ]);
     if (o == null) return;
@@ -594,8 +620,9 @@ class UpdTable extends StatelessWidget {
   final void Function(List<String> keys)? onText;
   final void Function(String zone, List<Map> villas)? onZone;
   final void Function(Map<String, dynamic> v)? onVilla;
+  final void Function(Map<String, dynamic> v)? onPhoto;
   final void Function(Map<String, dynamic> v, Map<String, dynamic> a)? onUnit;
-  const UpdTable(this.d, {super.key, this.onText, this.onZone, this.onVilla, this.onUnit});
+  const UpdTable(this.d, {super.key, this.onText, this.onZone, this.onVilla, this.onPhoto, this.onUnit});
   static Widget _tap(VoidCallback? on, Widget w) => on == null ? w : GestureDetector(behavior: HitTestBehavior.opaque, onTap: on, child: w);
   Widget _txt(List<String> ks, Widget w) => _tap(onText == null ? null : () => onText!(ks), w);
   static const _gold = Color(0xFFDDBB64), _ink = Color(0xFF0F2E2B), _mid = Color(0xFF2B6E62), _rd = Color(0xFFB91C1C);
@@ -607,8 +634,15 @@ class UpdTable extends StatelessWidget {
     final groups = <String, List<List>>{};
     for (final v in objs(d['villas'])) {
       final U = objs(v['units']).where((a) => Upd.shown(d, a)).toList(); if (U.isEmpty) continue;
-      (groups[str(v['zone']).trim()] ??= []).addAll([for (final a in U) [v, a]]);
+      // كل فيلا في كارت لوحدها (اسمها في الشريط الأخضر) — نفس الاسم بأرقام مختلفة في نفس الحوض بيتجمعوا
+      (groups['${str(v['zone']).trim()}\n${Upd.vName(v)}'] ??= []).addAll([for (final a in U) [v, a]]);
     }
+    // 🖼 صورة الفيلا: دايماً صورة واحدة فوق على اليمين في الشريط الكبير (أول فيلا ليها صورة)
+    final tv = groups.values.expand((r) => r).map((r) => r[0] as Map).where((v) => Upd.photo(v) != null).firstOrNull;
+    final top = tv == null ? null : Upd.photo(tv);
+    Widget pic(Uint8List b, double w, VoidCallback? on) => _tap(on, Container(width: w, decoration: const BoxDecoration(border: Border(left: BorderSide(color: _gold, width: 3))), child: Image.memory(b, fit: BoxFit.cover, gaplessPlayback: true)));
+    VoidCallback? edV(List<List> rows) => onVilla == null ? null : () => onVilla!(rows.first[0] as Map<String, dynamic>);
+    Widget fit(Widget w, Alignment a) => FittedBox(fit: BoxFit.scaleDown, alignment: a, child: w);
     const hs = TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _mid, letterSpacing: 2);
     const cw = {0: FlexColumnWidth(17), 1: FlexColumnWidth(14), 2: FlexColumnWidth(45), 3: FlexColumnWidth(24)};
     // ملحوظة: لازم الخانات تبقى middle — لو كلها fill الصف بيبقى ارتفاعه صفر ومش بيظهر
@@ -619,12 +653,17 @@ class UpdTable extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12), clipBehavior: Clip.antiAlias, decoration: _card,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          height: 46,
           decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF3A8A76), Color(0xFF4FA07F)]), border: Border(bottom: BorderSide(color: _gold, width: 2))),
-          child: Row(children: [
-            Expanded(child: _txt(const ['tbHead'], Text(_tbHead(d), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 1)))),
-            if (zone.isNotEmpty) _tap(onZone == null ? null : () => onZone!(zone, [for (final r in rows) r[0] as Map]), Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF2DA92), _gold]), borderRadius: BorderRadius.circular(99)),
-              child: Text(zone, style: const TextStyle(color: Color(0xFF2B5A50), fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 1)))),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const SizedBox(width: 16),
+            Expanded(flex: 3, child: _txt(const ['tbHead'], fit(Text(_tbHead(d), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 1)), Alignment.centerLeft))),
+            const SizedBox(width: 8),
+            Expanded(flex: 4, child: _tap(edV(rows), fit(Text(Upd.vName(rows.first[0] as Map), style: const TextStyle(color: Color(0xFFFFF1C4), fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: 1)), Alignment.center))),
+            const SizedBox(width: 8),
+            Expanded(flex: 3, child: zone.isEmpty ? const SizedBox() : _tap(onZone == null ? null : () => onZone!(zone, [for (final r in rows) r[0] as Map]), fit(Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF2DA92), _gold]), borderRadius: BorderRadius.circular(99)),
+              child: Text(zone, style: const TextStyle(color: Color(0xFF2B5A50), fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 1))), Alignment.centerRight))),
+            const SizedBox(width: 16),
           ]),
         ),
         Table(columnWidths: cw, defaultVerticalAlignment: TableCellVerticalAlignment.middle, border: const TableBorder(horizontalInside: _ln, verticalInside: _ln), children: [
@@ -638,16 +677,19 @@ class UpdTable extends StatelessWidget {
       // أسامة: الصورة لازم تبقى بنسبة 1.6 زي صور المكاتب التانية علشان واتساب يفتحها ويكبّرها صح (مش عريضة ومقطوعة)
       width: 740, constraints: const BoxConstraints(minHeight: 740 / 1.6), color: const Color(0xFFF8FBF9), padding: const EdgeInsets.only(bottom: 16),
       child: Directionality(textDirection: TextDirection.ltr, child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _txt(const ['tbT', 'tbTa'], Container(
-          padding: const EdgeInsets.fromLTRB(22, 14, 22, 14),
+        Container(
+          height: top == null ? null : 148,
           decoration: const BoxDecoration(gradient: _band, border: Border(bottom: BorderSide(color: _gold, width: 4))),
-          child: Column(children: [
-            Text(_tbS(d, 'tbT').toUpperCase(), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: 4)),
-            Text(_tbS(d, 'tbTa'), textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: const TextStyle(color: Color(0xFFFFF1C4), fontSize: 18, fontWeight: FontWeight.w700)),
+          child: Row(crossAxisAlignment: top == null ? CrossAxisAlignment.center : CrossAxisAlignment.stretch, children: [
+            Expanded(child: _txt(const ['tbT', 'tbTa'], Padding(padding: const EdgeInsets.fromLTRB(22, 14, 22, 14), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(_tbS(d, 'tbT').toUpperCase(), textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: top == null ? 24 : 28, fontWeight: FontWeight.w700, letterSpacing: 4)),
+              Text(_tbS(d, 'tbTa'), textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: TextStyle(color: const Color(0xFFFFF1C4), fontSize: top == null ? 18 : 21, fontWeight: FontWeight.w700)),
+            ])))),
+            if (top != null) pic(top, 236, onPhoto == null ? null : () => onPhoto!(tv as Map<String, dynamic>)),
           ]),
-        )),
+        ),
         Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final e in groups.entries) card(e.key, e.value),
+          for (final e in groups.entries) card(e.key.split('\n').first, e.value),
           if (groups.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Add villas and units', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, color: kMuted))),
         ])),
         Padding(padding: const EdgeInsets.fromLTRB(18, 0, 18, 0), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -678,8 +720,7 @@ class UpdTable extends StatelessWidget {
   }
 
   TableRow _row(Map v, Map a, Widget Function(Widget, {double v, bool head, bool first, bool left}) cell) {
-    final bk = truthy(a['booked']); final nums = RegExp(r'\d+').allMatches(str(v['name'])).map((m) => m.group(0)!).toList();
-    final vn = str(v['vno']).trim().isNotEmpty ? str(v['vno']).trim() : nums.isNotEmpty ? nums.last : str(v['name']);
+    final bk = truthy(a['booked']); final vn = Upd.vNo(v).isEmpty ? '—' : Upd.vNo(v);
     final pr = n0(a['mo']) > 0 ? n0(a['mo']) : n0(a['price']);
     final ink = bk ? const Color(0xFF9AA5A0) : _ink;
     final cs = TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: ink);

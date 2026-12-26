@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:image/image.dart' as im;
 import 'package:bunyan/core/store.dart';
+import 'package:bunyan/core/upd.dart';
 import 'package:bunyan/ui/upd.dart';
 import 'package:bunyan/ui/theme.dart';
 
@@ -41,6 +43,28 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
     }
     expect(find.descendant(of: find.byType(UpdTable), matching: find.text('Al Shamkha')), findsOneWidget);
+    await t.pump(const Duration(seconds: 6));
+  });
+  test('اسم الفيلا ورقمها والصورة', () {
+    expect(Upd.vName({'name': 'VILLA AL RASHED 44'}), 'VILLA AL RASHED'); expect(Upd.vNo({'name': 'VILLA AL RASHED 44'}), '44');
+    expect(Upd.vName({'name': 'Villa al bariki'}), 'Villa al bariki'); expect(Upd.vNo({'name': 'Villa al bariki'}), ''); expect(Upd.vNo({'name': 'x 4', 'vno': '12'}), '12');
+    final s = Upd.shrink(im.encodePng(im.Image(width: 1200, height: 1600)))!; final o = im.decodeImage(base64Decode(s))!;
+    expect(o.width, 900); expect(o.height, closeTo(564, 2)); expect(Upd.shrink(Uint8List.fromList([1, 2, 3])), isNull);
+  });
+  testWidgets('صورة الفيلا فوق على اليمين وبتفتح قايمتها', (t) async {
+    final img = Upd.shrink(im.encodePng(im.Image(width: 300, height: 200)))!;
+    Map u(String n) => {'id': n, 'no': n, 'type': 'st', 'floor': '1', 'mo': 3800};
+    SharedPreferences.setMockInitialValues({'bny_upd_u': jsonEncode({'at': 1, 'villas': [{'id': 'v1', 'name': 'al bariki', 'zone': 'Zone 21', 'units': [u('7')]}, {'id': 'v2', 'name': 'AL RASHED 44', 'zone': 'Zone 16', 'img': img, 'units': [u('3')]}]})});
+    await Store.I.initTest(<String, dynamic>{'units': [], 'groups': []});
+    t.view.physicalSize = const Size(1080, 2340); t.view.devicePixelRatio = 2.625; addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(theme: bunyanTheme(), home: const UpdPage())); await t.pumpAndSettle();
+    expect(find.text('صورة الفيلا'), findsOneWidget);
+    await t.tap(find.text('شوف الصورة')); await t.pumpAndSettle();
+    final p = find.descendant(of: find.byType(UpdTable), matching: find.byType(Image)); expect(p, findsOneWidget);
+    await t.ensureVisible(p); await t.pumpAndSettle(); await t.tap(p); await t.pumpAndSettle();
+    expect(find.text('شيل الصورة'), findsOneWidget);
+    await t.tap(find.text('شيل الصورة')); await t.pumpAndSettle();
+    expect(p, findsNothing);
     await t.pump(const Duration(seconds: 6));
   });
 }
