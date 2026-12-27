@@ -82,6 +82,8 @@ class Store extends ChangeNotifier {
   static const _hkLocked = ['units', 'groups', 'exp', 'dep', 'gp', 'gc', 'adj', 'cash', 'debts', 'recv', 'tx', 'cos', 'res', 'tp', 'pmode', 'trash', 'locks', 'lockSnap', 'car'];
 
   Future<void> save({String? log}) async {
+    // ⚡ أسامة: «لما أستلم إيجار بياخد وقت على ما يسمع في الرصيد» — الشاشة تتحدّث فوراً، والحفظ (فيه صور العقود) يتعمل بعدها
+    if (!kHakim) { cfg['dirty'] = true; notifyListeners(); if (!testMode) await Future.delayed(const Duration(milliseconds: 60)); }
     if (kHakim && _prev != null) {
       final a = jsonDecode(_prev!) as Map<String, dynamic>;
       final b = jsonDecode(_snap()) as Map<String, dynamic>;
@@ -95,7 +97,7 @@ class Store extends ChangeNotifier {
     }
     final cur = _snap();
     if (_prev != null && cur != _prev) {
-      final ch = Hist.diff(jsonDecode(_prev!) as Map, jsonDecode(cur) as Map);
+      final ch = Hist.diff(jsonDecode(_prev!) as Map, S);
       if (ch.isNotEmpty) {
         final cj = jsonOut(ch); final big = ch.length > 40 || cj.length > 150000;
         final h = lst(S['hist']).toList();

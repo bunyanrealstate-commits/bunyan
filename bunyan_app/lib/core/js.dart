@@ -68,7 +68,7 @@ String jsonOut(dynamic v) {
 }
 void _w(StringBuffer b, dynamic v) {
   if (v == null) { b.write('null'); }
-  else if (v is String) { b.write(jsonEncode(v)); }
+  else if (v is String) { if (v.length > 5000 && (v.startsWith('data:image/jpeg;base64,') || v.startsWith('data:image/png;base64,')) && !v.contains('"') && !v.contains(r'\') && !v.contains('\n')) { b..write('"')..write(v)..write('"'); } else { b.write(jsonEncode(v)); } }
   else if (v is bool) { b.write(v); }
   else if (v is num) { b.write(numStr(v)); }
   else if (v is Map) { b.write('{'); var f = true; v.forEach((k, x) { if (!f) b.write(','); f = false; b.write(jsonEncode(k.toString())); b.write(':'); _w(b, x); }); b.write('}'); }
