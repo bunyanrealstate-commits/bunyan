@@ -80,4 +80,9 @@ for g,(c,l) in zip(G,C):
     h+=S(E(g['n']),c,l,f'<table class=ct><colgroup><col style="width:29%"><col style="width:20%"><col style="width:11%"><col style="width:14%"><col style="width:11%"><col style="width:15%"></colgroup><thead><tr><th>الاستديو والمستأجر<th>العقد<th class=n>في الشهر<th>دفع<th class=n>باقي عليه<th>التأمين</tr></thead>{r}</table>')
 PAGE=(f'<!doctype html><html dir=rtl lang=ar><meta charset=utf-8><title>حسابات بنيان {d["day"]}</title>{css}<body>{h}</body></html>')
 with sync_playwright() as p:
-    x=p.chromium.launch();g=x.new_page();g.set_content(PAGE);g.wait_for_timeout(300);g.pdf(path=out,prefer_css_page_size=True,print_background=True)
+    x=p.chromium.launch();g=x.new_page();g.set_content(PAGE);g.wait_for_timeout(300)
+    # كل قسم في صفحة: لو نسخة المتصفح مختلفة وطلع أكتر من 4 صفحات نصغّر سنة بسيطة
+    import re
+    for sc in (1,.97,.94,.91):
+        g.pdf(path=out,prefer_css_page_size=True,print_background=True,scale=sc)
+        if len(re.findall(rb'/Type\s*/Page\b',open(out,'rb').read()))<=4: break
