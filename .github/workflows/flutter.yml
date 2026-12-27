@@ -126,5 +126,6 @@ jobs:
           cd /tmp && rm -rf pub && git clone -q --depth 1 https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git pub && cd pub
           git config user.name gh && git config user.email gh@github.com
           rm -rf docs/app && mkdir -p docs/app && cp -r $GITHUB_WORKSPACE/bunyan_app/build/web/. docs/app/
+          (cd tools/nightly && dart compile js -O1 --no-source-maps -o data.js data.dart >/dev/null && rm -f data.js.deps && git add data.js) || git checkout -q tools/nightly/data.js || true
           git add docs/app && git commit -q -m "Bunyan Flutter web build ${{ github.run_number }}" || exit 0
           for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
