@@ -84,5 +84,6 @@ with sync_playwright() as p:
     # كل قسم في صفحة: لو نسخة المتصفح مختلفة وطلع أكتر من 4 صفحات نصغّر سنة بسيطة
     import re
     for sc in (1,.97,.94,.91):
-        g.pdf(path=out,prefer_css_page_size=True,print_background=True,scale=sc)
+        g.evaluate('z=>document.body.style.zoom=z',sc)
+        g.pdf(path=out,prefer_css_page_size=True,print_background=True)
         if len(re.findall(rb'/Type\s*/Page\b',open(out,'rb').read()))<=4: break
