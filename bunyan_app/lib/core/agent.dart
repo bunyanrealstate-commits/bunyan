@@ -4,9 +4,12 @@ import 'package:http/http.dart' as http;
 import 'ai.dart';
 import 'actions.dart';
 import 'contract.dart';
+import 'edit.dart';
 import 'engine.dart';
 import 'gem.dart';
 import 'js.dart';
+import 'lease.dart';
+import 'moves.dart';
 import 'store.dart';
 import 'reminders.dart';
 
@@ -111,6 +114,13 @@ ${_cut(str(x['a']), 6000)}''';
     {'name': 'search_car', 'description': 'مصاريف العربية/السيارة (بنزين، صيانة، غسيل، سالك، باركنج، مخالفات، تأمين وتسجيل) — منفصلة تماماً عن مصاريف الشغل. استخدمها لأي سؤال عن العربية أو البنزين.', 'parameters': {'type': 'OBJECT', 'properties': {'from': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'to': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'kind': {'type': 'STRING', 'description': 'fuel بنزين / srv صيانة / wash غسيل / salik سالك / park باركنج / fine مخالفات / ins تأمين وتسجيل / oth تانية (اختياري)'}}}},
     {'name': 'search_data', 'description': 'دوّر في كل بيانات البرنامج بكلمة و/أو فترة: الاستديوهات، عقود العملاء، مصاريف الشغل، مصاريف العربية، الديون عليّ، المستحقات ليّ، التأمينات، حركات الكاش، فلوس الشراكة، التذكيرات، العقود المحفوظة، سجل التعديلات. استخدمها لما مش لاقي حاجة أو قبل ما تقول «مفيش».', 'parameters': {'type': 'OBJECT', 'properties': {'text': {'type': 'STRING', 'description': 'كلمة أو أكتر (اسم، نوع مصروف…) — اختياري'}, 'from': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'to': {'type': 'STRING', 'description': 'YYYY-MM-DD'}}}},
     {'name': 'search_expenses', 'description': 'دوّر في المصاريف بفترة و/أو كلمة (زي بنزين، تنضيف، أثاث) ورجّع القائمة والإجمالي.', 'parameters': {'type': 'OBJECT', 'properties': {'from': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'to': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'text': {'type': 'STRING'}}}},
+    {'name': 'money_moves', 'description': 'كشف الحركات الحقيقي: كل فلوس دخلت أو خرجت من الرصيد باليوم اللي حصلت فيه فعلاً (إيجارات مقبوضة، دفعات شركات، فرش، مصاريف، سحوبات، تأمين كاش، نت) والمجاميع. استخدمها لأي سؤال عن: حركات، دخل كام، قبضت كام، مين دفع، صرفت كام، الرصيد نقص/زاد ليه.', 'parameters': {'type': 'OBJECT', 'properties': {'from': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'to': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'group': {'type': 'STRING', 'description': 'اسم المجموعة (فاضي = كل المجموعات)'}, 'text': {'type': 'STRING', 'description': 'مستأجر أو استديو أو نوع (اختياري)'}, 'direction': {'type': 'STRING', 'description': 'in دخل / out خرج (اختياري)'}}}},
+    {'name': 'rent_cancel', 'description': 'الغي استلام إيجار اتسجل غلط (بيتشال من الرصيد).', 'parameters': {'type': 'OBJECT', 'properties': {'unit': {'type': 'STRING'}, 'tenant': {'type': 'STRING'}, 'month_date': {'type': 'STRING', 'description': 'YYYY-MM-DD ميعاد الدفعة (اختياري: آخر دفعة متسجلة)'}}, 'required': ['unit']}},
+    {'name': 'change_rent_day', 'description': 'غيّر يوم دفع الإيجار الشهري لمستأجر (الدفعات اللي لسه ما اتقبضتش بس، والشيكات بتفضل بتواريخها).', 'parameters': {'type': 'OBJECT', 'properties': {'unit': {'type': 'STRING'}, 'tenant': {'type': 'STRING'}, 'day': {'type': 'INTEGER', 'description': '1 لـ 31'}}, 'required': ['unit', 'day']}},
+    {'name': 'add_tenant', 'description': 'سجّل مستأجر جديد (عقد عميل) في استديو. لازم يكون دفع أول شهر. لو ناقص اسم أو تاريخ أو إيجار أو مدة اسأل عنه الأول.', 'parameters': {'type': 'OBJECT', 'properties': {'unit': {'type': 'STRING'}, 'tenant': {'type': 'STRING'}, 'phone': {'type': 'STRING'}, 'start': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'months': {'type': 'NUMBER'}, 'rent': {'type': 'NUMBER'}, 'day': {'type': 'INTEGER', 'description': 'يوم الدفع الشهري (اختياري)'}, 'cheques': {'type': 'BOOLEAN', 'description': 'باقي الشهور بشيكات'}, 'deposit_type': {'type': 'STRING', 'description': 'cash / chq / فاضي = مفيش تأمين'}, 'deposit_amount': {'type': 'NUMBER'}}, 'required': ['unit', 'tenant', 'start', 'months', 'rent']}},
+    {'name': 'withdraw', 'description': 'سجّل سحب فلوس من رصيد مجموعة (لأسامه أو لشريك).', 'parameters': {'type': 'OBJECT', 'properties': {'group': {'type': 'STRING'}, 'who': {'type': 'STRING', 'description': 'me = أسامه، أو اسم الشريك'}, 'amount': {'type': 'NUMBER'}, 'date': {'type': 'STRING', 'description': 'YYYY-MM-DD'}, 'note': {'type': 'STRING'}}, 'required': ['group', 'who', 'amount']}},
+    {'name': 'undo_last', 'description': 'الغي آخر تعديل حصل في البرنامج.', 'parameters': {'type': 'OBJECT', 'properties': {'reason': {'type': 'STRING'}}}},
+    {'name': 'edit_data', 'description': 'عدّل أي معلومة تانية متسجلة ملهاش أداة مخصوصة (إيجار، موبايل، تاريخ، مبلغ دفعة، فرش، نت، تأمين، مصروف، تذكير…) أو امسح بند. لازم الأول تجيب الـ id والقيمة الحالية بـ lookup_unit أو search_data. المسار بالـ id: units/<id>/rent… أمثلة: units/U/leases/L/rent ، units/U/leases/L/sch/1/d (الدفعة التانية) ، units/U/leases/L/chq/0/d ، units/U/inst/2/a ، units/U/furn ، exp/<id>/a ، dep/<id>/a ، rem/<id>/tm ، car/<id>/a. لو غيرت الإيجار غيّر كمان مبلغ كل دفعة sch لسه ما اتقبضتش.', 'parameters': {'type': 'OBJECT', 'properties': {'changes': {'type': 'ARRAY', 'items': {'type': 'OBJECT', 'properties': {'op': {'type': 'STRING', 'description': 'set أو delete'}, 'path': {'type': 'STRING'}, 'value': {'type': 'STRING', 'description': 'القيمة الجديدة'}}, 'required': ['op', 'path']}}}, 'required': ['changes']}},
     {'name': 'remember', 'description': 'احفظ قاعدة أو تصحيح أو معلومة عن شغل أسامه عشان تفتكرها دايماً (لما يصحّحك أو يقولك افتكر).', 'parameters': {'type': 'OBJECT', 'properties': {'note': {'type': 'STRING'}}, 'required': ['note']}},
   ];
 
@@ -133,21 +143,28 @@ ${_cut(str(x['a']), 6000)}''';
 - ممنوع تقول «صفر» أو «مفيش» أو «مش موجود» غير بعد ما تدوّر بالأداة المناسبة، ولو مالقيتش دوّر تاني بـ search_data في كل الأقسام. الرقم اللي تقوله لازم يكون جاي من الأداة أو من الأرقام تحت، مش من دماغك.
 - قبل ما تبعت الرد راجع نفسك: السؤال اتجاوب فعلاً؟ الأرقام مطابقة للي رجع من الأدوات؟ الفترة صح (الشهر ده = من أول الشهر لحد النهارده)؟
 - فيه نوعين عقود ومتخلطش بينهم أبداً: «عقد عميل» = مستأجر ساكن عند أسامه وبيدفعله إيجار، و«عقد الشركة» = عقد أسامه نفسه مع الشركة اللي مأجّر منها الاستديو وبيدفعلها دفعات. لما تذكر أي عقد قول نوعه صراحة، ولو فيه الاتنين اعرضهم في قسمين منفصلين بعناوين («👤 عقود العملاء» و«🏢 عقودك مع الشركات»).
+- أي سؤال عن حركات أو فلوس دخلت/خرجت/اتقبضت في فترة: money_moves دايماً، واذكر كل الحركات اللي رجعت ومجموعها. ماتستنتجش الحركات من بداية العقود.
+- أسئلة قصيرة زي «حركات يومين» وبعدها «أسبوع» = نفس السؤال بفترة جديدة.
+- قبل ما تعرض تسجّل حاجة اتأكد إنها مش متسجلة. إيجار ظاهر في الحركات أو paid = متسجل خلاص، ماتعرضش تسجله تاني.
+- ماتقولش «سجلت» أو «عدّلت» أو «اتعمل» أبداً: إنت بتجهّز التعديل بالأداة وأسامه بيوافق، فقول «جهزتلك… وافق عليه». من غير أداة يبقى مفيش تعديل حصل.
+- عندك صلاحية تعدّل أي حاجة بموافقته: الأداة المخصوصة الأول، ولو مفيش استخدم edit_data. ماتقولش «مقدرش» ولا تبعته يعملها بإيده غير لو الأداة رفضت، وساعتها قول السبب.
+- الشيك مش كاش ومش داخل الرصيد. دفعة الشركة المدفوعة «من بره» مش مخصومة من الرصيد.
 - الأسماء: «حكيم» (مش عبد الحكيم).
 ${m.isEmpty ? '' : '\nقواعد وتصحيحات أسامه (لازم تمشي عليها):\n$m\n'}${_gemPart()}
 الأرقام دلوقتي:
-${Ai.context(ws)}''';
+${Ai.context(ws)}
+${Moves.brief(S)}''';
   }
 
   /* ───── أدوات القراية (بتشتغل لوحدها من غير موافقة لأنها مابتغيرش حاجة) ───── */
-  static const _look = {'lookup_unit', 'search_expenses', 'search_car', 'search_data'};
+  static const _look = {'lookup_unit', 'search_expenses', 'search_car', 'search_data', 'money_moves'};
   static dynamic _slim(dynamic v) => v is Map ? {for (final e in v.entries) if (!(e.value is String && (e.value as String).length > 400)) '${e.key}': _slim(e.value)} : v is List ? [for (final x in v.take(80)) _slim(x)] : v;
   static Map<String, dynamic> _lookup(String name, Map<String, dynamic> a, String ws) {
     if (name == 'lookup_unit') {
       final u = _unit(str(a['unit'])); if (u == null) return {'error': 'ملقيتش استديو أو مستأجر بالاسم ده', 'units': [for (final x in Engine(S, WS: ws).SU()) str(x['name'])]};
       final ls = [for (final L in objs(u['leases'])) {
         'tenant': str(L['tenant']), 'phone': str(L['phone']), 'rent': n0(L['rent']), 'start': str(L['start']), 'end': iso(Engine.lend(L)), 'exit': str(L['exit']),
-        'months': [for (var i = 0; i < Engine.months(L); i++) {'n': i + 1, 'due': iso(Engine.payD(L, i)), 'amount': Engine.la(L, i), 'paid': Engine.rcv(L).contains(i)}],
+        'months': [for (var i = 0; i < Engine.months(L); i++) {'n': i + 1, 'due': iso(Engine.payD(L, i)), 'amount': Engine.la(L, i), 'paid': Engine.rcv(L).contains(i), if (n0(idx(L['rat'], i)) > 0) 'received_on': iso(DateTime.fromMillisecondsSinceEpoch(n0(idx(L['rat'], i)).toInt()))}],
         'raw': _slim(L),
       }];
       return {'company_contract_of_osama': {'company': str(u['company']), 'start': str(u['start']), 'months': n0(u['cm']), 'end': str(u['start']).isEmpty ? '' : iso(addM(pd(u['start']), n0(u['cm'])))}, 'unit': _slim({for (final e in u.entries) if (e.key != 'leases') e.key: e.value}), 'client_leases_tenants': ls};
@@ -164,6 +181,7 @@ ${Ai.context(ws)}''';
       final tot = L.fold<double>(0, (s, x) => s + n0(x['a']));
       return {'section': 'مصاريف السيارة (منفصلة عن حسابات الشغل، بالنص بين أسامه وحكيم)', 'count': L.length, 'total': tot, 'each_share_half': tot / 2, 'by_kind': by, 'items': [for (final x in L.take(80)) {'d': str(x['d']), 'kind': carKinds[str(x['k'])] ?? str(x['k']), 'amount': n0(x['a']), 'note': str(x['n'])}]};
     }
+    if (name == 'money_moves') return Moves.query(S, a, _nz);
     if (name == 'search_data') {
       final fr = str(a['from']), to = str(a['to']); final words = _nz(str(a['text'])).split(' ').where((w) => w.isNotEmpty).toList();
       bool hit(Obj x, String d) {
@@ -276,10 +294,52 @@ ${Ai.context(ws)}''';
         final L = objs(u['leases'])[k]; final got = Engine.rcv(L).toSet(); final cnt = n0(a['count']).round().clamp(1, 24);
         final ix = <int>[];
         if (RegExp(r'^\d{4}-\d{2}').hasMatch(str(a['month_date']))) { final ym = str(a['month_date']).substring(0, 7); for (var i = 0; i < Engine.months(L); i++) { if (iso(Engine.payD(L, i)).startsWith(ym) && !got.contains(i)) { ix.add(i); break; } } }
+        final hasM = RegExp(r'^\d{4}-\d{2}').hasMatch(str(a['month_date']));
+        if (ix.isEmpty && got.isNotEmpty) {
+          final li = got.reduce((x, y) => x > y ? x : y), la = n0(idx(L['rat'], li)).toInt(); final nx = [for (var i = 0; i < Engine.months(L); i++) if (!got.contains(i)) i].firstOrNull;
+          final said = hasM && [for (final i in got) iso(Engine.payD(L, i)).substring(0, 7)].contains(str(a['month_date']).substring(0, 7));
+          if (said || (!hasM && nx != null && Engine.payD(L, nx).difference(today()).inDays > 10)) return bad('إيجار ${str(L['tenant'])} متسجل خلاص (آخر دفعة ${li + 1}${la > 0 ? ' اتقبضت ${Ct.dm(iso(DateTime.fromMillisecondsSinceEpoch(la)))}' : ''})${nx == null ? '' : ' — الجاي ميعاده ${Ct.dm(iso(Engine.payD(L, nx)))}. لو دفعه بدري قولي الشهر'}');
+        }
         for (var i = 0; i < Engine.months(L) && ix.length < cnt; i++) { if (!got.contains(i) && !ix.contains(i)) ix.add(i); }
         if (ix.isEmpty) return bad('${str(L['tenant'])} دافع كل الشهور');
         final tot = ix.fold<double>(0, (s, i) => s + Engine.la(L, i));
         return AgentAct(name, a, '✅ استلام إيجار من ${str(L['tenant'])} — ${str(u['name'])}: ${ix.map((i) => 'دفعة ${i + 1} (${Ct.dm(iso(Engine.payD(L, i)))})').join('، ')} = ${_f(tot)} درهم', () async { for (final i in ix) { await Act.rentPaid(u, k, i); } return 'اتسجل'; });
+      case 'rent_cancel':
+        final u = _unit(str(a['unit']).isEmpty ? str(a['tenant']) : str(a['unit'])); if (u == null) return bad('ملقيتش الاستديو «${str(a['unit'])}»');
+        final k = _lease(u, str(a['tenant'])); if (k < 0) return bad('ملقيتش المستأجر'); final L = objs(u['leases'])[k]; final got = Engine.rcv(L); if (got.isEmpty) return bad('مفيش إيجار متسجل لـ ${str(L['tenant'])}');
+        final md = str(a['month_date']); final i = md.length >= 7 ? got.where((x) => iso(Engine.payD(L, x)).startsWith(md.substring(0, 7))).firstOrNull : got.reduce((x, y) => x > y ? x : y); if (i == null) return bad('الشهر ده مش متسجل إنه اتقبض');
+        return AgentAct(name, a, '↩️ إلغاء استلام دفعة ${i + 1} من ${str(L['tenant'])} — ${str(u['name'])}: ${_f(Engine.rv(L, i))} درهم${n0(idx(L['rat'], i)) > 0 ? ' (هتتشال من الرصيد)' : ''}', () async { await Act.rentUnpaid(u, k, i); return 'اتلغت'; });
+      case 'change_rent_day':
+        final u = _unit(str(a['unit']).isEmpty ? str(a['tenant']) : str(a['unit'])); if (u == null) return bad('ملقيتش الاستديو «${str(a['unit'])}»');
+        final k = _lease(u, str(a['tenant'])); if (k < 0) return bad('ملقيتش المستأجر'); final L = objs(u['leases'])[k]; final day = n0(a['day']).round(); if (day < 1 || day > 31) return bad('اليوم لازم من 1 لـ 31');
+        if (!Engine.hasSch(L)) return bad('العقد ده من غير جدول دفعات — عدّله من صفحته'); final got = Engine.rcv(L);
+        final nw = <int, String>{for (var i = 1; i < Engine.sch(L).length; i++) if (!got.contains(i)) i: Moves.moveDay(str(Engine.sch(L)[i]['d']), day)}; if (nw.isEmpty) return bad('مفيش دفعات جاية لـ ${str(L['tenant'])}');
+        return AgentAct(name, a, '📅 يوم دفع ${str(L['tenant'])} يبقى $day في الشهر: ${nw.values.take(6).map(Ct.dm).join('، ')}${nw.length > 6 ? '…' : ''} • الشيكات زي ما هي', () async { final sc = L['sch'] as List; nw.forEach((i, d) => (sc[i] as Map)['d'] = d); L['day'] = day; await Store.I.save(log: '📅 ${str(L['tenant'])} — ${str(u['name'])}: الدفع يوم $day (المساعد الشخصي)'); return 'اتعدل'; });
+      case 'add_tenant':
+        final u = _unit(str(a['unit'])); if (u == null) return bad('ملقيتش الاستديو «${str(a['unit'])}»');
+        final st = str(a['start']); if (!RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(st)) return bad('تاريخ البداية مش واضح'); if (str(a['tenant']).trim().isEmpty) return bad('اسم المستأجر ناقص');
+        final cl = objs(u['leases']).where((l) => !truthy(l['exit']) && Engine.lend(l).isAfter(pd(st))).firstOrNull; if (cl != null) return bad('${str(u['name'])} عليه عقد ${str(cl['tenant'])} لحد ${Ct.dm(iso(Engine.lend(cl)))}');
+        final f = LeaseForm()..tenant = str(a['tenant'])..phone = str(a['phone'])..start = st..cmo = n0(a['months'])..rent = n0(a['rent'])..day = n0(a['day']) > 0 ? '${n0(a['day']).round()}' : ''..chqOn = a['cheques'] == true..dk = const {'cash': 'cash', 'chq': 'chq'}[str(a['deposit_type'])] ?? ''..da = n0(a['deposit_amount']) > 0 ? n0(a['deposit_amount']) : null;
+        if (!(f.rent > 0) || !(f.cmo > 0) || f.cmo > 60) return bad('الإيجار أو المدة مش واضحين');
+        final bl = LeaseB.build(start: f.start, cmo: f.cmo, rent: f.rent, day: f.day); f.rows = [for (var i = 0; i < bl.length; i++) LRow(str(bl[i]['d']), bl[i]['a'] as num, first: i == 0)];
+        final er = LeaseSave.validate(f, edit: false); if (er != null) return bad(er);
+        return AgentAct(name, a, '➕ مستأجر جديد: ${f.tenant} — ${str(u['name'])}\n${_f(f.rent)} × ${str(f.cmo)} شهر من ${Ct.dm(st)}\nالدفعات: ${f.rows.take(8).map((r) => '${Ct.dm(r.d)} ${_f(r.a)}').join('، ')}\nأول دفعة ${_f(f.rows[0].a)} هتدخل الرصيد كاش${f.dk.isEmpty ? '\nمن غير تأمين' : '\nتأمين ${f.dk == 'cash' ? 'كاش' : 'شيك'} ${_f(f.da ?? f.rent)}'}', () async { LeaseSave.save(S, u, null, f, uid: Act.uid, now: Act.now()); await Store.I.save(log: '➕ عقد مستأجر: ${f.tenant} — ${str(u['name'])} (المساعد الشخصي)'); return 'اتسجل'; });
+      case 'withdraw':
+        final amt = n0(a['amount']).toDouble(); if (amt <= 0) return bad('المبلغ مش واضح'); final gq = _nz(str(a['group'])).replaceFirst('مع ', '');
+        final g = objs(S['groups']).where((x) => _nz(str(x['name'])).replaceFirst('مع ', '') == gq).firstOrNull; if (g == null) return bad('أي مجموعة؟ ${objs(S['groups']).map((x) => str(x['name'])).join('، ')}');
+        final me = str(a['who']) == 'me' || _nz(str(a['who'])) == 'اسامه'; final who = me ? '__me' : str(a['who']); final nt = str(a['note']); final d = RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(str(a['date'])) ? str(a['date']) : Act.td(); final bal = Engine(S, WS: str(g['id'])).cashNow();
+        return AgentAct(name, a, '💸 سحب ${_f(amt)} ${me ? 'لأسامه' : 'لـ $who'} من «${str(g['name'])}» • ${Ct.dm(d)}\nالرصيد: ${_f(bal)} ← ${_f(bal - amt)}${amt > bal ? ' ⚠️ أكتر من الرصيد' : ''}', () async {
+          final l = S['adj'] is List ? S['adj'] as List : (S['adj'] = <dynamic>[]);
+          l.add({'id': Act.uid(), 'at': d == Act.td() ? Act.now() : pd(d).millisecondsSinceEpoch + 12 * 3600000, 'a': -(amt == amt.roundToDouble() ? amt.toInt() : amt), 'k': 'draw', 'p': who, 'g': str(g['id']), 'w': 'سحب ${me ? 'شخصي (أسامه)' : 'لـ $who'}${nt.isEmpty ? '' : ' — $nt'}', 'n': nt});
+          await Store.I.save(log: '💸 سحب ${_f(amt)} — ${me ? 'أسامه' : who} (المساعد الشخصي)'); return 'اتسجل';
+        });
+      case 'undo_last':
+        final h = objs(S['hist']).where((x) => x['rev'] != true && !str(x['d']).startsWith('↩ إلغاء')).firstOrNull; if (h == null) return bad('مفيش تعديل أرجع فيه');
+        if (!Store.I.canUndo(h)) return bad('آخر تعديل «${str(h['d'])}» مينفعش يترجع لوحده — قولي ترجّع إيه بالظبط');
+        return AgentAct(name, a, '↩️ أرجع في آخر تعديل: «${str(h['d'])}»', () async { final x = (S['hist'] as List).whereType<Map>().where((e) => e['id'] == h['id']).firstOrNull; if (x == null || !Store.I.canUndo(x)) throw 'التعديل ده اترجع أو اتغير خلاص'; await Store.I.undo(x); return 'رجع زي ما كان'; });
+      case 'edit_data':
+        final p = Edit.plan(S, a['changes']); if (p.err != null) return bad(p.err!);
+        return AgentAct(name, a, p.lines.join('\n'), () async { final now = Edit.plan(S, p.ch); if (now.err != null) throw 'ما اتنفذش: ${now.err}'; if (now.lines.join() != p.lines.join()) throw 'ما اتنفذش: البيانات اتغيرت بعد ما جهزته، اطلبه تاني'; final l = <String>[]; Edit.apply(S, p.ch, l); await Store.I.save(log: '${l.first}${l.length > 1 ? ' (+${l.length - 1})' : ''} (المساعد الشخصي)'); return 'اتعدل'; });
       case 'company_installment_paid':
         final u = _unit(str(a['unit'])); if (u == null) return bad('ملقيتش الاستديو «${str(a['unit'])}»');
         final ins = objs(u['inst']); var k = -1;

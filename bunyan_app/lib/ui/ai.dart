@@ -32,7 +32,7 @@ class AiChat extends ChangeNotifier {
 
   Future<void> send(String q) async {
     q = q.trim(); if (q.isEmpty || busy) return;
-    final hist = [for (final m in h) {'r': m.r, 't': m.t.isEmpty && m.acts.isNotEmpty ? m.acts.map((a) => a.desc).join('\n') : m.t}];
+    final hist = [for (final m in h) {'r': m.r, 't': [if (m.t.isNotEmpty) m.t, for (final a in m.acts) '[تعديل: ${a.err ?? a.desc} — ${a.err != null ? 'مرفوض من البرنامج' : a.state == 'done' ? 'أسامه وافق واتنفذ' : a.state == 'no' ? 'أسامه رفضه' : a.state == 'err' ? 'فشل: ${a.result}' : 'لسه مستني موافقة، ما اتنفذش'}]'].join('\n')}];
     h.add(_Msg('u', q)); busy = true; notifyListeners();
     AgentOut o;
     try { o = await Agent.run(q, hist, Ws.I.resolve()); } catch (e) { o = AgentOut('⚠️ $e', [], []); }
