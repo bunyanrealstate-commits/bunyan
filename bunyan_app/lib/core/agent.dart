@@ -5,6 +5,7 @@ import 'ai.dart';
 import 'actions.dart';
 import 'contract.dart';
 import 'engine.dart';
+import 'gem.dart';
 import 'js.dart';
 import 'store.dart';
 import 'reminders.dart';
@@ -196,50 +197,45 @@ ${Ai.context(ws)}''';
   }
   static const carKinds = {'fuel': 'بنزين', 'srv': 'صيانة', 'wash': 'غسيل', 'salik': 'سالك', 'park': 'باركنج', 'fine': 'مخالفات', 'ins': 'تأمين وتسجيل', 'oth': 'تانية'};
 
-  static String _short(String m) => m.replaceFirst('gemini-', '');
-
   /// سؤال/طلب → رد + حاجات مستنية موافقتك
   static Future<AgentOut> run(String q, List<Map<String, String>> hist, String ws) async {
     final k = Ai.key();
     if (k.isEmpty) return AgentOut('⚠️ مفتاح Gemini المجاني مش موجود على الجهاز ده. قول لـ Claude ينقله لبنيان الجديد.', [], []);
-    final contents = <Map<String, dynamic>>[for (final h in hist.where((h) => (h['t'] ?? '').isNotEmpty).toList().reversed.take(20).toList().reversed) {'role': h['r'] == 'u' ? 'user' : 'model', 'parts': [{'text': h['t']}]}, {'role': 'user', 'parts': [{'text': q}]}];
-    final sys = _sys(ws);
+    final light = Gem.greeting(_nz(q)); // «هلا» مش محتاجة كل أرقام البرنامج
+    final contents = <Map<String, dynamic>>[for (final h in hist.where((h) => (h['t'] ?? '').isNotEmpty).toList().reversed.take(light ? 4 : 20).toList().reversed) {'role': h['r'] == 'u' ? 'user' : 'model', 'parts': [{'text': h['t']}]}, {'role': 'user', 'parts': [{'text': q}]}];
     final ms = await Ai.models(); // ⚡ Flash الأول (أسرع بكتير من Pro)
-    final text = StringBuffer(); final acts = <AgentAct>[]; final wa = <Map<String, String>>[];
-    var mi = 0, tries = 0; final errs = <String>[];
+    Future<(int, String)> post(String m, String body) async {
+      final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body);
+      return (r.statusCode, utf8.decode(r.bodyBytes, allowMalformed: true));
+    }
+    final text = StringBuffer(); final acts = <AgentAct>[]; final wa = <Map<String, String>>[]; final errs = <String>[];
+    void add(List parts) { for (final p in parts) { if (p is Map && p['text'] != null && p['thought'] != true) text.write(str(p['text'])); } }
+    if (light) {
+      final r = await Gem.race(Gem.order(ms, light: true), {
+        'systemInstruction': {'parts': [{'text': 'إنت المساعد الشخصي في برنامج بنيان (تأجير استديوهات). المستخدم بيسلّم أو بيشكر بس: رد بالعامية المصرية بسطر واحد ودود، واعرض تساعده. ممنوع تقول أي رقم أو معلومة عن الشغل.'}]},
+        'contents': contents, 'generationConfig': <String, dynamic>{'temperature': 0.6},
+      }, post, errs, light: true, hedge: const Duration(seconds: 2), each: const Duration(seconds: 6), total: const Duration(seconds: 6));
+      if (r != null) add(r.parts);
+      final t = text.toString().trim();
+      return AgentOut(t.isEmpty ? 'أهلاً بيك 👋 أؤمرني، عايز تعرف إيه؟' : t, [], []);
+    }
+    final sys = _sys(ws); String? last;
     // لحد 5 لفّات: يقرا التفاصيل اللي محتاجها (lookup) وبعدين يجاوب/يجهّز التنفيذ
-    for (var round = 0; round < 5 && mi < ms.length;) {
-      final m = ms[mi];
-      final gc = <String, dynamic>{'temperature': 0.35, if (RegExp(r'gemini-(2\.5|[3-9])|latest').hasMatch(m) && !m.contains('pro')) 'thinkingConfig': {'thinkingBudget': m.contains('lite') ? 512 : 2048}};
-      final body = jsonEncode({'systemInstruction': {'parts': [{'text': sys}]}, 'contents': contents, 'tools': [{'functionDeclarations': _tools}], 'generationConfig': gc});
-      try {
-        final r = await http.post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k'), headers: {'Content-Type': 'application/json'}, body: body).timeout(const Duration(seconds: 60));
-        if (r.statusCode != 200) {
-          errs.add('${_short(m)}: ${r.statusCode}');
-          // 503/500 = جوجل عليها ضغط لحظي، 429 = حد الدقيقة: نستنى شوية ونجرب نفس الموديل مرة كمان قبل ما ننقل للي بعده
-          if ((r.statusCode == 503 || r.statusCode == 500 || r.statusCode == 429) && tries < 1) { tries++; await Future.delayed(Duration(milliseconds: r.statusCode == 429 ? 2500 : 1500)); continue; }
-          tries = 0; mi++; continue;
-        }
-        final o = jsonDecode(utf8.decode(r.bodyBytes));
-        final content = (o['candidates'] as List?)?.firstOrNull?['content'];
-        final parts = ((content is Map ? content['parts'] : null) as List?) ?? [];
-        final looks = <Map<String, dynamic>>[];
-        for (final p in parts) {
-          if (p is! Map) continue;
-          if (p['text'] != null && p['thought'] != true) text.write(str(p['text']));
-          final fc = p['functionCall'];
-          if (fc is Map) {
-            final name = str(fc['name']); final args = (fc['args'] is Map) ? Map<String, dynamic>.from(fc['args']) : <String, dynamic>{};
-            if (_look.contains(name)) { looks.add({'functionResponse': {'name': name, 'response': _lookup(name, args, ws)}}); continue; }
-            if (name == 'whatsapp_message') { wa.add({'text': str(args['text']), 'phone': str(args['phone']), 'to': str(args['to'])}); continue; }
-            acts.add(_make(name, args, ws));
-          }
-        }
-        if (looks.isNotEmpty) { contents.add({'role': 'model', 'parts': parts}); contents.add({'role': 'user', 'parts': looks}); round++; continue; }
-        final t = text.toString().trim();
-        if (t.isEmpty && acts.isEmpty && wa.isEmpty) { errs.add('${_short(m)}: رد فاضي'); tries = 0; mi++; continue; }
-        return AgentOut(t, acts, wa);
-      } catch (e) { errs.add('${_short(m)}: ${e is TimeoutException ? 'مهلة' : 'نت'}'); tries = 0; mi++; }
+    for (var round = 0; round < 5; round++) {
+      final res = await Gem.race(Gem.order(ms, first: last), {'systemInstruction': {'parts': [{'text': sys}]}, 'contents': contents, 'tools': [{'functionDeclarations': _tools}], 'generationConfig': <String, dynamic>{'temperature': 0.35}}, post, errs);
+      if (res == null) break;
+      last = res.model; add(res.parts);
+      final looks = <Map<String, dynamic>>[];
+      for (final p in res.parts) {
+        final fc = p is Map ? p['functionCall'] : null;
+        if (fc is! Map) continue;
+        final name = str(fc['name']); final args = (fc['args'] is Map) ? Map<String, dynamic>.from(fc['args']) : <String, dynamic>{};
+        if (_look.contains(name)) { looks.add({'functionResponse': {if (fc['id'] != null) 'id': fc['id'], 'name': name, 'response': _lookup(name, args, ws)}}); continue; }
+        if (name == 'whatsapp_message') { wa.add({'text': str(args['text']), 'phone': str(args['phone']), 'to': str(args['to'])}); continue; }
+        acts.add(_make(name, args, ws));
+      }
+      if (looks.isEmpty) break;
+      contents.add({'role': 'model', 'parts': res.parts}); contents.add({'role': 'user', 'parts': looks});
     }
     final t = text.toString().trim();
     if (t.isNotEmpty || acts.isNotEmpty || wa.isNotEmpty) return AgentOut(t, acts, wa);

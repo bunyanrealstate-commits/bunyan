@@ -1,6 +1,7 @@
 /// 🤖 المساعد الشخصي — Gemini المجاني بنفس المفتاح اللي في بنيان القديم (بييجي مع كود الربط)
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'js.dart';
 import 'engine.dart';
 import 'store.dart';
@@ -10,30 +11,37 @@ class Ai {
   static const fall = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
   /// الموديلات المتاحة فعلاً على المفتاح (جوجل بتغيّر الأسامي وبتلغي القديم) — بنسألها وبنختار الأحدث
   static List<String>? _ml; static DateTime? _mt;
-  static Future<List<String>> models({bool lite = false, bool smart = false}) async {
-    if (_ml == null || _mt == null || DateTime.now().difference(_mt!).inHours > 6) {
-      try {
-        final r = await http.get(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${key()}')).timeout(const Duration(seconds: 10));
-        if (r.statusCode == 200) {
-          final L = <String>[];
-          for (final m in ((jsonDecode(r.body) as Map)['models'] as List? ?? [])) {
-            final n = str(m['name']).replaceFirst('models/', ''); final g = (m['supportedGenerationMethods'] as List?)?.contains('generateContent') == true;
-            if (!g || !n.startsWith('gemini') || !(n.contains('flash') || n.contains('pro'))) continue;
-            if (RegExp('image|tts|audio|live|embedding|thinking|computer|robotics|native').hasMatch(n)) continue;
-            L.add(n);
-          }
-          double ver(String n) => double.tryParse(RegExp(r'gemini-(\d+(\.\d+)?)').firstMatch(n)?.group(1) ?? '') ?? (n.contains('latest') ? 99 : 0);
-          int rank(String n) => (n.contains('preview') || n.contains('exp') ? 1 : 0) + (RegExp(r'-\d{3}$|\d{2}-\d{2}').hasMatch(n) ? 1 : 0);
-          L.sort((a, b) { final v = ver(b).compareTo(ver(a)); return v != 0 ? v : rank(a).compareTo(rank(b)); });
-          if (L.isNotEmpty) { _ml = L; _mt = DateTime.now(); }
+  static Future<void>? _fl;
+  static Future<void> _fetch() async {
+    try {
+      final r = await http.get(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${key()}')).timeout(const Duration(seconds: 10));
+      if (r.statusCode == 200) {
+        final L = <String>[];
+        for (final m in ((jsonDecode(r.body) as Map)['models'] as List? ?? [])) {
+          final n = str(m['name']).replaceFirst('models/', ''); final g = (m['supportedGenerationMethods'] as List?)?.contains('generateContent') == true;
+          if (!g || !n.startsWith('gemini') || !(n.contains('flash') || n.contains('pro'))) continue;
+          if (RegExp('image|tts|audio|live|embedding|thinking|computer|robotics|native').hasMatch(n)) continue;
+          L.add(n);
         }
-      } catch (_) {}
+        double ver(String n) => double.tryParse(RegExp(r'gemini-(\d+(\.\d+)?)').firstMatch(n)?.group(1) ?? '') ?? (n.contains('latest') ? 99 : 0);
+        int rank(String n) => (n.contains('preview') || n.contains('exp') ? 1 : 0) + (RegExp(r'-\d{3}$|\d{2}-\d{2}').hasMatch(n) ? 1 : 0);
+        L.sort((a, b) { final v = ver(b).compareTo(ver(a)); return v != 0 ? v : rank(a).compareTo(rank(b)); });
+        if (L.isNotEmpty) { _ml = L; _mt = DateTime.now(); await (await SharedPreferences.getInstance()).setStringList('bny_gem_ml', L); }
+      }
+    } catch (_) {}
+  }
+  static Future<List<String>> models({bool lite = false, bool smart = false}) async {
+    // ⚡ القايمة محفوظة على الموبايل: مانستناش جوجل كل مرة — بتتجدد في الخلفية
+    if (_ml == null) { try { final l = (await SharedPreferences.getInstance()).getStringList('bny_gem_ml'); if (l != null && l.isNotEmpty) _ml ??= l; } catch (_) {} }
+    if (_mt == null || DateTime.now().difference(_mt!).inHours > 6) {
+      final f = _fl ??= _fetch().whenComplete(() => _fl = null);
+      if (_ml == null) await f.timeout(const Duration(seconds: 3), onTimeout: () {});
     }
     final all = <String>[...(_ml ?? const <String>[]), ...fall.where((m) => !(_ml ?? const <String>[]).contains(m))];
     final pro = all.where((m) => m.contains('pro')).toList(), flash = all.where((m) => m.contains('flash') && !m.contains('lite')).toList(), lt = all.where((m) => m.contains('lite')).toList();
     if (lite) return [...lt, ...flash].take(6).toList();
     // smart: أذكى موديل مجاني الأول (Pro)، ولو الحد خلص (429) بيكمل على Flash
-    return (smart ? [...pro.take(2), ...flash, ...lt] : [...flash, ...lt]).take(7).toList();
+    return (smart ? [...pro.take(2), ...flash.take(3), ...lt.take(2)] : [...flash.take(4), ...lt.take(3)]).toList(); // لازم يبقى فيه Lite دايماً كاحتياطي سريع
   }
 
   static String key() {
