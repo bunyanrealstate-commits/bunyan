@@ -11,6 +11,10 @@ import 'lease_edit.dart';
 import 'cheques.dart';
 import 'unit_boxes.dart';
 import 'unit_edit.dart';
+import 'notif.dart' show sendWa, waPhone;
+import '../core/build.dart';
+import '../core/native.dart';
+import '../core/ulist.dart';
 
 /// حالة الاستديو — نفس unitRow في القديم
 class _St {
@@ -124,79 +128,163 @@ class _UnitDetailState extends State<UnitDetail> {
   void dispose() { Store.I.removeListener(_r); super.dispose(); }
 
   Obj get u => Act.unit(str(widget.u['id'])) ?? widget.u;
-  bool _showOld = false; // العقود اللي خلصت مستخبية لحد ما تدوس «إظهار»
+  /* ───── 🗓 الشكل الجديد (أسامه اختاره 29 ديسمبر 2026): الحالة فوق ← الجاية بزرارها ← بعد كده بالترتيب ← رجوع الفرش ───── */
+  static const _mAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'], _mEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static const _cG = Color(0xFF047857), _cO = Color(0xFFB45309), _cR = Color(0xFFC81E1E), _cB = Color(0xFF1D4ED8), _cV = Color(0xFF7C3AED);
+  static String _mo(DateTime d) => (Tr.en ? _mEn : _mAr)[d.month - 1];
+  static String _dt(DateTime d) => '${d.day} ${_mo(d)}${UList.days(d).abs() > 300 ? ' ${d.year}' : ''}';
+  String get _co => Priv.on ? '••' : (str(u['company']).isEmpty ? Tr.t('الشركة') : str(u['company']));
+  String _nm(Obj? L) { final s = str(L?['tenant']); return s.isEmpty ? Tr.t('المستأجر') : s; }
+  String _fn(Obj? L) { final s = UList.first(L); return s.isEmpty ? Tr.t('المستأجر') : s; }
+  static String _dys(int n) => Tr.en ? '$n day${n == 1 ? '' : 's'}' : n == 1 ? 'يوم' : n == 2 ? 'يومين' : n <= 10 ? '$n أيام' : '$n يوم';
+
+  void _edit() async {
+    final ds = [for (final i in objs(u['inst'])) if (truthy(i['p'])) str(i['d'])];
+    if (!await lockOk(context, ds) || !mounted) return;
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => UnitEdit(str(u['id']))));
+  }
+  void _delete() async {
+    if (!await confirmDlg(context, Tr.t('هل تريد حذف الاستديو بكل دفعاتها وعقودها ومصاريفها وتمويلها وتأميناته؟ الرصيد النقدي هيرجع زي ما كان قبل ما تضيفه.'), ok: Tr.t('🗑 احذف')) || !mounted) return;
+    await Act.delUnit(u, Ws.I.resolve()); if (mounted) Navigator.pop(context);
+  }
+  void _newLease() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaseEdit(u, null)));
+
+  /// شاشة صغيرة من تحت بتتحدّث لوحدها مع أي تعديل
+  Future<void> _sheet(String title, List<Widget> Function(BuildContext) kids) => showModalBottomSheet(context: context, isScrollControlled: true, showDragHandle: true, backgroundColor: kBg, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Directionality(textDirection: Tr.dir, child: ListenableBuilder(listenable: Store.I, builder: (ctx, _) => ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .82), child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(14, 0, 14, 28), children: [
+            Padding(padding: const EdgeInsets.only(bottom: 8, right: 4, left: 4), child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))), ...kids(ctx),
+          ])))));
+
+  void _tenantSheet(String id) => _sheet(Tr.t('المستأجر والعقد'), (ctx) { final k = objs(u['leases']).indexWhere((L) => str(L['id']) == id); return [if (k >= 0) _lease(k, today()) else Text(Tr.t('العقد اتحذف'))]; });
+  void _oldSheet() => _sheet(Tr.t('العقود اللي خلصت'), (ctx) { final ls = objs(u['leases']); return [for (var k = ls.length - 1; k >= 0; k--) if (UList.ended(ls[k])) _lease(k, today())]; });
+  void _compSheet() => _sheet(Tr.t('عقد الشركة'), (ctx) {
+        final o = Engine(Store.I.S, WS: 'all').occ(u); final ins = objs(u['inst']);
+        return [
+          Surf(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _kv(Tr.t('الشركة'), _co), _kv(Tr.t('من'), '${str(u['start'])} • ${str(u['cm'])} ${Tr.t('شهر')}'),
+            _kv(Tr.t('إجمالي الإيجار'), money(truthy(u['total']) ? n(u['total']) : Engine.isumOf(u))), _kv(Tr.t('الأثاث'), money(n0(u['furn']))),
+            if ((o['free'] as int) > 0) _kv(Tr.t('🎁 أيام إيجار قبل بداية الشركة'), '${o['free']} يوم = ${money(o['freeVal'] as double)}'),
+          ])),
+          const SizedBox(height: 10),
+          _list([for (var i = 0; i < ins.length; i++) UEv('co', pd(ins[i]['d']), n0(ins[i]['a']), -1, i, null)]),
+          GraceBox(u),
+        ];
+      });
+  void _allSheet() => _sheet(Tr.t('كل المواعيد'), (ctx) => [_list(UList.events(u))]);
+  void _doneSheet() => _sheet(Tr.t('اللي اتدفع'), (ctx) { final d = UList.done(u); return [Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 8), child: Text(Tr.t('دوس على الدفعة لو عايز تلغي تسجيلها'), style: const TextStyle(color: kMuted, fontSize: 12.5))), if (d.isNotEmpty) _list(d)]; });
+
+  bool _isDone(UEv x) => x.k == 'co' ? truthy(objs(u['inst'])[x.i]['p']) : x.k == 'rent' && Engine.rcv(objs(u['leases'])[x.l]).contains(x.i);
+  void _tap(UEv x) { if (x.k == 'end') { _tenantSheet(str(x.L!['id'])); } else if (x.k == 'co') { _inst(x.i); } else { _rent(x.l, x.i, _isDone(x)); } }
+  String _evT(UEv x) => x.k == 'rent' ? '${Tr.t('إيجار')} ${_fn(x.L)}' : x.k == 'co' ? '${Tr.t('دفعة')} $_co' : Tr.en ? "${_fn(x.L)}'s contract ends" : 'عقد ${_fn(x.L)} بيخلص';
+  (String, bool) _evS(UEv x) {
+    if (x.k == 'end') { final d = _depOf(x.L!); final dp = d != null && !truthy(d['r']); return (Tr.t(dp ? (str(d['mode']) == 'chq' ? 'جدّد أو أجّر، ورجّع شيك التأمين' : 'جدّد أو أجّر، ورجّع التأمين الكاش') : 'جدّد أو أجّر'), false); }
+    if (_isDone(x)) return (Tr.t('✅ اتدفعت'), true);
+    if (x.k == 'co') {
+      final nn = '${Tr.t('رقم')} ${x.i + 1} ${Tr.t('من')} ${objs(u['inst']).length}'; final c = UList.cover(u, x.i);
+      if (c.ok) { final who = c.who.isEmpty ? Tr.t('الإيجارات') : '${Tr.t('إيجار')} ${c.who}'; return ('✓ $who ${Tr.t('يغطيها')}${c.over >= 1 ? ' ${Tr.t('ويفيض')} ${money(c.over)}' : ''}', true); }
+      return (c.est ? '$nn • ${Tr.t('تتغطى لو اتأجر بنفس السعر')}' : nn, false);
+    }
+    final q = Chq.list(x.L!).where((c) => n0(c['a']) > 0 && (pd(c['d']).difference(x.d).inDays).abs() <= 12).firstOrNull;
+    return (q == null ? '${Tr.t('دفعة')} ${x.i + 1} ${Tr.t('من')} ${Engine.months(x.L!)}' : '${Tr.t('شيك')} ${_dt(pd(q['d']))}', false);
+  }
+  Color _evC(UEv x) => x.k == 'end' ? _cV : !_isDone(x) && UList.days(x.d) < 0 ? _cR : x.k == 'rent' ? const Color(0xFF059669) : _cO;
+  Widget _amt(UEv x, double fs, Color c) => Directionality(textDirection: TextDirection.ltr, child: ptxt('${x.k == 'rent' ? '+' : '−'}${moneyRaw(x.a)}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: fs, color: c)));
+
+  Widget _list(List<UEv> l) => Surf(pad: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), child: Column(children: [for (final (j, x) in l.indexed) _row(x, j == 0, j == l.length - 1)]));
+  Widget _row(UEv x, bool top, bool last) {
+    final c = _evC(x); final (s, ok) = _evS(x); const ln = Color(0xFFDFE5EC);
+    return InkWell(onTap: () => _tap(x), child: IntrinsicHeight(child: Row(children: [
+      SizedBox(width: 54, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${x.d.day}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.2)), Text(_mo(x.d), maxLines: 1, style: const TextStyle(fontSize: 12, color: Color(0xFF475569), height: 1.3)), if (UList.days(x.d).abs() > 300) Text('${x.d.year}', style: const TextStyle(fontSize: 10.5, color: kMuted, height: 1.2))])),
+      SizedBox(width: 24, child: Column(children: [Expanded(child: Container(width: 2, color: top ? Colors.transparent : ln)), Container(width: 14, height: 14, decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: c, width: 2)), alignment: Alignment.center, child: Container(width: 6, height: 6, decoration: BoxDecoration(color: c, shape: BoxShape.circle))), Expanded(child: Container(width: 2, color: last ? Colors.transparent : ln))])),
+      const SizedBox(width: 8),
+      Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 9), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [Text(_evT(x), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.35)), Text(s, style: TextStyle(fontSize: 12.5, height: 1.35, color: ok ? _cG : kMuted, fontWeight: ok ? FontWeight.w600 : FontWeight.w500))]))),
+      if (x.k != 'end') Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: _amt(x, 16.5, c)),
+    ])));
+  }
+
+  Widget _tt(String t, [String? act, VoidCallback? on]) => Padding(padding: const EdgeInsets.fromLTRB(4, 12, 4, 6), child: Row(children: [Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5))), if (act != null) InkWell(onTap: on, borderRadius: BorderRadius.circular(8), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4), child: Text(act, style: const TextStyle(color: kAc, fontWeight: FontWeight.w700, fontSize: 13))))]));
+  Widget _btn(String t, Color c, VoidCallback on, {bool solid = true}) => Material(color: solid ? c : Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: c, width: 1.4)), child: InkWell(borderRadius: BorderRadius.circular(12), onTap: on, child: Container(alignment: Alignment.center, padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8), child: Text(t, textAlign: TextAlign.center, style: TextStyle(color: solid ? Colors.white : c, fontWeight: FontWeight.w700, fontSize: 14.5)))));
+
+  Widget _head(Obj? L, bool coming, int late, Map gi) {
+    final empty = L == null; final bg = late > 0 ? const Color(0xFF7F1D1D) : empty || coming ? const Color(0xFF7C4A03) : kNavy;
+    final pl = late > 0 ? '${Tr.t('متأخر')} ${_dys(late)}' : empty ? Tr.t('فاضي') : coming ? Tr.t('جاي') : Tr.t('مؤجّر'); final pc = late > 0 ? const Color(0xFFEF4444) : empty || coming ? const Color(0xFFD97706) : const Color(0xFF10B981);
+    final lines = <String>[]; const sub = TextStyle(color: Color(0xFFD5DFE8), fontSize: 13, height: 1.5);
+    if (empty) {
+      final g = gi['g'] as int, b = gi['B'] as int, cs = pd(u['start']), ce = addM(cs, n0(u['cm']));
+      if (g > 0) lines.add(b > 0 ? '${Tr.t('فاضلك')} ${_dys(b)} ${Tr.t('سماح')} ${Tr.t('من')} $g' : Tr.t('خلصت أيام السماح'));
+      lines.add(cs.isAfter(today()) ? '${Tr.t('عقد الشركة بيبدأ')} ${_dt(cs)}' : '${Tr.t('عقد الشركة لحد')} ${_dt(ce)}');
+    } else {
+      final e = Engine.lend(L), d = _depOf(L), nd = UList.days(e);
+      lines.add('${money(n0(L['rent']))} ${Tr.t('في الشهر')} • ${coming ? '${Tr.t('من')} ${_dt(pd(L['start']))}' : '${Tr.t('لحد')} ${_dt(e)}'}');
+      lines.add(['${Tr.t('فاضل')} ${_dys(nd)}', if (d != null && !truthy(d['r'])) '${Tr.t('تأمين')} ${Tr.t(str(d['mode']) == 'chq' ? 'شيك' : 'كاش')} ${money(n0(d['a']))}'].join(' • '));
+    }
+    final ph = empty ? '' : waPhone(L['phone']);
+    Widget ic(IconData i, String tip, VoidCallback on) => Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: Tooltip(message: tip, child: Material(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(11), child: InkWell(borderRadius: BorderRadius.circular(11), onTap: on, child: SizedBox(width: 40, height: 40, child: Icon(i, color: Colors.white, size: 19))))));
+    return Material(color: bg, borderRadius: BorderRadius.circular(18), child: InkWell(borderRadius: BorderRadius.circular(18), onTap: empty ? null : () => _tenantSheet(str(L['id'])), child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 13), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Expanded(child: Text(empty ? Tr.t('مفيش مستأجر') : _nm(L), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18))), const SizedBox(width: 8), Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2), decoration: BoxDecoration(color: pc, borderRadius: BorderRadius.circular(99)), child: Text(pl, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)))]),
+      const SizedBox(height: 4),
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [for (final l in lines) Text(l, style: sub)])),
+        if (ph.isNotEmpty) ...[ic(Icons.call_outlined, Tr.t('اتصال'), () async { if (!await Native.openUrl('tel:+$ph') && mounted) toast(context, '+$ph'); }), ic(Icons.chat_outlined, Tr.t('واتساب'), () async { if (!await Native.openUrl('https://wa.me/$ph') && mounted) toast(context, '+$ph'); })]]),
+    ]))));
+  }
+
+  Widget _next(UEv x) {
+    final nd = UList.days(x.d), late = nd < 0, rent = x.k == 'rent'; final c = late ? _cR : rent ? _cG : _cO; final (s, ok) = _evS(x);
+    final when = late ? '${Tr.t('كان ميعاده')} ${_dt(x.d)} • ${Tr.t('متأخر')} ${_dys(-nd)}' : nd == 0 ? Tr.t('النهارده') : '${_dt(x.d)} • ${Tr.t('بعد')} ${_dys(nd)}';
+    return Container(padding: const EdgeInsets.fromLTRB(14, 11, 14, 13), decoration: BoxDecoration(color: Color.lerp(Colors.white, c, .07), borderRadius: BorderRadius.circular(16), border: Border.all(color: c, width: 1.4)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(when, style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 12.5)), Text(_evT(x), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, height: 1.5)), Text(s, style: TextStyle(fontSize: 12.5, color: ok ? _cG : kMuted))])), const SizedBox(width: 8), _amt(x, 23, c)]),
+      if (!kHakim) Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [
+        Expanded(child: _btn(Tr.t(rent ? 'استلمت الإيجار' : 'دفعت للشركة'), rent ? _cG : _cO, () => _tap(x))),
+        if (rent && late) ...[const SizedBox(width: 9), Expanded(child: _btn(Tr.t('تذكير واتساب'), _cR, () => sendWa(context, {'u': u['id'], 'k': x.l, 'i': x.i, 'n': nd, 'd': iso(x.d)}), solid: false))],
+      ])),
+    ]));
+  }
+
+  Widget _furn(Obj? L, Engine e) {
+    final fu = n0(u['furn']) * e.sh(u); final p = e.projU(u); final left = p == null ? fu : p['left'] as double, pr = p == null ? 0.0 : p['p'] as double, back = fu - left;
+    var right = ''; if (L != null) { final m = UList.monthly(Store.I.S, u, L); final k = UList.partners(Store.I.S, u); right = m > 0 ? '${Tr.t('بيفضل')} ${money(m)} ${Tr.t('كل شهر')}${k > 1 ? ' • ${money(m / k)} ${Tr.t('لكل واحد')}' : ''}' : '${Tr.t('ناقص')} ${money(-m)} ${Tr.t('كل شهر')}'; }
+    final gain = p != null && left <= .5 && pr >= 0; final loss = pr < 0; final c = loss ? _cR : gain ? _cG : _cB; if (fu <= 0 && p == null) return const SizedBox.shrink();
+    return Padding(padding: const EdgeInsets.only(top: 12), child: Surf(r: 16, color: Color.lerp(Colors.white, c, .06), border: c.withOpacity(.22), pad: const EdgeInsets.fromLTRB(14, 11, 14, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Icon(gain ? Icons.trending_up_rounded : Icons.chair_outlined, color: c, size: 20), const SizedBox(width: 7), Text(Tr.t(gain ? 'المكسب' : 'رجوع الفرش'), style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 14)), const SizedBox(width: 8), Expanded(child: Text(right, textAlign: TextAlign.end, style: const TextStyle(color: kMuted, fontSize: 12.5)))]),
+      if (fu > 0) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: ClipRRect(borderRadius: BorderRadius.circular(9), child: LinearProgressIndicator(minHeight: 10, value: (back / fu).clamp(0, 1).toDouble(), color: c, backgroundColor: const Color(0xFFE2E8F0)))),
+      if (fu > 0) Row(children: [Expanded(child: Text(gain ? Tr.t('الفرش هيرجع كله') : back > .5 ? '${Tr.t('العقود المتسجلة هترجّع')} ${money(back)}' : Tr.t('لسه ما رجعش حاجة'), style: const TextStyle(fontSize: 13))), Text('${Tr.t('من')} ${money(fu)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700))]),
+      Padding(padding: const EdgeInsets.only(top: 3), child: Text(loss ? '${Tr.t('العقود المتسجلة ناقصة عن تكلفة الاستديو')} ${money(-pr)}' : gain ? '${Tr.t('المتوقع من العقود المتسجلة')}: ${money(pr)}' : p == null ? Tr.t('بيبدأ يرجع من أول إيجار') : '${Tr.t('فاضل')} ${money(left)} ${Tr.t('قبل ما المكسب يبدأ')}', style: TextStyle(fontSize: 13, color: deep(c), fontWeight: FontWeight.w600))),
+    ])));
+  }
+
+  Widget _minR() {
+    final m = UList.minRent(Store.I.S, u); if (m == null) return const SizedBox.shrink();
+    Widget r(String l, String v, Color c, bool ln) => Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(border: ln ? const Border(bottom: BorderSide(color: Color(0xFFEEF1F5))) : null), child: Row(children: [Expanded(child: Text(l, style: const TextStyle(color: Color(0xFF475569)))), Text(v, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: c))]));
+    final f = m.$2 > m.$1;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_tt(Tr.t('عشان تأجّره')), Surf(r: 16, pad: const EdgeInsets.symmetric(horizontal: 16, vertical: 3), child: Column(children: [
+      r(Tr.t('أقل إيجار يغطي الشركة'), money(m.$1), kInk, true), if (f) r(Tr.t('عشان الفرش يرجع خلال العقد'), money(m.$2), _cG, true), r(Tr.t('أي زيادة فوق كده'), Tr.t('مكسب'), kInk, false),
+    ]))]);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final t = today();
-    final insts = objs(u['inst']);
+    final e = Engine(Store.I.S, WS: 'all'); final ls = objs(u['leases']), ac = UList.active(u), t = today();
+    final cur = ac.where((k) => !pd(ls[k]['start']).isAfter(t)).firstOrNull ?? ac.firstOrNull; final L = cur == null ? null : ls[cur]; final coming = L != null && pd(L['start']).isAfter(t);
+    final ev = UList.events(u), money_ = ev.where((x) => x.k != 'end').toList();
+    final lr = money_.where((x) => x.k == 'rent' && UList.days(x.d) < 0).firstOrNull; final nx = L == null ? null : lr ?? money_.firstOrNull;
+    final rest = ev.where((x) => !identical(x, nx)).toList(); final dn = UList.done(u).length, old = ls.where(UList.ended).length;
+    final full = Priv.un(u['name']); final m = RegExp(r'^(.*?)\s*\((.+)\)\s*$').firstMatch(full); final g = objs(Store.I.S['groups']).where((x) => x['id'] == u['g']).firstOrNull; final sub = [if (m != null) m[2]!, if (g != null && !Priv.on) str(g['name'])].join(' • ');
     return Directionality(textDirection: Tr.dir, child: Scaffold(
-      appBar: AppBar(title: Text(Priv.un(u['name'])), actions: [IconButton(tooltip: Tr.t('حذف الاستديو'), icon: const Icon(Icons.delete_outline, color: kRed), onPressed: () async {
-        if (!await confirmDlg(context, Tr.t('هل تريد حذف الاستديو بكل دفعاتها وعقودها ومصاريفها وتمويلها وتأميناته؟ الرصيد النقدي هيرجع زي ما كان قبل ما تضيفه.'), ok: Tr.t('🗑 احذف')) || !context.mounted) return;
-        await Act.delUnit(u, Ws.I.resolve()); if (context.mounted) Navigator.pop(context);
-      }), IconButton(tooltip: Tr.t('تعديل الاستديو'), icon: const Icon(Icons.edit), onPressed: () async {
-        final ds = [for (final i in objs(u['inst'])) if (truthy(i['p'])) str(i['d'])];
-        if (!await lockOk(context, ds) || !context.mounted) return;
-        Navigator.of(context).push(MaterialPageRoute(builder: (_) => UnitEdit(str(u['id']))));
-      })]),
-      floatingActionButton: FloatingActionButton.extended(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaseEdit(u, null))), icon: const Icon(Icons.person_add), label: Text(Tr.t('عقد مستأجر جديد'))),
-      body: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 90), children: [
+      appBar: AppBar(title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(m == null ? full : m[1]!, maxLines: 1, overflow: TextOverflow.ellipsis), if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kMuted, fontWeight: FontWeight.w500))]), actions: [
+        PopupMenuButton<String>(onSelected: (v) { switch (v) { case 'edit': _edit(); case 'comp': _compSheet(); case 'old': _oldSheet(); case 'new': _newLease(); case 'del': _delete(); } }, itemBuilder: (_) => [
+          PopupMenuItem(value: 'edit', child: Text(Tr.t('تعديل الاستديو'))), PopupMenuItem(value: 'comp', child: Text(Tr.t('عقد الشركة وأيام السماح'))),
+          if (old > 0) PopupMenuItem(value: 'old', child: Text('${Tr.t('العقود اللي خلصت')} ($old)')), PopupMenuItem(value: 'new', child: Text(Tr.t('عقد مستأجر جديد'))),
+          PopupMenuItem(value: 'del', child: Text(Tr.t('حذف الاستديو'), style: const TextStyle(color: kRed))),
+        ])]),
+      body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 28), children: [
         RenBox(u, () { if (mounted) setState(() {}); }),
-        GraceBox(u),
-        Builder(builder: (_) { final e = Engine(Store.I.S, WS: 'all'); final p = e.projU(u); final a = e.ua(u); final o = e.occ(u);
-          final paid = insts.where((x) => truthy(x['p'])).length; final nx = insts.where((x) => !truthy(x['p'])).firstOrNull;
-          Widget st(String l, String v, Color c) => Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l, style: const TextStyle(fontSize: 11.5, color: kMuted)), ptxt(v, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: deep(c)))]));
-          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Surf(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [IcoBox(icon: Icons.business_rounded, c: const Color(0xFF4F46E5), size: 34), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(Priv.on ? '••' : str(u['company']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-                Text('${str(u['start'])} • ${str(u['cm'])} ${Tr.t('شهر')}', style: const TextStyle(fontSize: 12, color: kMuted)),
-              ]))]),
-              const Divider(height: 22),
-              Row(children: [
-                st(Tr.t('إجمالي الإيجار'), money(truthy(u['total']) ? n(u['total']) : Engine.isumOf(u)), kInk),
-                st(Tr.t('الأثاث'), money(n0(u['furn'])), kInk),
-                if (p != null) st(Tr.t('الربح المتوقع'), money(p['p'] as double), (p['p'] as double) < 0 ? kRed : kGreen),
-              ]),
-              if (p != null && (p['left'] as double) > 0) Padding(padding: const EdgeInsets.only(top: 8), child: Text('🛋️ العقود المتسجلة هترجّع ${money((p['fu'] as double) - (p['left'] as double))} من الفرش، وفاضل ${money(p['left'] as double)} قبل ما المكسب يبدأ', style: const TextStyle(fontSize: 12, color: kMuted))),
-            ])),
-            Fold(Tr.t('📊 تفاصيل أكتر'), sub: '${Tr.t('أيام فاضية')}: ${o['vac']} • ${Tr.t('شهور مأجّرة')}: ${((a['occ']! * 10).round() / 10)}', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _kv(Tr.t('📉 سعر اليوم عند الشركة'), money(o['c'] as double)),
-              _kv(Tr.t('أيام فاضية'), '${o['vac']} يوم'),
-              if ((o['lossPast'] as double) > 0) _kv(Tr.t('اتخسر في أيام فاتت'), money(o['lossPast'] as double)),
-              if ((o['lossFut'] as double) > 0) _kv(Tr.t('هيتخسر لو فضل فاضي'), money(o['lossFut'] as double)),
-              if ((o['free'] as int) > 0) _kv(Tr.t('🎁 أيام إيجار قبل بداية الشركة'), '${o['free']} يوم = ${money(o['freeVal'] as double)}'),
-              for (final g in (o['gaps'] as List).take(6)) Text('   • فاضي من ${g['a']} لـ ${g['b']} (${g['dys']} يوم)', style: const TextStyle(fontSize: 12, color: kMuted)),
-              _kv(Tr.t('🏠 شهور مأجّرة'), '${((a['occ']! * 10).round() / 10)} من ${str(u['cm'])}'),
-              if (a['vac']! > 0 && a['need']! > 0) _kv(Tr.t('أقل إيجار للشهور الفاضية'), '${money(a['need']!)} / شهر'),
-            ])),
-            Fold(Tr.t('💳 دفعات الشركة'), sub: '$paid ${Tr.t('من')} ${insts.length} ${Tr.t('مدفوعة')}${nx == null ? '' : ' • ${Tr.t('الجاية')} ${str(nx['d'])}'}', child: Column(children: [
-              for (var k = 0; k < insts.length; k++) InkWell(
-                onTap: () => _inst(k),
-                child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [
-                  Expanded(child: Text(str(insts[k]['d']))), ptxt(moneyRaw(n0(insts[k]['a']))), const SizedBox(width: 8),
-                  _pill(truthy(insts[k]['p']) ? Tr.t('✅ مدفوعة') : (pd(insts[k]['d']).isAfter(t) ? Tr.t('⏳ لسه') : Tr.t('⚠️ مستحقة')), truthy(insts[k]['p']) ? kGreen : kTerra),
-                ])),
-              ),
-            ])),
-            const SizedBox(height: 10),
-          ]); }),
-        // 👤 الساكن دلوقتي (أو اللي جاي) دايماً فوق، واللي عقودهم خلصت مستخبية ورا زرار «إظهار»
-        ...() {
-          final ls = objs(u['leases']);
-          bool ended(int k) { final L = ls[k]; return truthy(L['exit']) || !Engine.lend(L).isAfter(t); }
-          final cur = [for (var k = 0; k < ls.length; k++) if (!ended(k)) k]..sort((a, b) => str(ls[a]['start']).compareTo(str(ls[b]['start'])));
-          final old = [for (var k = 0; k < ls.length; k++) if (ended(k)) k]..sort((a, b) => str(ls[b]['start']).compareTo(str(ls[a]['start'])));
-          return <Widget>[
-            for (final k in cur) _lease(k, t),
-            if (cur.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(Tr.t('🏠 الاستديو فاضي دلوقتي — مفيش مستأجر ساكن'), style: const TextStyle(color: kMuted, fontWeight: FontWeight.w700))),
-            if (old.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Center(child: TextButton.icon(
-              onPressed: () => setState(() => _showOld = !_showOld),
-              icon: Icon(_showOld ? Icons.visibility_off_outlined : Icons.history_rounded, size: 18),
-              label: Text(_showOld ? Tr.t('إخفاء العقود اللي خلصت') : '${Tr.t('إظهار العقود اللي خلصت')} (${old.length})')))),
-            if (_showOld) for (final k in old) Opacity(opacity: .6, child: _lease(k, t)),
-          ];
-        }(),
+        _head(L, coming, lr == null ? 0 : -UList.days(lr.d), e.gi(u)),
+        if (L == null) ...[_minR(), if (!kHakim) Padding(padding: const EdgeInsets.only(top: 12), child: _btn('+ ${Tr.t('عقد مستأجر جديد')}', kAc, _newLease))],
+        if (nx != null) ...[_tt(Tr.t(lr != null ? 'لازم يتحصّل' : 'الجاية'), dn > 0 ? '${Tr.t('اللي اتدفع')} ($dn)' : null, _doneSheet), _next(nx)],
+        if (rest.isNotEmpty) ...[_tt(Tr.t(L == null ? 'عليك' : 'بعد كده'), rest.length > 3 || nx == null ? Tr.t('كل المواعيد') : null, _allSheet), _list(rest.take(3).toList())],
+        if (nx == null && dn > 0) Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: _doneSheet, child: Text('${Tr.t('اللي اتدفع')} ($dn)'))),
+        _furn(L, e),
+        if (L != null && !kHakim) Padding(padding: const EdgeInsets.only(top: 12), child: _btn('+ ${Tr.t('عقد مستأجر جديد')}', kAc, _newLease, solid: false)),
       ]),
     ));
   }
@@ -300,6 +388,5 @@ class _UnitDetailState extends State<UnitDetail> {
     if (src != null) await Act.instPay(u, k, src);
   }
 
-  Widget _pill(String t, Color c) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: c.withOpacity(.12), borderRadius: BorderRadius.circular(10)), child: Text(t, style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.bold)));
   Widget _kv(String k, String v) => Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Flexible(child: Text('$k: ', style: const TextStyle(color: kMuted))), Expanded(child: Text(v, style: const TextStyle(fontWeight: FontWeight.bold)))]));
 }

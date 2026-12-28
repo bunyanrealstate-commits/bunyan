@@ -49,6 +49,9 @@ String _dg(dynamic p) {
   return d;
 }
 
+/// رقم الموبايل جاهز للاتصال والواتساب (971…)
+String waPhone(dynamic p) => _dg(p);
+
 Future<void> sendWa(BuildContext context, Map<String, dynamic> x) async {
   final u = Act.unit(str(x['u'])); if (u == null) return;
   final k = x['k'] as int, i = x['i'] as int; final L = objs(u['leases'])[k]; final n = x['n'] as int;
