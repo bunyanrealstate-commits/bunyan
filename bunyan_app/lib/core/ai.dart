@@ -61,11 +61,14 @@ class Ai {
     const wd = ['الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت', 'الحد'];
     b.writeln('النهارده: ${wd[DateTime.now().weekday - 1]} ${iso(today())} الساعة ${DateTime.now().hour}:${DateTime.now().minute.toString().padLeft(2, '0')} • المجموعة: ${ws == 'all' ? 'كل المجموعات' : ws}');
     b.writeln('الرصيد النقدي: ${_r(e.cashNow())} • صافي الحقوق: ${_r(f['eq'] ?? 0)} • الربح المتوقع على مدة العقود: ${_r(an['p'] as double)} • الإشغال: ${((an['occ'] as double) * 100).round()}%');
+    b.writeln('قاعدة أسامه في أي مكسب: الإيجار بيرجّع الأول إيجار الشركة والمصاريف وتمن الفرش كله، والمكسب بيبدأ بعد كده بس. ممنوع تقسّم الفرش على الشهور.');
+    final ff = {for (final x in e.rcvPUnits()) (x['u'] as Map)['id']: x};
     for (final u in e.SU()) {
       final o = e.occ(u);
       final ce = str(u['start']).isEmpty ? '' : iso(addM(pd(u['start']), n0(u['cm'])));
       b.writeln('\n🏠 استديو ${str(u['name'])} • أثاث ${_r(n0(u['furn']))} • أيام فاضية ${o['vac']}');
       b.writeln('  🏢 عقد أسامه مع الشركة (${str(u['company']).isEmpty ? 'صاحب الاستديو' : str(u['company'])}): من ${str(u['start'])} لمدة ${str(u['cm'])} شهر${ce.isEmpty ? '' : ' • بيخلص $ce'} • إجمالي ${_r(truthy(u['total']) ? n(u['total']) : Engine.isumOf(u))}');
+      final fx = ff[u['id']]; if (fx != null) b.writeln('  📈 مكسب الاستديو لحد النهارده: ${_r(fx['p'] as double)} • فاضل من الفرش: ${_r(fx['left'] as double)}');
       final un = objs(u['inst']).where((i) => !truthy(i['p'])).take(3).map((i) => '${i['d']}: ${_r(n0(i['a']))}').join('، ');
       if (un.isNotEmpty) b.writeln('  💳 دفعات الشركة الجاية (أسامه بيدفعها): $un');
       for (final L in objs(u['leases'])) {

@@ -146,6 +146,10 @@ class Engine {
     return r;
   }
 
+  /// 🔑 القاعدة الواحدة لأي مكسب في البرنامج: الفرش يرجع الأول، وبعده يبدأ المكسب.
+  /// cover = الإيجار − إيجار الشركة عن نفس المدة − المصاريف. بترجّع (المكسب، اللي فاضل من الفرش).
+  static (double, double) furnFirst(double cover, double fu) => cover < 0 ? (cover, fu) : cover < fu ? (0.0, fu - cover) : (cover - fu, 0.0);
+
   Map<String, double> rcvP() {
     final t = today(); var rev = 0.0, mo = 0.0, profit = 0.0, fLeft = 0.0, fBack = 0.0, gx = 0.0;
     final ux = <dynamic, double>{};
@@ -166,8 +170,7 @@ class Engine {
         }
       }
       final cover = R - cc * f - (ux[u['id']] ?? 0);
-      double p, left;
-      if (cover < 0) { p = cover; left = fu; } else if (cover < fu) { p = 0; left = fu - cover; } else { p = cover - fu; left = 0; }
+      final (p0, left) = furnFirst(cover, fu); var p = p0;
       if (!addM(pd(u['start']), cm).isAfter(t)) p += n0(u['salv']) * f;
       rev += R; mo += m; profit += p; fLeft += left; fBack += fu - left;
     }
@@ -189,8 +192,7 @@ class Engine {
       var R = 0.0, m = 0.0, cc = 0.0;
       for (final L in objs(u['leases'])) { for (final i in rcv(L)) { if (i >= months(L)) continue; final mm = lf(L, i); R += (rv(L, i) + ppA(L, i)) * f; m += mm; cc += compAt(u, payD(L, i)) * mm; } }
       final ex = ux[u['id']] ?? 0; final cover = R - cc * f - ex;
-      double p, left;
-      if (cover < 0) { p = cover; left = fu; } else if (cover < fu) { p = 0; left = fu - cover; } else { p = cover - fu; left = 0; }
+      final (p0, left) = furnFirst(cover, fu); var p = p0;
       final sv = !addM(pd(u['start']), cm).isAfter(t) ? n0(u['salv']) * f : 0.0;
       out.add({'u': u, 'R': R, 'm': m, 'comp': cc * f, 'ex': ex, 'cover': cover, 'fu': fu, 'left': left, 'sv': sv, 'p': p + sv});
     }
@@ -567,14 +569,15 @@ class Engine {
     for (final L in objs(u['leases'])) { var a = pd(L['start']), b = lend(L); if (truthy(L['exit']) && pd(L['exit']).isBefore(b)) b = pd(L['exit']); if (a.isBefore(s0)) a = s0; if (b.isAfter(e)) b = e; if (b.isAfter(a)) oc += mBtw(a, b); }
     return {'s': s0, 'e': e, 'mW': mW, 'oc': math.min(oc, mW), 'occ': mW != 0 ? math.min(1.0, oc / mW) : 0.0};
   }
+  /// المتوقع من عقود المستأجرين المتسجلة، بقاعدة furnFirst (الفرش كله يرجع الأول، مش متقسم على الشهور)
   Map<String, dynamic>? projU(Obj u) {
     final f = sh(u); final s0 = pd(u['start']); final cm = truthy(u['cm']) ? n(u['cm']) : 12.0; final ce = addM(s0, cm);
-    final mc = ((truthy(u['total']) ? n(u['total']) : isumOf(u)) + n0(u['furn'])) / cm; final dc = mc / 30; const D = 864e5;
+    const D = 864e5; var comp = 0.0;
     var mo = 0.0, F = 0.0; DateTime? le; final iv = <List<int>>[];
     for (final L in objs(u['leases'])) {
       final a = pd(L['start']); var b = lend(L); if (truthy(L['exit']) && pd(L['exit']).isBefore(b)) b = pd(L['exit']);
       if (!b.isAfter(a)) continue;
-      mo += truthy(L['exit']) ? mBtw(a, b) : lm(L);
+      if (truthy(L['exit'])) { final q = mBtw(a, b); mo += q; comp += compAt(u, a) * q; } else { mo += lm(L); for (var i = 0; i < months(L); i++) { comp += compAt(u, payD(L, i)) * lf(L, i); } }
       if (a.isBefore(s0)) F += ((math.min(ms(s0), ms(b)) - ms(a)) / D).round();
       if (le == null || b.isAfter(le)) le = b;
       final x = a.isBefore(s0) ? s0 : a, y = b.isAfter(ce) ? ce : b; if (y.isAfter(x)) iv.add([ms(x), ms(y)]);
@@ -585,10 +588,13 @@ class Engine {
     for (final v in iv) { if (cur == null || v[0] > cur[1]) { if (cur != null) cov += cur[1] - cur[0]; cur = [v[0], v[1]]; } else if (v[1] > cur[1]) { cur[1] = v[1]; } }
     if (cur != null) cov += cur[1] - cur[0];
     final gap = math.max(0, ((ms(e) - ms(s0)) / D - cov / D).round()); final net = F - gap; final end = !le.isBefore(ce);
-    var cost = mc * mo; var adj = 0.0; if (net < 0) { adj = -net * dc; } else if (end) { adj = -net * dc; } cost += adj;
-    final sv = end ? n0(u['salv']) : 0.0; cost -= sv;
-    final inc = ua(u)['inc']! / (f == 0 ? 1 : f);
-    return {'mc': mc, 'months': mo, 'F': F, 'gap': gap, 'adj': adj, 'sv': sv, 'inc': inc * f, 'cost': cost * f, 'p': (inc - cost) * f, 's': s0, 'e': e, 'end': end};
+    final dc = compAt(u, e) / 30; final adj = net < 0 || end ? -net * dc : 0.0;
+    final sv = end ? n0(u['salv']) : 0.0; final a0 = ua(u); final inc = a0['inc']!;
+    // مصاريف الاستديو + النت/الراوتر (ic جوه cost بتاعة ua)
+    final ex = objs(S['exp']).where((x) => x['u'] == u['id']).fold(0.0, (s, x) => s + n(x['a']) * (truthy(x['n']) ? n(x['n']) : 1)) * f + a0['cost']! - a0['full']! * f;
+    final fu = n0(u['furn']) * f; final cover = inc - (comp + adj) * f - ex;
+    final (p0, left) = furnFirst(cover, fu); final p = p0 + sv * f;
+    return {'comp': comp * f, 'months': mo, 'F': F, 'gap': gap, 'adj': adj * f, 'dc': dc, 'sv': sv * f, 'ex': ex, 'fu': fu, 'cover': cover, 'left': left, 'inc': inc, 'cost': inc - p, 'p': p, 's': s0, 'e': e, 'end': end};
   }
   Map<String, dynamic> annW() {
     final t = today(); var mo = 0.0, p = 0.0, mW = 0.0, oc = 0.0; DateTime? e0, s0;

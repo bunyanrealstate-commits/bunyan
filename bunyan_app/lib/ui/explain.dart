@@ -132,22 +132,25 @@ void eqProfit(BuildContext context, Engine e) {
 /* ───────── 🎯 الربح المتوقع على مدة العقود ───────── */
 List<Obj> _live(Engine e) { final t = today(); return e.SU().where((u) => addM(pd(u['start']), n0(u['cm'])).isAfter(t)).toList(); }
 void eqProj(BuildContext context, Engine e) {
-  final rows = <Widget>[];
+  final rows = <Widget>[eqMu('محسوب من عقود المستأجرين المتسجلة بس. الإيجار بيرجّع الأول تمن الفرش كله، والمكسب بيبدأ بعده.')];
   for (final u in _live(e)) {
     final P = e.projU(u); if (P == null) continue;
-    final f = e.sh(u), mc = P['mc'] as double, mo = P['months'] as double, k = mo != 0 ? (P['inc'] as double) / (f == 0 ? 1 : f) / mo : 0.0;
-    final F = (P['F'] as num), gap = P['gap'] as num, adj = P['adj'] as double, sv = P['sv'] as double;
+    double v(String k) => P[k] as double;
+    final F = (P['F'] as num), gap = P['gap'] as num, left = v('left');
     rows..add(eqH(str(u['name'])))
-      ..add(eqN('تكلفة الشهر', money(mc), '(${money(truthy(u['total']) ? n(u['total']) : Engine.isumOf(u))} شركة + ${money(n0(u['furn']))} فرش) ÷ ${_r2(truthy(u['cm']) ? n(u['cm']) : 12)}'))
-      ..add(eqN('متوسط الإيجار الشهري', money(k), 'إيراد العقود ${money((P['inc'] as double) / (f == 0 ? 1 : f))} ÷ ${_r2(mo)} شهر'))
-      ..add(eqR('ربح الشهر × الشهور', (k - mc) * mo * f, '(${money(k)} − ${money(mc)}) × ${_r2(mo)} شهر'));
+      ..add(eqR('إيجار العقود المتسجلة', v('inc'), '${_r2(v('months'))} شهر'))
+      ..add(eqR('إيجار الشركة عن نفس المدة', -v('comp')));
     if (F != 0) rows.add(eqN('أيام مجانية من الشركة', '${F.round()} يوم'));
     if (gap != 0) rows.add(eqN('أيام فاضية', '$gap يوم'));
-    if (adj.abs() > .5) rows.add(eqR(adj > 0 ? 'خصم الأيام الفاضية الزيادة' : 'مكسب الأيام المجانية', -adj * f, 'سعر اليوم ${money(mc / 30)}'));
-    if (sv != 0) rows.add(eqR('استرداد الأثاث', sv * f));
+    if (v('adj').abs() > .5) rows.add(eqR(v('adj') > 0 ? 'خصم الأيام الفاضية الزيادة' : 'مكسب الأيام المجانية', -v('adj'), 'سعر اليوم ${money(v('dc'))}'));
+    if (v('ex').abs() > .5) rows.add(eqR('مصاريف الاستديو', -v('ex')));
+    rows.add(eqR('اللي هيفضل', v('cover')));
+    if (v('fu') > 0) rows.add(eqN('الفرش', money(v('fu')), left > 0 ? 'هيرجع ${money(v('fu') - left)} — وهيفضل ${money(left)}' : '✓ هيرجع كله'));
+    if (v('sv') != 0) rows.add(eqR('استرداد الأثاث', v('sv')));
+    rows.add(eqR('المكسب المتوقع', v('p'), left > 0 && v('cover') >= 0 ? 'لسه هيكون بيرجّع الفرش' : ''));
   }
   final W = e.annW(); if ((W['gx'] as double) != 0) rows.add(eqR('مصروفات عامة', -(W['gx'] as double)));
-  if (rows.isEmpty) rows.add(eqMu('مفيش عقود مستأجرين.'));
+  if (rows.length == 1) rows.add(eqMu('مفيش عقود مستأجرين.'));
   rows.add(eqT('الربح المتوقع على مدة العقود', money(W['p'] as double)));
   eqSheet(context, 'الربح المتوقع على مدة العقود', rows);
 }
@@ -220,22 +223,21 @@ void analysisSheet(BuildContext context, Engine e) {
 
 /* ───────── 🏆 مقارنة الاستديوهات (compCard) ───────── */
 void compareSheet(BuildContext context, Engine e) {
+  final ff = {for (final x in e.rcvPUnits()) (x['u'] as Map)['id']: x}; // نفس مكسب «الفرش يرجع الأول»
   final t = today(); final rows = <Map<String, dynamic>>[];
   for (final u in e.SU()) {
-    final f = e.sh(u), cm = truthy(u['cm']) ? n(u['cm']) : 12.0, T = truthy(u['total']) ? n(u['total']) : Engine.isumOf(u), mc = (T + n0(u['furn'])) / cm;
+    final cm = truthy(u['cm']) ? n(u['cm']) : 12.0;
     final s0 = pd(u['start']), e0 = addM(s0, cm), end = e0.isBefore(t) ? e0 : t; if (!s0.isBefore(t)) continue;
-    final span = math.max(1.0, (ms(end) - ms(s0)) / 864e5); var occd = 0.0, R = 0.0, mo = 0.0;
+    final span = math.max(1.0, (ms(end) - ms(s0)) / 864e5); var occd = 0.0;
     for (final L in objs(u['leases'])) {
       final a = math.max(ms(pd(L['start'])), ms(s0)), b = math.min(ms(truthy(L['exit']) ? pd(L['exit']) : Engine.lend(L)), ms(end)); if (b > a) occd += (b - a) / 864e5;
-      for (final i in Engine.rcv(L)) { if (i >= Engine.months(L)) continue; R += _rv(L, i) + Engine.ppA(L, i); mo += Engine.lf(L, i); }
     }
-    occd = math.min(occd, span); var ex = 0.0;
-    for (final x in e.SE()) { if (x['u'] != u['id']) continue; final cnt = truthy(x['n']) ? n(x['n']).toInt() : 1; for (var i = 0; i < cnt; i++) { if (!addM(pd(x['d']), i).isAfter(t)) ex += n0(x['a']) * f; } }
+    occd = math.min(occd, span);
     final cur = objs(u['leases']).where((L) => !truthy(L['exit']) && !pd(L['start']).isAfter(t) && Engine.lend(L).isAfter(t)).firstOrNull;
-    rows.add({'u': u, 'occ': occd / span * 100, 'vac': (span - occd).round(), 'pr': (R - mc * mo) * f - ex, 'rent': cur == null ? 0.0 : n0(cur['rent'])});
+    rows.add({'u': u, 'occ': occd / span * 100, 'vac': (span - occd).round(), 'pr': ff[u['id']]!['p'] as double, 'cover': ff[u['id']]!['cover'] as double, 'left': ff[u['id']]!['left'] as double, 'rent': cur == null ? 0.0 : n0(cur['rent'])});
   }
   if (rows.isEmpty) { eqSheet(context, 'مقارنة الاستديوهات', [eqMu('مفيش استديوهات بدأت لسه.')], icon: '🏆'); return; }
-  rows.sort((a, b) => (b['pr'] as double).compareTo(a['pr'] as double));
+  rows.sort((a, b) { final c = (b['pr'] as double).compareTo(a['pr'] as double); return c != 0 ? c : (a['left'] as double).compareTo(b['left'] as double); });
   final best = rows.first, worst = ([...rows]..sort((a, b) => (b['vac'] as int).compareTo(a['vac'] as int))).first;
   Widget hi(String t1, Obj u, String v) => Expanded(child: Container(
         padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFF4F7FA), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFDDE3EA))),
@@ -256,12 +258,13 @@ void compareSheet(BuildContext context, Engine e) {
             Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(9), child: LinearProgressIndicator(value: oc / 100, minHeight: 7, backgroundColor: const Color(0xFFE3E8EE), color: kTeal))),
             const SizedBox(width: 6), Text('${oc.round()}%', style: const TextStyle(fontWeight: FontWeight.w800)),
           ]))]),
+          if ((x['left'] as double) > 0) Text('لسه بيرجّع الفرش — فاضل ${money(x['left'] as double)}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFD97706), fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Row(children: [kv('أيام فاضي', Text('${x['vac']}', style: TextStyle(fontWeight: FontWeight.w900, color: (x['vac'] as int) > 0 ? kRed : kInk))), kv('الإيجار', Text((x['rent'] as double) > 0 ? money(x['rent'] as double) : '—', style: const TextStyle(fontWeight: FontWeight.w800)))]),
         ]),
       );
     }),
-    const Padding(padding: EdgeInsets.only(top: 12), child: Text('الربح = الإيجار المقبوض − تكلفة نفس المدة (عقد الشركة + الفرش ÷ مدة العقد) − مصاريف الاستديو. الإشغال وأيام الفاضي من استلام الاستديو من الشركة لحد النهارده.', style: TextStyle(fontSize: 12.5, color: kMuted))),
+    const Padding(padding: EdgeInsets.only(top: 12), child: Text('الإيجار المقبوض بيرجّع الأول إيجار الشركة والمصاريف وتمن الفرش كله، والربح بيبدأ بعد كده. الإشغال وأيام الفاضي من استلام الاستديو من الشركة لحد النهارده.', style: TextStyle(fontSize: 12.5, color: kMuted))),
   ]);
 }
 

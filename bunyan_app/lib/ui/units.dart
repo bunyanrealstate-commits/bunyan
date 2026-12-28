@@ -158,6 +158,7 @@ class _UnitDetailState extends State<UnitDetail> {
                 st(Tr.t('الأثاث'), money(n0(u['furn'])), kInk),
                 if (p != null) st(Tr.t('الربح المتوقع'), money(p['p'] as double), (p['p'] as double) < 0 ? kRed : kGreen),
               ]),
+              if (p != null && (p['left'] as double) > 0) Padding(padding: const EdgeInsets.only(top: 8), child: Text('🛋️ العقود المتسجلة هترجّع ${money((p['fu'] as double) - (p['left'] as double))} من الفرش، وفاضل ${money(p['left'] as double)} قبل ما المكسب يبدأ', style: const TextStyle(fontSize: 12, color: kMuted))),
             ])),
             Fold(Tr.t('📊 تفاصيل أكتر'), sub: '${Tr.t('أيام فاضية')}: ${o['vac']} • ${Tr.t('شهور مأجّرة')}: ${((a['occ']! * 10).round() / 10)}', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _kv(Tr.t('📉 سعر اليوم عند الشركة'), money(o['c'] as double)),

@@ -18,3 +18,10 @@ Before every publish/push of `rental-tracker.html`:
 When you fix a bug or a complaint, add it as a rule in the `monrules` script (rental-tracker.html):
 `{id, area, t:'<what happened, in Egyptian Arabic>', check(){return [findings]}, fix(){...; return '<what was done>'} }` (fix:null if it can only be reported).
 If the rule has a fix, add a case to `bnyRulesSelfTest` that breaks it on purpose. `tools/check.js` fails if any rule doesn't catch+fix its case.
+
+## بنيان الجديد (bunyan_app): قاعدة المكسب
+أي رقم مكسب/ربح للاستديو أو المجموعة = `Engine.furnFirst`: الإيجار بيرجّع الأول إيجار الشركة والمصاريف وتمن الفرش **كله**، والمكسب بيبدأ بعده. ممنوع تقسيم الفرش على شهور العقد في أي خانة مكسب.
+- مستخدمة في: rcvP / rcvPUnits / projU / annW / مقارنة الاستديوهات / الربح الشهري / المساعد.
+- استثناء مقصود: «الربح المحاسبي (موزع على الشهور)» accr وصافي الحقوق fpos.
+- الاختبار: `dart run tool/furn_first_test.dart [bunyan-new.json]`.
+- projU مابقاش مطابق لبنيان القديم في parity.dart (متقصود).

@@ -210,18 +210,21 @@ class StudioStepsCard extends StatelessWidget {
 class PerUnitCard extends StatelessWidget {
   final Engine e;
   const PerUnitCard(this.e, {super.key});
-  double _mp(Obj u, Obj L) {
-    final lm = Engine.lm(L); final cm = n0(u['cm']);
-    return (n0(L['rent']) + n0(L['inet']) - n0(L['icost']) - (truthy(L['rme']) ? n0(L['router']) / (lm == 0 ? 1 : lm) : 0) - (e.ua(u)['full']! + n0(u['salv'])) / (cm == 0 ? 1 : cm)) * e.sh(u);
+  /// مكسب الشهر: الإيجار − إيجار الشركة − النت. طول ما الفرش لسه مارجعش كله، الزيادة بتروح للفرش والمكسب صفر.
+  double _mp(Obj u, Obj? L, double left) {
+    var q = -e.compAt(u, today());
+    if (L != null) { final lm = Engine.lm(L); q += n0(L['rent']) + n0(L['inet']) - n0(L['icost']) - (truthy(L['rme']) ? n0(L['router']) / (lm == 0 ? 1 : lm) : 0); }
+    return (q > 0 && left > 0 ? 0.0 : q) * e.sh(u);
   }
   @override
   Widget build(BuildContext context) {
     final us = e.SU(); if (us.isEmpty) return const SizedBox.shrink();
+    final lefts = {for (final x in e.rcvPUnits()) (x['u'] as Map)['id']: x['left'] as double};
     var R = 0.0, P = 0.0; final rows = <Widget>[];
     for (final u in us) {
-      final L = unitLease(u); final cm = n0(u['cm']);
+      final L = unitLease(u); final left = lefts[u['id']] ?? 0.0;
       final r = L == null ? 0.0 : n0(L['rent']) + n0(L['inet']);
-      final pr = L != null ? _mp(u, L) : -((e.ua(u)['full']! + n0(u['salv'])) / (cm == 0 ? 1 : cm)) * e.sh(u);
+      final pr = _mp(u, L, left);
       R += r * (L != null ? e.sh(u) : 0); P += pr;
       rows.add(Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -229,7 +232,7 @@ class PerUnitCard extends StatelessWidget {
         child: Row(children: [
           Expanded(child: Text.rich(TextSpan(children: [
             TextSpan(text: Priv.un(u['name']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: kInk)),
-            TextSpan(text: ' • ${L == null ? Tr.t('شاغر') : str(L['tenant'])}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: kMuted)),
+            TextSpan(text: ' • ${L == null ? Tr.t('شاغر') : str(L['tenant'])}${left > 0 ? ' • ${Tr.t('بيرجّع الفرش')}' : ''}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: kMuted)),
           ]), overflow: TextOverflow.ellipsis)),
           SizedBox(width: 70, child: Text(L == null ? '—' : money(r * e.sh(u)), style: const TextStyle(color: Color(0xFF4A5060), fontWeight: FontWeight.w700))),
           SizedBox(width: 70, child: ptxt(moneyRaw(pr), textAlign: TextAlign.left, style: TextStyle(fontWeight: FontWeight.w900, color: sign(pr)))),
