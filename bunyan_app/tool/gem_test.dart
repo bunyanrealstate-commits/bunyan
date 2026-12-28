@@ -31,7 +31,7 @@ Future<void> main() async {
   Gem.reset(); (r, sec, e, c) = await go((m, b) async => m == ms[0] ? (200, '{}') : (200, ok('x')));
   t('رد فاضي: اللي بعده', r!.model == ms[1]);
   t('الخفيف يبدأ بـ Lite من غير تفكير', Gem.order(ms, light: true).first == ms[4] && Gem.think(ms[4], light: true)!['thinkingLevel'] == 'minimal' && Gem.think(ms[5], light: true)!['thinkingBudget'] == 0);
-  t('أسئلة الشغل بتفكير أعلى', Gem.think(ms[1])!['thinkingLevel'] == 'medium' && Gem.think(ms[3])!['thinkingBudget'] == 4096);
+  t('أسئلة الشغل بتفكير قليل (السرعة أهم)', Gem.think(ms[1])!['thinkingLevel'] == 'low' && Gem.think(ms[3])!['thinkingBudget'] == 512);
   t('2.0 من غير تفكير', Gem.think('gemini-2.0-flash') == null);
   t('اللفة التانية بنفس الموديل', Gem.order(ms, first: ms[3]).first == ms[3] && Gem.order(ms, first: ms[3]).length == ms.length);
   for (final q in ['هلا', 'السلام عليكم ورحمه الله', 'صباح الخير يا باشا', 'شكرا', 'hi', 'ازيك عامل ايه']) t('سلام: $q', Gem.greeting(q));

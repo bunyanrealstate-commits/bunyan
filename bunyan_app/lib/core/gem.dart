@@ -18,8 +18,8 @@ class Gem {
   /// التفكير: Gemini 3 وأحدث بـ thinkingLevel، و2.5 بـ thinkingBudget، والأقدم مابيفكرش
   static Map<String, dynamic>? think(String m, {bool light = false}) {
     if (_noThink.contains(m) || m.contains('pro')) return null;
-    if (RegExp(r'gemini-([3-9]|\d{2})').hasMatch(m) || m.contains('latest')) return {'thinkingLevel': light ? 'minimal' : 'medium'};
-    if (m.contains('gemini-2.5')) return {'thinkingBudget': light ? 0 : (m.contains('lite') ? 1024 : 4096)};
+    if (RegExp(r'gemini-([3-9]|\d{2})').hasMatch(m) || m.contains('latest')) return {'thinkingLevel': light ? 'minimal' : 'low'};
+    if (m.contains('gemini-2.5')) return {'thinkingBudget': light ? 0 : 512};
     return null;
   }
 
@@ -37,7 +37,7 @@ class Gem {
 
   /// بيبعت لأول موديل، ولو عدّى [hedge] من غير رد يشغّل اللي بعده معاه. اللي يقع ينقل للي بعده فوراً من غير انتظار
   static Future<GemRes?> race(List<String> ms, Map<String, dynamic> base, GemPost post, List<String> errs,
-      {bool light = false, Duration hedge = const Duration(seconds: 9), Duration each = const Duration(seconds: 30), Duration total = const Duration(seconds: 45)}) {
+      {bool light = false, Duration hedge = const Duration(seconds: 6), Duration each = const Duration(seconds: 30), Duration total = const Duration(seconds: 45)}) {
     final done = Completer<GemRes?>(); final live = <String>{}; var i = 0; Timer? h;
     void end(GemRes? r) { if (!done.isCompleted) { h?.cancel(); done.complete(r); } }
     late void Function() next;
