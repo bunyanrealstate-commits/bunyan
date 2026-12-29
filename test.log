@@ -1,0 +1,48 @@
+
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_pdf_test.dart: contract pdf renders
+::group::✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_tpl_test.dart: contract templates → PDF
+hits a ar [ll 0.587,0.167,0.919,0.187, lid 0.587,0.212,0.919,0.232, sub 0.081,0.266,0.750,0.289]
+hits a en [ll 0.081,0.165,0.414,0.184, lid 0.081,0.207,0.414,0.226, sub 0.275,0.262,0.919,0.284]
+hits a bi [ll 0.537,0.179,0.919,0.197, lid 0.537,0.219,0.919,0.237, sub 0.081,0.268,0.630,0.289]
+hits b ar [ll 0.586,0.163,0.919,0.183, lid 0.586,0.206,0.919,0.225, sub 0.081,0.259,0.758,0.281]
+hits b en [ll 0.081,0.166,0.413,0.186, lid 0.081,0.211,0.413,0.231, sub 0.285,0.264,0.919,0.287]
+hits b bi [ll 0.536,0.175,0.919,0.198, lid 0.536,0.213,0.919,0.236, sub 0.081,0.262,0.646,0.282]
+📄 a/ar صفحات: 1 ← بالأرقام 1
+📄 a/en صفحات: 1 ← بالأرقام 1
+📄 a/bi صفحات: 1 ← بالأرقام 1
+📄 b/ar صفحات: 1 ← بالأرقام 1
+📄 b/en صفحات: 1 ← بالأرقام 1
+📄 b/bi صفحات: 1 ← بالأرقام 1
+::endgroup::
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_look_test.dart: contract look: one page, nothing lost
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_page_test.dart: عقد كامل من الشاشة
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/sig_test.dart: توقيع من صورة: بيشيل الورقة ويقصّ
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/hakim_groups_test.dart: نسخة حكيم: مجموعة عمرو وحكيم بتفضل
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: كاش كتير ⇒ أيوه
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: كاش 10 آلاف: 10000 − 15000 + 3200 = −1800 ⇒ ناقصك 1800
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: من جيبك: كاش 10 آلاف + أقدر أحط 2000 ⇒ تقدر (هتحط 1800)
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: مفيش كاش ⇒ لأ وناقصك 11800
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: الزبون اللي بيخرج: زبون جديد بنفس السعر، والشركة بتتجدد ⇒ الإيجار مكمّل
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: الاستديو الفاضي: نفترض اتأجر من النهارده بنفس السعر
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/quick_open_test.dart: تجديد الشركة بنفس الدفعات
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/hold_test.dart: الحجز بيتشال ومكانه دفعات الاستديو الفعلية
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/old_lease_test.dart: الشهور اللي فاتت بتتعلّم مقبوضة والرصيد ثابت
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/pages_test.dart: كل الصفحات تفتح (ar)
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: تغيير اسم المنطقة من الصورة
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/pages_test.dart: كل الصفحات تفتح (en)
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: علامة NEW تتحط وتتشال وتختفي مع الحجز
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: شكل الشقق الفاضية غير المفروش
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: الأرشيف: فيلا وشقة رايح جاي
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: الأرشيف من الشاشة
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: اسم الفيلا ورقمها والصورة
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/upd_tap_test.dart: صورة الفيلا فوق على اليمين وبتفتح قايمتها
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/solid_test.dart: العقد بيطلع صورة من غير خطوط
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/pages_test.dart: كل الصفحات تفتح (ar + العين)
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/fast_save_test.dart: استلام الإيجار يسمع في الرصيد فوراً قبل ما الحفظ يخلص، والتراجع شغال
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_reg_test.dart: عقد محفوظ ماتسجّلش: المراقب يكشفه لوحده، إلا لو اتلغى أو الاستديو اتأجر لغيره
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_reg_test.dart: الأرشيف: اللي خلص بيتنقل لوحده والشغال بس قدامك
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_reg_test.dart: المزامنة: ينبّه قبل ما المفتاح يخلص
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/more_dup_test.dart: مفيش صفحة متكررة في المزيد
+✅ /home/runner/work/bunyan/bunyan/bunyan_app/test/ct_reg_test.dart: عقد محفوظ ← سجّله مستأجر
+
+🎉 32 tests passed.
