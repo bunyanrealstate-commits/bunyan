@@ -331,7 +331,7 @@ class Ct {
   static void newContract(Obj S) {
     final c = ct(S);
     S['ct'] = {'sig': '', if (c['cl'] != null) 'cl': c['cl'], 'lang': c['lang'] ?? 'ar', 'tpl': c['tpl'] ?? 'a', 'lay': c['lay'], 'd': dmy(),
-      'f': {'ll': '', 'lid': '', 'nat': '', 'tn': '', 'tid': '', 'ph': '', 'sub': '', 'st': '', 'en': '', 'due': '', 'rent': '', 'mo': '', 'chq': '', 'cx': ''}, 'html': ''};
+      'f': <String, dynamic>{'ll': '', 'lid': '', 'nat': '', 'tn': '', 'tid': '', 'ph': '', 'sub': '', 'st': '', 'en': '', 'due': '', 'rent': '', 'mo': '', 'chq': '', 'cx': ''}, 'html': ''};
     phDef(S);
   }
 
