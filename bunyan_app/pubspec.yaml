@@ -48,6 +48,16 @@ flutter:
     - family: MessiriEn
       fonts:
         - asset: assets/fonts/el-messiri-latin.ttf
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/poppins-600.ttf
+          weight: 600
+        - asset: assets/fonts/poppins-700.ttf
+          weight: 700
+    - family: Tajawal
+      fonts:
+        - asset: assets/fonts/tajawal-700.ttf
+          weight: 700
     - family: MessiriAr
       fonts:
         - asset: assets/fonts/el-messiri-arabic.ttf

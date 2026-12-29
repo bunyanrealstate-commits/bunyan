@@ -80,6 +80,14 @@ class Upd {
     final f = fl['${a['floor']}'] ?? '';
     return f.isEmpty ? ty : '$ty – $f';
   }
+  /// 🏢 جدول الشقق الفاضية: النوع لوحده (الدور ليه خانة لوحده) — لو الوصف مكتوب بنشيل منه الدور
+  static String floorEn(dynamic f) => const {'G': 'Ground', '1': '1st', '2': '2nd', '3': '3rd', 'R': 'Roof'}['$f'] ?? '—';
+  static String tbType(Map a) {
+    final t = str(a['desc']).trim();
+    if (t.isNotEmpty) return t.replaceFirst(RegExp(r'\s*[–·-]\s*(ground|1st|2nd|3rd|roof)(\s*(floor|f))?\s*$', caseSensitive: false), '');
+    if (a['type'] == 'x') return str(a['tx']).trim();
+    return const {'st': 'Studio', '1bk': '1 BHK', '2bk': '2 BHK', '1bk2b': '1 BHK · 2 Bathrooms', '2bk2b': '2 BHK · 2 Bathrooms'}['${a['type']}'] ?? '';
+  }
   static bool shown(Map d, Map a) => !truthy(a['hide']) && !(truthy(d['hideBooked']) && truthy(a['booked']));
   static List<Map<String, String>> phl(Map d) { final N = lst(d['phnm']); return [d['phone'], ...lst(d['phones'])].indexed.map((e) => {'p': str(e.$2).replaceAll('​', '').trim(), 'n': e.$1 < N.length ? str(N[e.$1]).trim() : ''}).where((x) => x['p']!.isNotEmpty).toList(); }
 

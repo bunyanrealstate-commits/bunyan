@@ -18,7 +18,7 @@ void main() {
     final l = FontLoader('Plex');
     for (final f in ['fonts/PlexArabic-500.ttf', 'fonts/PlexArabic-700.ttf']) { l.addFont(Future.value(ByteData.sublistView(Uint8List.fromList(File(f).readAsBytesSync())))); }
     await l.load();
-    for (final f in {'MessiriEn': 'latin', 'MessiriAr': 'arabic'}.entries) { final m = FontLoader(f.key)..addFont(Future.value(ByteData.sublistView(Uint8List.fromList(File('assets/fonts/el-messiri-${f.value}.ttf').readAsBytesSync())))); await m.load(); }
+    for (final f in {'MessiriEn': ['el-messiri-latin'], 'MessiriAr': ['el-messiri-arabic'], 'Poppins': ['poppins-600', 'poppins-700'], 'Tajawal': ['tajawal-700']}.entries) { final m = FontLoader(f.key); for (final x in f.value) { m.addFont(Future.value(ByteData.sublistView(Uint8List.fromList(File('assets/fonts/$x.ttf').readAsBytesSync())))); } await m.load(); }
   });
   testWidgets('تغيير اسم المنطقة من الصورة', (t) async {
     final D = {'at': 1, 'villas': [{'id': 'v1', 'name': 'al bariki', 'zone': 'Zone 21', 'units': [{'id': 'a1', 'no': '8', 'type': 'st', 'floor': '1', 'mo': 3800}]}]};
@@ -29,12 +29,12 @@ void main() {
     await t.pumpWidget(MaterialApp(theme: bunyanTheme(), home: const UpdPage()));
     await t.pumpAndSettle();
     await t.tap(find.text('شوف الصورة')); await t.pumpAndSettle();
-    for (final x in ['New Riyadh', 'Zone 21', '3,800', 'al bariki', 'FURNISHED UNITS', '0528091984']) {
+    for (final x in ['New Riyadh City', 'Zone 21', '3,800', 'al bariki', 'AVAILABLE UNITS', '052 809 1984']) {
       final w = find.descendant(of: find.byType(UpdTable), matching: find.text(x));
       await t.ensureVisible(w.first); await t.pumpAndSettle();
       await t.tap(w.first); await t.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget, reason: x);
-      if (x == 'New Riyadh') {
+      if (x == 'New Riyadh City') {
         await t.enterText(find.byType(TextField).first, 'Al Shamkha');
         await t.tap(find.text('حفظ'));
       } else {
@@ -64,6 +64,24 @@ void main() {
     await flip('محجوزة (BOOKED)', 'BOOKED'); expect(inT('NEW'), findsOneWidget);
     await flip('جديد (NEW)', '3,800'); expect(inT('NEW'), findsNothing);
     await t.pump(const Duration(seconds: 6));
+  });
+  // 🏢 الشقق الفاضية شكلها دهبي فاتح والمفروش أخضر — والأحمر للمحجوز بس
+  testWidgets('شكل الشقق الفاضية غير المفروش', (t) async {
+    t.view.physicalSize = const Size(2220, 3600); t.view.devicePixelRatio = 3; addTearDown(t.view.reset);
+    final f = File('test/fixtures/villa51.jpg');
+    u(String n, String ty, String fl, int p, {String desc = '', bool bk = false, int mo = 0}) => {'id': n, 'no': n, 'type': ty, 'floor': fl, 'price': p, 'mo': mo, 'desc': desc, 'booked': bk};
+    final D = {'pm': 'range', 'pn': 4, 'showMo': true, 'villas': [{'id': 'v', 'name': '', 'zone': 'Zone 51', if (f.existsSync()) 'img': base64Encode(f.readAsBytesSync()), 'units': [
+      u('1', '1bk2b', 'G', 42000), u('2', 'st', 'G', 24000), u('3', 'st', 'G', 22000), u('4', '1bk2b', 'G', 42000), u('5', 'st', '1', 22000), u('6', '1bk', '1', 38000, desc: '1 BHK · Balcony'), u('7', '1bk', '1', 37000), u('8', 'st', '1', 23000, bk: true), u('9', 'st', 'R', 21000, mo: 2500)]}]};
+    Future<void> show(Widget w) async { await t.pumpWidget(MaterialApp(home: Center(child: RepaintBoundary(child: w)))); if (f.existsSync()) await t.runAsync(() => precacheImage(MemoryImage(f.readAsBytesSync()), t.element(find.byType(UpdTable)))); await t.pumpAndSettle(); }
+    await show(UpdTable(D, empty: true));
+    expect(t.takeException(), isNull);
+    for (final x in ['AVAILABLE UNITS', 'New Riyadh City', 'Zone 51', '4 PAYMENTS', 'MONTHLY', '052 809 1984', 'BOOKED', '2,500', 'Roof', '37,000']) { expect(find.text(x), findsOneWidget, reason: x); }
+    expect(find.text('1st'), findsNWidgets(4)); expect(find.text('23,000'), findsNothing);
+    expect(t.widget<Text>(find.text('37,000')).style!.color, const Color(0xFF14694C)); expect(t.widget<Text>(find.text('BOOKED')).style!.color, const Color(0xFFB91C1C));
+    if (Platform.environment['SHOT'] != null) await expectLater(find.byType(UpdTable), matchesGoldenFile('goldens/upd_empty.png'));
+    for (final m in [{'pm': 'sep', 'pn': 4}, {'pm': 'single', 'pn': 1, 'showMo': false}]) { await show(UpdTable({...D, ...m, 'villas': [{...(D['villas'] as List)[0] as Map, 'name': 'AL RASHED VILLA LONG NAME 44'}]}, empty: true)); expect(t.takeException(), isNull); expect(find.text('44'), findsNWidgets(9)); }
+    await show(UpdTable(D));
+    expect(find.text('FURNISHED UNITS'), findsOneWidget); expect(find.text('0528091984'), findsOneWidget);
   });
   test('اسم الفيلا ورقمها والصورة', () {
     expect(Upd.vName({'name': 'VILLA AL RASHED 44'}), 'VILLA AL RASHED'); expect(Upd.vNo({'name': 'VILLA AL RASHED 44'}), '44');
