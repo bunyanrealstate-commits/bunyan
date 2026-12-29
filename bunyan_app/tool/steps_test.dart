@@ -20,4 +20,9 @@ void main() {
   final e = Engine(R, WS: 'm');
   ok(e.events().any((x) => x['_t'] == 'renew') && !e.realEv().any((x) => x['_t'] == 'renew'), 'المتوقع مش في الحركات الجاية');
   ok(e.realEv().length == e.events().where((x) => x['_t'] != 'renew').length && e.realEv().any((x) => x['_t'] == 'inst'), 'والدفعات والإيجارات الحقيقية زي ما هي');
+  // 🔔 نهاية عقد المستأجر بتظهر من بدري، وآخر مستأجر بس، واللي خرج مايظهرش
+  final en = e.leaseEnds(); ok(en.length == 1 && '${en[0]['l']}' == 'r – عقد t هينتهي يوم 1 مارس', 'عقد المستأجر هينتهي يوم كذا: ${en.map((x) => x['l'])}');
+  final l0 = R['units'][0]['leases'][0] as Map; R['units'][0]['leases'] = <dynamic>[l0, <String, dynamic>{...l0, 'id': 'l2', 'tenant': 't2', 'start': '2027-03-01', 'end': '2027-08-01', 'months': 5, 'rcv': []}];
+  ok(Engine(R, WS: 'm').leaseEnds().single['_L']['tenant'] == 't2', 'فيه مستأجر بعده ⇒ التنبيه على الأخير بس');
+  R['units'][0]['leases'][1]['exit'] = '2027-08-01'; ok(Engine(R, WS: 'm').leaseEnds().isEmpty, 'اللي اتسجل خروجه مايظهرش');
 }

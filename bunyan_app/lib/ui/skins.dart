@@ -290,13 +290,8 @@ class _BankMovesState extends State<BankMoves> {
       final ce = addM(pd(u['start']), n0(u['cm']));
       final nd = ce.difference(t).inDays;
       if (u['ren'] != 'no' && nd <= 60 && nd >= -30) L.add({'d': ce, 'l': '${str(u['name'])} – تجديد عقد الشركة', '_t': 'cren', '_u': u});
-      final ls = objs(u['leases']);
-      for (var k = 0; k < ls.length; k++) {
-        final x = ls[k]; if (truthy(x['exit'])) continue;
-        final le = Engine.lend(x); final ld = le.difference(t).inDays;
-        if (ld <= 45 && ld >= -15) L.add({'d': le, 'l': '${str(u['name'])} – انتهاء عقد ${str(x['tenant']).isEmpty ? 'مستأجر' : str(x['tenant'])}', '_t': 'lend', '_u': u, '_L': x});
-      }
     }
+    L.addAll(widget.e.leaseEnds());
     L.sort((a, b) => (a['d'] as DateTime).compareTo(b['d'] as DateTime));
     return L;
   }
@@ -321,9 +316,9 @@ class _BankMovesState extends State<BankMoves> {
         Container(width: 34, height: 34, decoration: BoxDecoration(color: c.withOpacity(.12), borderRadius: BorderRadius.circular(10)), child: Icon(ic, size: 18, color: c)),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(Priv.on ? '••••' : str(x['l']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          Text(Priv.on ? '••••' : str(x['l']), maxLines: ty == 'lend' ? 2 : 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
           const SizedBox(height: 3),
-          Row(children: [_pill(iso(d), const Color(0xFFEEF2FF), const Color(0xFF3730A3)), const SizedBox(width: 6), _pill(dl, dbg, dfg)]),
+          Wrap(spacing: 6, runSpacing: 4, children: [_pill(iso(d), const Color(0xFFEEF2FF), const Color(0xFF3730A3)), _pill(dl, dbg, dfg), if (ty == 'lend') _pill(Tr.t('محتاج مستأجر جديد'), const Color(0xFFFEF0D9), const Color(0xFFB45309))]),
         ])),
         const SizedBox(width: 6),
         info ? Text(ty == 'cren' ? 'جدّد' : 'جدّد/خروج', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: c))

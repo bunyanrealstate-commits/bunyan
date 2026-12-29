@@ -365,6 +365,20 @@ class Engine {
   /// الحركات اللي بتأثر في الكاش فعلاً (من غير دفعات «من بره الإيجارات»)
   /// «الحركات الجاية»: الحقيقي بس. الإيجار المتوقع بعد ما المستأجر يمشي مايظهرش هنا (أسامة: «متحطوش، حطه في الاعتبار في حالة فتحت استديو فقط»)
   List<Map<String, dynamic>> realEv() => events().where((x) => x['_t'] != 'renew').toList();
+  static const _mAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  /// 🔔 «عقد المستأجر هينتهي يوم كذا — محتاج مستأجر جديد»: آخر عقد في كل استديو بس (اللي بعده مستأجر تاني مايتقالش عليه)، لحد سنة قدام
+  List<Map<String, dynamic>> leaseEnds() {
+    final t = today(), t0 = DateTime(t.year, t.month, t.day); final out = <Map<String, dynamic>>[];
+    for (final u in SU()) {
+      Obj? last; DateTime? le;
+      for (final L in objs(u['leases'])) { final d = truthy(L['exit']) ? pd(L['exit']) : lend(L); if (le == null || d.isAfter(le)) { le = d; last = L; } }
+      if (last == null || truthy(last['exit'])) continue;
+      final n = DateTime(le!.year, le.month, le.day).difference(t0).inDays; if (n < -15 || n > 366) continue;
+      final un = str(u['name']).replaceAll(RegExp(r'\s*\([^)]*\)'), ''), w = str(last['tenant']).isEmpty ? 'المستأجر' : str(last['tenant']);
+      out.add({'d': le, 'l': '$un – عقد $w ${n < 0 ? 'انتهى' : 'هينتهي'} يوم ${le.day} ${_mAr[le.month - 1]}', '_t': 'lend', '_u': u, '_L': last});
+    }
+    return out;
+  }
   List<Map<String, dynamic>> cashEv() => events().where((x) => x['ext'] != true).toList();
   List<Map<String, dynamic>> events() {
     final t = today(); final ev = <Map<String, dynamic>>[];
