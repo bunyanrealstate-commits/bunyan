@@ -792,7 +792,7 @@ class UpdTable extends StatelessWidget {
             const SizedBox(width: 16),
             Expanded(flex: 3, child: _txt(const ['tbHead'], fit(Text(_tbHead(d), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 1)), Alignment.centerLeft))),
             const SizedBox(width: 8),
-            Expanded(flex: 4, child: _tap(edV(rows), fit(Text(Upd.vName(rows.first[0] as Map), style: const TextStyle(color: Color(0xFFFFF1C4), fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: 1)), Alignment.center))),
+            Expanded(flex: 4, child: Upd.vName(rows.first[0] as Map).isEmpty ? const SizedBox() : _tap(edV(rows), fit(Text(Upd.vName(rows.first[0] as Map), style: const TextStyle(color: Color(0xFFFFF1C4), fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: 1)), Alignment.center))),
             const SizedBox(width: 8),
             Expanded(flex: 3, child: zone.isEmpty ? const SizedBox() : _tap(onZone == null ? null : () => onZone!(zone, [for (final r in rows) r[0] as Map]), fit(Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3), decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF2DA92), _gold]), borderRadius: BorderRadius.circular(99)),
               child: Text(zone, style: const TextStyle(color: Color(0xFF2B5A50), fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 1))), Alignment.centerRight))),
