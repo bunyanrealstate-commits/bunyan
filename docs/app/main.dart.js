@@ -64407,14 +64407,15 @@ a=new A.axQ(b0)
 a0=new A.axP(b0,c)
 a1=A.a([],t.a)
 for(s=t.N,r=t.z,n=t.h,a2=1;a2<=3;++a2){a3=b2-a2*b
-for(m=a9.wq(),j=m.length,a4=b0,a5=a3,o=0;o<m.length;m.length===j||(0,A.r)(m),++o){a6=m[o]
+a4=a3+a2*g
+for(m=a9.wq(),j=m.length,a5=b0,o=0;o<m.length;m.length===j||(0,A.r)(m),++o){a6=m[o]
 i=J.W(a6)
 a7=n.a(i.h(a6,"d"))
 if(!a7.fb(b1))break
 a3+=A.am(i.h(a6,"a"))
 a8=a3+a2*(g*a.$1(a7)-a0.$1(a7))
-if(a8<a5){a4=a7
-a5=a8}}a1.push(A.I(["k",a2,"left",a5-b4,"d",a4,"cost",b],s,r))}return a1},
+if(a8<a4){a5=a7
+a4=a8}}a1.push(A.I(["k",a2,"left",a4-b4,"d",a5,"cost",b],s,r))}return a1},
 Nj(a){var s,r,q,p,o,n,m,l,k,j,i,h=A.f5(A.bu(),12),g=this.jc()+this.jm(0),f=A.bu(),e=A.D(t.S,t.P),d=A.a([],t.t)
 for(s=a.length,r=t.h,q=t.N,p=t.z,o=g,n=0;n<a.length;a.length===s||(0,A.r)(a),++n){m=a[n]
 l=J.W(m)
@@ -73397,7 +73398,7 @@ s=d.akc()
 r=B.e.uL(s,new A.aRi())
 q=r<0?s:B.e.d0(s,0,r+1)
 d=t.n
-p=A.a([A.i(A.n("\ud83c\udfd7\ufe0f \u0644\u0648 \u0641\u062a\u062d\u062a \u0627\u0633\u062a\u062f\u064a\u0648\u0647\u0627\u062a \u062c\u062f\u064a\u062f\u0629"),f,f,f,f,B.BO,f,f),B.ik,A.i("\u0627\u0644\u0627\u0633\u062a\u062f\u064a\u0648 \u0628\u064a\u0643\u0644\u0641 \u062d\u0648\u0627\u0644\u064a "+A.ao(A.am(J.k(B.e.gZ(q),"cost")))+" (\u0623\u0648\u0644 \u062f\u0641\u0639\u0629 + \u0627\u0644\u0641\u0631\u0634) \u2014 \u0648\u0645\u062d\u0633\u0648\u0628 \u0625\u064a\u062c\u0627\u0631\u0647 \u0648\u062f\u0641\u0639\u0627\u062a\u0647 \u0639\u0644\u0649 \u0627\u0644\u0640 5 \u0634\u0647\u0648\u0631",f,f,f,f,B.cnx,f,f)],d)
+p=A.a([A.i(A.n("\ud83c\udfd7\ufe0f \u0644\u0648 \u0641\u062a\u062d\u062a \u0627\u0633\u062a\u062f\u064a\u0648\u0647\u0627\u062a \u062c\u062f\u064a\u062f\u0629"),f,f,f,f,B.BO,f,f),B.ik,A.i("\u0627\u0644\u0627\u0633\u062a\u062f\u064a\u0648 \u0628\u064a\u0643\u0644\u0641 \u062d\u0648\u0627\u0644\u064a "+A.ao(A.am(J.k(B.e.gZ(q),"cost")))+" (\u0623\u0648\u0644 \u062f\u0641\u0639\u0629 + \u0627\u0644\u0641\u0631\u0634) \u2014 \u0648\u0645\u062d\u0633\u0648\u0628 \u0625\u064a\u062c\u0627\u0631\u0647 \u0645\u0642\u062f\u0645 \u0643\u0644 \u0634\u0647\u0631 \u0645\u0646 \u064a\u0648\u0645 \u0645\u0627 \u062a\u0641\u062a\u062d\u0647\u060c \u0648\u062f\u0641\u0639\u0627\u062a\u0647 \u0639\u0644\u0649 \u0627\u0644\u0640 5 \u0634\u0647\u0648\u0631",f,f,f,f,B.cnx,f,f)],d)
 for(o=q.length,n=t.h,m=0;m<q.length;q.length===o||(0,A.r)(q),++m){l=q[m]
 k=B.e.gS(q)
 k=(l==null?k==null:l===k)?f:B.D1
