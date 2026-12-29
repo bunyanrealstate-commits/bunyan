@@ -45,5 +45,7 @@ void main() {
     // خانات فاضية
     final Z = sample(); for (final k in Ct.F(Z).keys.toList()) { if (k != 'rm') Ct.F(Z)[k] = ''; }
     final b = await CtPdf.build(Ct.finalHtml(Z)); expect(pages(b), 1); File('build/look_empty.pdf').writeAsBytesSync(b);
+    // خط العناوين (المسيري) والخط التخين لازم يكونوا جوه الورقة
+    { final x = String.fromCharCodes(await CtPdf.build(Ct.finalHtml(sample()))); for (final n in ['BunyanCtHead', 'BunyanCt-600', 'BunyanCt-700']) expect(x.contains(n), true, reason: 'خط $n'); }
   });
 }

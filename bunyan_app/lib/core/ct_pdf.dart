@@ -37,7 +37,8 @@ class CtPdf {
     if (_h != null) return;
     Future<pw.Font> g(String p) async => pw.Font.ttf(await loader!(p));
     _fb = [await g('fonts/PlexArabic-500.ttf')];
-    _f = await g('assets/fonts/ct-600.ttf'); _m = await g('assets/fonts/ct-700.ttf'); // أسامة: «الخط باهت خالص ومش باين» — كله أتخن وأسود _b = await g('assets/fonts/ct-700.ttf'); _h = await g('assets/fonts/ct-head.ttf');
+    // أسامة: «الخط باهت خالص ومش باين» — كله أتخن وأسود
+    _f = await g('assets/fonts/ct-600.ttf'); _m = await g('assets/fonts/ct-700.ttf'); _b = await g('assets/fonts/ct-700.ttf'); _h = await g('assets/fonts/ct-head.ttf');
   }
   static String _t(dom.Element e) => e.text.replaceAll('\u00a0', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   static bool _isAr(String s) => _ar.hasMatch(s);
