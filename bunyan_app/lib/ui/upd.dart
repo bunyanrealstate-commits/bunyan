@@ -7,10 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'i18n.dart';
-import 'package:flutter/foundation.dart' show compute;
-import 'package:printing/printing.dart';
 import '../core/upd.dart';
-import '../core/updprint.dart';
 import '../core/js.dart';
 import '../core/native.dart';
 import 'theme.dart';
@@ -102,7 +99,6 @@ class _UpdState extends State<UpdPage> {
       Row(children: [
         ic('👀', prev ? 'اخفي الصورة' : 'شوف الصورة', () => setState(() => prev = !prev), sel: prev),
         ic('💾', 'احفظ', _saveImg),
-        ic('🖨', 'اطبع', _printImg),
         ic('💬', 'ابعت نص', () => Share.share(Upd.txt(D))),
         ic('👥', truthy(D['gname']) ? '✓ ${D['gname']}' : 'الجروب', _group, sel: truthy(D['gname'])),
       ]),
@@ -479,10 +475,10 @@ class _UpdState extends State<UpdPage> {
   }
 
   /* ───── الصورة ───── */
-  Future<Uint8List?> _png([double w = 3840]) async {
+  Future<Uint8List?> _png() async {
     if (!prev) { setState(() => prev = true); await Future.delayed(const Duration(milliseconds: 350)); }
     final b = key.currentContext?.findRenderObject() as RenderRepaintBoundary?; if (b == null) return null;
-    final img = await b.toImage(pixelRatio: w / b.size.width); // 4K: عرض الصورة 3840 بكسل
+    final img = await b.toImage(pixelRatio: 3840 / b.size.width); // 4K: عرض الصورة 3840 بكسل
     final bd = await img.toByteData(format: ui.ImageByteFormat.png);
     return bd?.buffer.asUint8List();
   }
@@ -492,14 +488,6 @@ class _UpdState extends State<UpdPage> {
       final D = d!; final name = 'update_${DateTime.now().millisecondsSinceEpoch}.png';
       if (truthy(D['gname'])) { await Clipboard.setData(ClipboardData(text: str(D['gname']))); if (mounted) toast(context, 'اختار الجروب «${D['gname']}» من قايمة المشاركة'); }
       await Share.shareXFiles([XFile.fromData(p, mimeType: 'image/png', name: name)]); // الصورة لوحدها من غير كلام معاها
-    } catch (e) { if (mounted) toast(context, '⚠️ $e'); }
-  }
-  Future<void> _printImg() async {
-    try {
-      toast(context, '🖨 بجهّز الورقة…');
-      final p = await _png(2400); if (p == null) return; // 2400 بكسل = دقة طباعة A4
-      final pdf = await updPdf(await compute(updFlat, p));
-      await Printing.layoutPdf(name: 'update', onLayout: (_) async => pdf);
     } catch (e) { if (mounted) toast(context, '⚠️ $e'); }
   }
   Future<void> _saveImg() async {

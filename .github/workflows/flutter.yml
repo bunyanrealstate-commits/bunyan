@@ -86,7 +86,7 @@ jobs:
         run: dart run tool/gem_test.dart && TZ=Asia/Dubai dart run tool/moves_test.dart && TZ=Asia/Dubai dart run tool/ulist_test.dart && TZ=Asia/Dubai dart run tool/dup_test.dart && TZ=Asia/Dubai dart run tool/ctpick_test.dart && TZ=Asia/Dubai dart run tool/furn_first_test.dart && TZ=Asia/Dubai dart run tool/steps_test.dart && TZ=Asia/Dubai dart run tool/book_test.dart
       - name: Test (كل الصفحات + عقد PDF)
         working-directory: bunyan_app
-        run: mkdir -p build && (flutter test test/ct_pdf_test.dart test/ct_tpl_test.dart test/ct_look_test.dart test/ct_page_test.dart test/pages_test.dart test/sig_test.dart test/hakim_groups_test.dart test/quick_open_test.dart test/hold_test.dart test/old_lease_test.dart test/upd_tap_test.dart test/upd_print_test.dart test/fast_save_test.dart test/ct_reg_test.dart test/more_dup_test.dart > /tmp/test.log 2>&1 && echo OK > /tmp/test.ok || true); grep -A40 "❌" /tmp/test.log | grep -v "✅" | cut -c1-400 | head -150; tail -5 /tmp/test.log; test -f /tmp/test.ok
+        run: mkdir -p build && (flutter test test/ct_pdf_test.dart test/ct_tpl_test.dart test/ct_look_test.dart test/ct_page_test.dart test/pages_test.dart test/sig_test.dart test/hakim_groups_test.dart test/quick_open_test.dart test/hold_test.dart test/old_lease_test.dart test/upd_tap_test.dart test/solid_test.dart test/fast_save_test.dart test/ct_reg_test.dart test/more_dup_test.dart > /tmp/test.log 2>&1 && echo OK > /tmp/test.ok || true); grep -A40 "❌" /tmp/test.log | grep -v "✅" | cut -c1-400 | head -150; tail -5 /tmp/test.log; test -f /tmp/test.ok
       - name: Build APK
         working-directory: bunyan_app
         run: flutter build apk --release --build-number=${{ github.run_number }} 2>&1 | tee /tmp/build.log; test ${PIPESTATUS[0]} -eq 0
@@ -121,7 +121,7 @@ jobs:
         run: |
           mkdir -p /tmp/out && (cp /tmp/main.apk /tmp/out/Bunyan.apk 2>/dev/null || cp bunyan_app/build/app/outputs/flutter-apk/app-release.apk /tmp/out/Bunyan.apk); cp /tmp/hakim.apk /tmp/out/Hakim.apk 2>/dev/null || true
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); $BT/apksigner verify --print-certs /tmp/out/Bunyan.apk | head -5 > /tmp/out/cert.txt || true; $BT/aapt dump badging /tmp/out/Bunyan.apk | head -2 >> /tmp/out/cert.txt || true; $BT/aapt dump badging /tmp/out/Hakim.apk | head -2 >> /tmp/out/cert.txt || true && echo "{\"code\":${{ github.run_number }}}" > /tmp/out/version.json
-          cp /tmp/an.log /tmp/out/analyze.log || true; cp bunyan_app/build/ct_test.pdf /tmp/out/ct_test.pdf || true; cp bunyan_app/build/ct_ar.pdf bunyan_app/build/ct_en.pdf bunyan_app/build/ct_bi.pdf bunyan_app/build/sig.png /tmp/out/ || true; cp bunyan_app/build/upd_print_*.pdf /tmp/out/ || true; cp /tmp/test.log /tmp/out/test.log || true
+          cp /tmp/an.log /tmp/out/analyze.log || true; cp bunyan_app/build/ct_test.pdf /tmp/out/ct_test.pdf || true; cp bunyan_app/build/ct_ar.pdf bunyan_app/build/ct_en.pdf bunyan_app/build/ct_bi.pdf bunyan_app/build/sig.png /tmp/out/ || true; cp /tmp/test.log /tmp/out/test.log || true
           cd /tmp/out && git init -q -b apk-flutter && git config user.name gh && git config user.email gh@github.com
           git add . && git commit -q -m "Bunyan Flutter APK" && git push -f https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git apk-flutter
       - name: Build web (للآيفون والكمبيوتر)

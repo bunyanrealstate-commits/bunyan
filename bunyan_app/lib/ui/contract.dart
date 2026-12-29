@@ -20,6 +20,8 @@ import '../core/idocr.dart';
 import '../core/ctarc.dart';
 import '../core/updater.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:flutter/foundation.dart' show compute;
+import '../core/solid.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../core/native.dart';
 import '../core/build.dart';
@@ -188,8 +190,8 @@ class _CtState extends State<ContractPage> {
   /* ───────── PDF ───────── */
   Future<Uint8List> _bytes({bool sig = true}) async => Uint8List.fromList(await CtPdf.build(Ct.finalHtml(S, withSig: sig)));
   String get _fname { final nm = str(f['tn']).trim().replaceAll(RegExp(r'\s+'), '-'); return 'contract-${nm.isEmpty ? 'contract' : nm}.pdf'; }
-  Future<void> _pdf() async { try { await Printing.sharePdf(bytes: await _bytes(), filename: _fname); } catch (e) { if (mounted) toast(context, '⚠️ $e'); } }
-  Future<void> _print() async { try { final b = await _bytes(); await Printing.layoutPdf(onLayout: (_) async => b, name: _fname); } catch (e) { if (mounted) toast(context, '⚠️ $e'); } }
+  Future<void> _pdf() async { try { await Printing.sharePdf(bytes: await ctSolid(context, await _bytes()), filename: _fname); } catch (e) { if (mounted) toast(context, '⚠️ $e'); } }
+  Future<void> _print() async { try { final b = await ctSolid(context, await _bytes()); await Printing.layoutPdf(onLayout: (_) async => b, name: _fname); } catch (e) { if (mounted) toast(context, '⚠️ $e'); } }
 
   Future<void> _send() async { _flush(); CtArc.upsert(S, c); await ctSend(context, S); }
   /// اللي لسه بيتكتب في الخانات يتحفظ قبل الإرسال أو التسجيل
@@ -1050,6 +1052,16 @@ Future<void> showIdImg(BuildContext context, Uint8List b, String label) => Navig
       body: InteractiveViewer(maxScale: 6, child: Center(child: Image.memory(b))),
     ))));
 
+/// العقد اللي بيخرج من التطبيق (طباعة أو إرسال) بيبقى صور عالية الدقة: الحروف ماتتقطّعش عند أي طابعة. لو فشل يرجّع الأصلي
+Future<Uint8List> ctSolid(BuildContext context, Uint8List pdf) async {
+  toast(context, '📄 بجهّز العقد…');
+  try {
+    final o = <Uint8List>[];
+    await for (final p in Printing.raster(pdf, dpi: 300)) { o.add(await compute(rawToJpg, (p.pixels, p.width, p.height))); }
+    return o.isEmpty ? pdf : await jpgsPdf(o);
+  } catch (_) { return pdf; }
+}
+
 /* ═════════ إرسال وتسجيل أي عقد (المفتوح أو المحفوظ) ═════════ */
 /// 📤 ابعت العقد للعميل على واتساب: PDF بالتوقيع أو من غيره. [S] فيها ct و sigs بس
 Future<void> ctSend(BuildContext context, Obj S) async {
@@ -1070,7 +1082,8 @@ Future<void> ctSend(BuildContext context, Obj S) async {
   final msg = 'مرحبا ${str(f['tn'])} 👋\nعقد إيجار ${str(f['sub'])}\nمن ${str(f['st'])} إلى ${str(f['en'])}\nالإيجار الشهري: ${str(f['rent'])} درهم${truthy(f['mo']) ? ' • ${f['mo']} شهر' : ''}\nنسخة العقد PDF مرفقة.';
   final nm = str(f['tn']).trim().replaceAll(RegExp(r'\s+'), '-');
   try {
-    final b = Uint8List.fromList(await CtPdf.build(Ct.finalHtml(S, withSig: s == '1' || (s == 'w' && hasSig))));
+    final v = Uint8List.fromList(await CtPdf.build(Ct.finalHtml(S, withSig: s == '1' || (s == 'w' && hasSig)))); if (!context.mounted) return;
+    final b = await ctSolid(context, v);
     final fn = 'contract-${nm.isEmpty ? 'contract' : nm}.pdf';
     // 🐞 كان بيفتح الشات وشاشة المشاركة مع بعض فالملف مابيوصلش — دلوقتي الملف نفسه بيروح للشات على طول
     final r = s == 'w' ? await Native.waFile(b, fn, ph, msg) : 'fail'; // أسامه عايز المشاركة العادية هي الأساس
