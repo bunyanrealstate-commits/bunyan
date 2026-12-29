@@ -476,7 +476,8 @@ class Engine {
     double instBy(DateTime d) { var k = 0; for (var m = 3; m < 24; m += 3) { if (!addM(t, m).isAfter(d)) k++; } return ni * k; }
     final out = <Map<String, dynamic>>[];
     for (var k = 1; k <= 3; k++) {
-      var b = cash - k * cost; var minV = b; var minD = t;
+      // الدفع مقدم: أول شهر إيجار بيدخل يوم ما تفتح الاستديو (أسامة 29/12/2026)
+      var b = cash - k * cost; var minV = b + k * r; var minD = t;
       for (final e in cashEv()) {
         final d = e['d'] as DateTime; if (!d.isBefore(lim)) break;
         b += e['a'] as double;

@@ -191,7 +191,7 @@ class StudioStepsCard extends StatelessWidget {
     return Surf(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(Tr.t('🏗️ لو فتحت استديوهات جديدة'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: kInk)),
       const SizedBox(height: 2),
-      Text('الاستديو بيكلف حوالي ${money(steps.first['cost'] as double)} (أول دفعة + الفرش) — ومحسوب إيجاره ودفعاته على الـ 5 شهور', style: const TextStyle(fontSize: 11.5, color: kMuted, fontWeight: FontWeight.w600)),
+      Text('الاستديو بيكلف حوالي ${money(steps.first['cost'] as double)} (أول دفعة + الفرش) — ومحسوب إيجاره مقدم كل شهر من يوم ما تفتحه، ودفعاته على الـ 5 شهور', style: const TextStyle(fontSize: 11.5, color: kMuted, fontWeight: FontWeight.w600)),
       for (final st in steps)
         Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
