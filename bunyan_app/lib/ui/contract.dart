@@ -1058,21 +1058,23 @@ Future<void> ctSend(BuildContext context, Obj S) async {
   final hasSig = Ct.landlordSig(S) != null || truthy(c['tsig']) || (obj(c['wsig'])?.values.any((x) => truthy(x)) ?? false);
   final s = await showDialog<String>(context: context, builder: (ctx) => Directionality(textDirection: Tr.dir, child: AlertDialog(
     title: const Text('📤 ابعت العقد للعميل'),
-    content: Text(ph.isNotEmpty ? 'هيتبعت PDF على واتساب +$ph' : '⚠️ مفيش رقم موبايل في العقد — هتختار العميل من واتساب'),
+    content: Text(ph.isNotEmpty ? 'هيتبعت PDF على واتساب أعمال +$ph' : '⚠️ مفيش رقم موبايل في العقد — هتختار العميل من واتساب'),
     actions: [
       TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+      TextButton(onPressed: () => Navigator.pop(ctx, 's'), child: const Text('طريقة تانية')),
       OutlinedButton(onPressed: () => Navigator.pop(ctx, '0'), child: const Text('📄 PDF من غير توقيع')),
       FilledButton(onPressed: hasSig ? () => Navigator.pop(ctx, '1') : null, child: Text(hasSig ? '✍️ PDF بالتوقيع' : '✍️ (مفيش توقيع)')),
     ],
   )));
   if (s == null) return;
-  final msg = 'مرحبا ${str(f['tn'])} 👋\nعقد إيجار ${str(f['sub'])}\nمن ${str(f['st'])} إلى ${str(f['en'])}\nالإيجار الشهري: ${str(f['rent'])} درهم${truthy(f['mo']) ? ' • ${f['mo']} شهر' : ''}\nهبعتلك نسخة العقد PDF هنا.';
+  final msg = 'مرحبا ${str(f['tn'])} 👋\nعقد إيجار ${str(f['sub'])}\nمن ${str(f['st'])} إلى ${str(f['en'])}\nالإيجار الشهري: ${str(f['rent'])} درهم${truthy(f['mo']) ? ' • ${f['mo']} شهر' : ''}\nنسخة العقد PDF مرفقة.';
   final nm = str(f['tn']).trim().replaceAll(RegExp(r'\s+'), '-');
   try {
-    final b = Uint8List.fromList(await CtPdf.build(Ct.finalHtml(S, withSig: s == '1')));
-    if (ph.isNotEmpty) await Native.openUrl('https://wa.me/$ph?text=${Uri.encodeComponent(msg)}');
-    await Printing.sharePdf(bytes: b, filename: 'contract-${nm.isEmpty ? 'contract' : nm}.pdf', subject: msg);
-    if (context.mounted) toast(context, '📄 ابعتله ملف العقد في شات الواتساب');
+    final b = Uint8List.fromList(await CtPdf.build(Ct.finalHtml(S, withSig: s == '1' || (s == 's' && hasSig))));
+    final fn = 'contract-${nm.isEmpty ? 'contract' : nm}.pdf';
+    // 🐞 كان بيفتح الشات وشاشة المشاركة مع بعض فالملف مابيوصلش — دلوقتي الملف نفسه بيروح للشات على طول
+    final r = s == 's' ? 'fail' : await Native.waFile(b, fn, ph, msg);
+    if (r == 'fail') await Printing.sharePdf(bytes: b, filename: fn, subject: msg);
   } catch (e) { if (context.mounted) toast(context, '⚠️ $e'); }
 }
 

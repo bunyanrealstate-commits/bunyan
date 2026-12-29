@@ -39,5 +39,8 @@ class Native {
   /// فتح لينك (واتساب مثلاً) في التطبيق المناسب
   static Future<bool> openUrl(String u) async { if (kIsWeb) return false; try { return await _ch.invokeMethod<bool>('openUrl', {'u': u}) ?? false; } catch (_) { return false; } }
 
+  /// 📤 ملف PDF على واتساب (أعمال الأول) لشات الرقم على طول. بيرجّع w4b / wa / share أو fail
+  static Future<String> waFile(Uint8List b, String name, String phone, String text) async { if (kIsWeb) return 'fail'; try { return await _ch.invokeMethod<String>('waFile', {'b': b, 'name': name, 'phone': phone, 'text': text}) ?? 'fail'; } catch (_) { return 'fail'; } }
+
   static Future<bool> openOld() async { try { return await _ch.invokeMethod<bool>('openOld') ?? false; } catch (_) { return false; } }
 }

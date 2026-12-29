@@ -24,6 +24,7 @@ class MainActivity : FlutterFragmentActivity() {
                 "take" -> { val l = link; link = null; res.success(l) }
                 "openOld" -> { val i = packageManager.getLaunchIntentForPackage("com.bunyan.furnished"); if (i != null) { startActivity(i); res.success(true) } else res.success(false) }
                 "openUrl" -> { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(call.argument<String>("u")!!)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); res.success(true) } catch (e: Exception) { res.success(false) } }
+                "waFile" -> res.success(waFile(call.argument<ByteArray>("b")!!, call.argument<String>("name") ?: "contract.pdf", call.argument<String>("phone") ?: "", call.argument<String>("text") ?: ""))
                 "hasOld" -> res.success(packageManager.getLaunchIntentForPackage("com.bunyan.furnished") != null)
                 "version" -> res.success(try { val pi = packageManager.getPackageInfo(packageName, 0); if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong() } catch (e: Exception) { 0L })
                 "canInstall" -> res.success(if (Build.VERSION.SDK_INT >= 26) packageManager.canRequestPackageInstalls() else true)
@@ -37,6 +38,27 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
     }
+    private fun has(p: String) = try { packageManager.getPackageInfo(p, 0); true } catch (e: Exception) { false }
+
+    /** 📤 ملف PDF على شات العميل على طول: واتساب أعمال الأول، ولو مش موجود العادي، ولو مفيش الاتنين شاشة المشاركة */
+    private fun waFile(b: ByteArray, name: String, phone: String, text: String): String {
+        return try {
+            val d = File(cacheDir, "wa"); d.mkdirs()
+            val f = File(d, name.replace(Regex("[\\\\/:*?\"<>|]"), "-")); f.writeBytes(b)
+            val u = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.wafiles", f)
+            fun mk() = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"; putExtra(Intent.EXTRA_STREAM, u); putExtra(Intent.EXTRA_TEXT, text)
+                clipData = android.content.ClipData.newRawUri(name, u)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            for ((pkg, r) in listOf("com.whatsapp.w4b" to "w4b", "com.whatsapp" to "wa")) {
+                if (!has(pkg)) continue
+                try { startActivity(mk().apply { setPackage(pkg); if (phone.isNotEmpty()) putExtra("jid", "$phone@s.whatsapp.net") }); return r } catch (_: Exception) {}
+            }
+            startActivity(Intent.createChooser(mk(), "ابعت العقد").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); "share"
+        } catch (e: Exception) { "fail" }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val d = intent.dataString
@@ -70,6 +92,9 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 }
+
+/** بيسمح للواتساب يقرا ملف العقد اللي بنبعته بس */
+class WaFiles : androidx.core.content.FileProvider()
 
 class UpdRx : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {

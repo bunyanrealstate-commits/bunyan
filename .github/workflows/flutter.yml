@@ -43,6 +43,9 @@ jobs:
               if 'android.permission.'+perm not in s: s=s.replace('<application','<uses-permission android:name="android.permission.'+perm+'"/>\n    <application',1)
           if 'ScheduledNotificationReceiver' not in s: s=s.replace('</application>','<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/><receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.QUICKBOOT_POWERON"/><action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/></intent-filter></receiver></application>',1)
           if 'com.bunyan.furnished' not in s: s=s.replace('<queries>','<queries><package android:name="com.bunyan.furnished"/>',1) if '<queries>' in s else s.replace('</manifest>','<queries><package android:name="com.bunyan.furnished"/></queries></manifest>',1)
+          # 📤 العقد على واتساب أعمال
+          if 'com.whatsapp.w4b' not in s: s=s.replace('<queries>','<queries><package android:name="com.whatsapp.w4b"/><package android:name="com.whatsapp"/>',1)
+          if '.WaFiles' not in s: s=s.replace('</application>','<provider android:name=".WaFiles" android:authorities="${applicationId}.wafiles" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/wa_paths"/></provider></application>',1)
           open(p,'w').write(s)
           PY
           # البصمة (local_auth) محتاجة ثيم AppCompat + dependency
