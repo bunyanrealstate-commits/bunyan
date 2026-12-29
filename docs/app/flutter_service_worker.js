@@ -10,9 +10,9 @@ const RESOURCES = {"index.html": "dcba966f13a6fd406ab30ac76e3085fa",
 "flutter.js": "f393d3c16b631f36852323de8e583132",
 "assets/AssetManifest.bin": "cb6bba05d939846feff7db3d5e2b374e",
 "assets/fonts/MaterialIcons-Regular.otf": "272564b58cbd4baf4e8687b39b162d1d",
-"assets/fonts/PlexArabic-700.ttf": "1420f609570a0b9576112f70e012492e",
-"assets/fonts/PlexArabic-500.ttf": "36edd70d5c86e8ca4b66ae801ac1ea76",
-"assets/fonts/PlexArabic-600.ttf": "57fac9f7ed0d4c7e64831154668ff94c",
+"assets/fonts/PlexArabic-700.ttf": "ecb7e90eccdcbe9747523986f906141e",
+"assets/fonts/PlexArabic-500.ttf": "7f8e4da597323c5f2d7f381c90b573cc",
+"assets/fonts/PlexArabic-600.ttf": "9ced1c08a4c65d8cac5e692b985fc277",
 "assets/NOTICES": "1719348ecf422dc1ad8d2271c3b42bb9",
 "assets/AssetManifest.bin.json": "e0d7465224a34cf7919e3c668f1ba0dc",
 "assets/assets/hq.json": "81130e4b5b7f9f0ee29568f0f84bcac2",
@@ -37,8 +37,8 @@ const RESOURCES = {"index.html": "dcba966f13a6fd406ab30ac76e3085fa",
 "canvaskit/skwasm.wasm": "9f0c0c02b82a910d12ce0543ec130e60",
 "canvaskit/canvaskit.wasm": "1f237a213d7370cf95f443d896176460",
 "favicon.png": "278985a29d72010b645a8235d25f517f",
-"flutter_bootstrap.js": "290016e31505c405863dbbc106e1a56e",
-"main.dart.js": "92bf23f8a62c73f6d91bf88480a0cd9f"};
+"flutter_bootstrap.js": "a76e2180a491504b2a584116721a1606",
+"main.dart.js": "4c14eb4b182ecabc489b7d4c23a06a9f"};
 // The application shell files that are downloaded before a service worker can
 // start.
 const CORE = ["main.dart.js",
