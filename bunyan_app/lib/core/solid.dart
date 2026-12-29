@@ -12,7 +12,7 @@ Uint8List rawToJpg((Uint8List, int, int) p) {
     final add = 255 - s[i + 3];
     for (var k = 0; k < 3; k++) { final v = s[i + k] + add; o[j++] = v > 255 ? 255 : v; }
   }
-  return im.encodeJpg(im.Image.fromBytes(width: w, height: h, bytes: o.buffer, numChannels: 3), quality: 90);
+  return im.encodeJpg(im.Image.fromBytes(width: w, height: h, bytes: o.buffer, numChannels: 3), quality: 94);
 }
 
 Future<Uint8List> jpgsPdf(List<Uint8List> pages) async {

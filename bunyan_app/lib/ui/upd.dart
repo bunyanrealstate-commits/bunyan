@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'i18n.dart';
+import 'package:flutter/foundation.dart' show compute;
+import '../core/solid.dart';
 import '../core/upd.dart';
 import '../core/js.dart';
 import '../core/native.dart';
@@ -514,12 +516,21 @@ class _UpdState extends State<UpdPage> {
     final bd = await img.toByteData(format: ui.ImageByteFormat.png);
     return bd?.buffer.asUint8List();
   }
+  /// 📲 صورة الواتساب: 1600 بكسل JPG زي أي صورة عادية. الـ4K كانت بتفتح في واتساب مكبّرة ومقصوصة وبعدين تصغر (فيديو أسامه 29 ديسمبر 2026)
+  Future<Uint8List?> _waJpg() async {
+    if (!prev) { setState(() => prev = true); await Future.delayed(const Duration(milliseconds: 350)); }
+    final b = key.currentContext?.findRenderObject() as RenderRepaintBoundary?; if (b == null) return null;
+    final long = math.max(b.size.width, b.size.height); // الضلع الطويل 1600: واتساب مايصغّرهاش تاني
+    final img = await b.toImage(pixelRatio: 1600 / long);
+    final bd = await img.toByteData(format: ui.ImageByteFormat.rawRgba); if (bd == null) return null;
+    return compute(rawToJpg, (bd.buffer.asUint8List(), img.width, img.height));
+  }
   Future<void> _shareImg() async {
     try {
-      final p = await _png(); if (p == null) return;
-      final D = d!; final name = 'update_${DateTime.now().millisecondsSinceEpoch}.png';
+      final p = await _waJpg(); if (p == null) return;
+      final D = d!; final name = 'update_${DateTime.now().millisecondsSinceEpoch}.jpg';
       if (truthy(D['gname'])) { await Clipboard.setData(ClipboardData(text: str(D['gname']))); if (mounted) toast(context, 'اختار الجروب «${D['gname']}» من قايمة المشاركة'); }
-      await Share.shareXFiles([XFile.fromData(p, mimeType: 'image/png', name: name)]); // الصورة لوحدها من غير كلام معاها
+      await Share.shareXFiles([XFile.fromData(p, mimeType: 'image/jpeg', name: name)]); // الصورة لوحدها من غير كلام معاها
     } catch (e) { if (mounted) toast(context, '⚠️ $e'); }
   }
   Future<void> _saveImg() async {
