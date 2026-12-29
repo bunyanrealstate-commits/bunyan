@@ -176,7 +176,7 @@ class WithdrawCard extends StatelessWidget {
   }
 }
 
-/// خطوات: استديو واحد / استديوهين / 3 — يفضل كام أو عجز
+/// خطوات: استديو واحد / استديوهين / 3 — يفضل كام أو عجز (وبتقف عند أول عجز)
 class StudioStepsCard extends StatelessWidget {
   final Engine e;
   const StudioStepsCard(this.e, {super.key});
@@ -184,7 +184,10 @@ class StudioStepsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (e.events().isEmpty) return const SizedBox.shrink();
     const ms = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-    final steps = e.studioSteps();
+    // أول عجز بيقفل القايمة: لو الاستديو ده ناقصله فلوس، اللي بعده أكيد ناقصه برضه فمالوش لازمة يظهر
+    final all = e.studioSteps();
+    final bad = all.indexWhere((s) => (s['left'] as double) < 0);
+    final steps = bad < 0 ? all : all.sublist(0, bad + 1);
     return Surf(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(Tr.t('🏗️ لو فتحت استديوهات جديدة'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: kInk)),
       const SizedBox(height: 2),
@@ -192,7 +195,7 @@ class StudioStepsCard extends StatelessWidget {
       for (final st in steps)
         Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
-          decoration: BoxDecoration(border: st['k'] == 3 ? null : const Border(bottom: BorderSide(color: Color(0xFFEDEFF4)))),
+          decoration: BoxDecoration(border: identical(st, steps.last) ? null : const Border(bottom: BorderSide(color: Color(0xFFEDEFF4)))),
           child: Row(children: [
             Text((st['left'] as double) >= 0 ? '✅' : '❌', style: const TextStyle(fontSize: 15)),
             const SizedBox(width: 8),
