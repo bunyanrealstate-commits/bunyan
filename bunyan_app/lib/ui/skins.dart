@@ -285,7 +285,7 @@ class _BankMovesState extends State<BankMoves> {
   static bool all = false;
   List<Map<String, dynamic>> _list() {
     final t = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
-    final L = <Map<String, dynamic>>[...widget.e.events()];
+    final L = <Map<String, dynamic>>[...widget.e.realEv()];
     for (final u in widget.e.SU()) {
       final ce = addM(pd(u['start']), n0(u['cm']));
       final nd = ce.difference(t).inDays;

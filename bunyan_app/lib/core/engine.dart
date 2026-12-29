@@ -363,6 +363,8 @@ class Engine {
 
   /* ───── حركات الفلوس الجاية (events) والتوقع (project) ───── */
   /// الحركات اللي بتأثر في الكاش فعلاً (من غير دفعات «من بره الإيجارات»)
+  /// «الحركات الجاية»: الحقيقي بس. الإيجار المتوقع بعد ما المستأجر يمشي مايظهرش هنا (أسامة: «متحطوش، حطه في الاعتبار في حالة فتحت استديو فقط»)
+  List<Map<String, dynamic>> realEv() => events().where((x) => x['_t'] != 'renew').toList();
   List<Map<String, dynamic>> cashEv() => events().where((x) => x['ext'] != true).toList();
   List<Map<String, dynamic>> events() {
     final t = today(); final ev = <Map<String, dynamic>>[];
