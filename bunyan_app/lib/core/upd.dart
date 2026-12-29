@@ -82,14 +82,14 @@ class Upd {
   }
   /// 🗄 الأرشيف (arc) جوه نفس ملف الأبديت — فبيتزامن معاه. {at, v} فيلا كاملة أو {at, a, v} شقة + بيانات فيلتها
   static List _arc(Map d) => (d['arc'] is List) ? d['arc'] as List : (d['arc'] = <dynamic>[]);
-  static void arcVilla(Map d, Map v) { (d['villas'] as List).remove(v); _arc(d).insert(0, <String, dynamic>{'at': DateTime.now().millisecondsSinceEpoch, 'v': v}); }
+  static void arcVilla(Map d, Map v) { rmRow(d['villas'], v); _arc(d).insert(0, <String, dynamic>{'at': DateTime.now().millisecondsSinceEpoch, 'v': v}); }
   static void arcUnit(Map d, Map v, Map a) {
-    (v['units'] as List).remove(a);
+    rmRow(v['units'], a);
     _arc(d).insert(0, <String, dynamic>{'at': DateTime.now().millisecondsSinceEpoch, 'a': a, 'v': <String, dynamic>{for (final k in ['id', 'name', 'zone', 'vno', 'area', 'loc', 'note']) if (v[k] != null) k: v[k]}});
   }
   /// بيرجّع: الفيلا لأول القايمة، والشقة لفيلتها (ولو فيلتها في الأرشيف أو اتمسحت بتتعمل من بياناتها)
   static void arcBack(Map d, Map e) {
-    _arc(d).remove(e);
+    rmRow(_arc(d), e);
     final V = (d['villas'] is List) ? d['villas'] as List : (d['villas'] = <dynamic>[]);
     final v = e['v'] as Map, a = e['a'];
     final have = V.cast<Map>().where((x) => x['id'] == v['id']).firstOrNull;

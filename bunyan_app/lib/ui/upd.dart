@@ -456,7 +456,7 @@ class _UpdState extends State<UpdPage> {
               Row(children: [
                 Expanded(child: FilledButton.icon(onPressed: () { Upd.arcBack(D, e); up(); toast(context, '✅ رجعت الأبديت زي ما كانت'); }, icon: const Icon(Icons.undo_rounded, size: 18), label: const Text('رجّعها الأبديت'))),
                 const SizedBox(width: 8),
-                OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'تمسحها نهائي من الأرشيف؟ مش هترجع تاني', ok: '🗑 امسح نهائي')) return; (D['arc'] as List).remove(e); up(); }, child: const Text('🗑', style: TextStyle(color: kRed))),
+                OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'تمسحها نهائي من الأرشيف؟ مش هترجع تاني', ok: '🗑 امسح نهائي')) return; rmRow(D['arc'], e); up(); }, child: const Text('🗑', style: TextStyle(color: kRed))),
               ]),
             ])));
           }),
