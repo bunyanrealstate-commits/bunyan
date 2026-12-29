@@ -48,7 +48,15 @@ void main() {
       expect(a.empty && b.empty && c.empty && a.page == 0, true); expect(a.r - a.l, inInclusiveRange(.3, .75)); expect(a.b - a.t, inInclusiveRange(.012, .05));
       expect(a.t, inInclusiveRange(.04, .16)); expect(b.t, inInclusiveRange(a.b - .004, a.b + .004)); expect(c.t, greaterThan(b.b + .03)); expect(a.l > 0 && a.r < 1, true);
     }
-    Ct.newContract(S); expect(str(Ct.F(S)['tn']), '');
+    // 📞 رقمك ورقم الصيانة: في العقد، وبيتنقلوا للعقد الجديد، ومن غيرهم العقد زي ما هو
+    int pages(List<int> b) => RegExp(r'/Type\s*/Page(?![s\w])').allMatches(latin1.decode(b)).length;
+    for (final t in ['a', 'b']) for (final l in ['ar', 'en', 'bi']) {
+      Ct.switchTpl(S, t); Ct.ct(S)['cl'] = l; Ct.F(S)['rm'] = 'm'; Ct.F(S)['lph'] = ''; Ct.F(S)['mph'] = ''; final p0 = pages(await CtPdf.build(Ct.finalHtml(S))); expect(Ct.paper(S).contains('data-f="lph"'), false);
+      Ct.F(S)['lph'] = '0501111111'; Ct.F(S)['mph'] = '0502222222'; final h = Ct.finalHtml(S); expect(h.contains('0501111111') && h.contains('0502222222'), true); final p1 = pages(await CtPdf.build(h));
+      print('📄 $t/$l صفحات: $p0 ← بالأرقام $p1'); expect(p1, p0, reason: 'pages $t/$l');
+    }
+    Ct.phSave(S, 'lph', '0501111111'); Ct.phSave(S, 'mph', '0502222222');
+    Ct.newContract(S); expect(str(Ct.F(S)['tn']), ''); expect([Ct.F(S)['lph'], Ct.F(S)['mph']], ['0501111111', '0502222222']);
     // 40000 على 6 دفعات من 31/10/2026 لـ 30/10/2027 = كل شهرين
     final f = Ct.F(S); f..['st'] = '2026-10-31'..['en'] = '2027-10-30'..['tot'] = '40000'..['pn'] = '6';
     Ct.autoPays(S); final P = lst(f['pays']);

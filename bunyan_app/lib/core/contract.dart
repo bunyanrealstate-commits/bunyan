@@ -5,8 +5,8 @@ import 'js.dart';
 import 'engine.dart';
 
 class Ct {
-  static const keys = ['ll', 'lid', 'tn', 'tid', 'nat', 'ph', 'sub', 'st', 'mo', 'en', 'due', 'rent', 'tot', 'chq', 'cx'];
-  static const lb = {'ll': 'اسم المؤجر', 'lid': 'رقم هوية المؤجر', 'tn': 'اسم المستأجر', 'tid': 'رقم هوية المستأجر', 'nat': 'جنسية المستأجر', 'ph': 'موبايل المستأجر (واتساب)', 'sub': 'موضوع الإيجار (الاستديو والعنوان)', 'st': 'بداية العقد', 'en': 'نهاية العقد', 'due': 'يوم دفع الإيجار من كل شهر', 'rent': 'الإيجار الشهري (درهم)', 'mo': 'مدة العقد (شهور)', 'chq': 'الشيكات (زي ما هتتكتب في العقد)', 'cx': 'غرامة الإلغاء المبكر', 'tot': 'إجمالي الإيجار'};
+  static const keys = ['ll', 'lid', 'tn', 'tid', 'nat', 'ph', 'sub', 'st', 'mo', 'en', 'due', 'rent', 'tot', 'chq', 'cx', 'lph', 'mph'];
+  static const lb = {'lph': 'رقمك (بيتكتب في العقد)', 'mph': 'رقم الصيانة', 'll': 'اسم المؤجر', 'lid': 'رقم هوية المؤجر', 'tn': 'اسم المستأجر', 'tid': 'رقم هوية المستأجر', 'nat': 'جنسية المستأجر', 'ph': 'موبايل المستأجر (واتساب)', 'sub': 'موضوع الإيجار (الاستديو والعنوان)', 'st': 'بداية العقد', 'en': 'نهاية العقد', 'due': 'يوم دفع الإيجار من كل شهر', 'rent': 'الإيجار الشهري (درهم)', 'mo': 'مدة العقد (شهور)', 'chq': 'الشيكات (زي ما هتتكتب في العقد)', 'cx': 'غرامة الإلغاء المبكر', 'tot': 'إجمالي الإيجار'};
 
   static Map<String, dynamic> ct(Obj S) { final c = S['ct']; if (c is Map<String, dynamic>) return c; final m = <String, dynamic>{}; S['ct'] = m; return m; }
   static Map<String, dynamic> F(Obj S) { final c = ct(S); final f = c['f']; if (f is Map<String, dynamic>) return f; final m = <String, dynamic>{'ll': '', 'lid': '', 'nat': '', 'tn': '', 'tid': '', 'ph': '', 'sub': '', 'st': '', 'en': '', 'due': '', 'rent': '', 'mo': '', 'chq': '', 'cx': ''}; c['f'] = m; return m; }
@@ -27,6 +27,7 @@ class Ct {
       const MM = {'تحويل': 'Transfer', 'شيك': 'Cheque', 'كاش': 'Cash', 'نقدي': 'Cash'};
       return en ? (MM[str(P['m'])] ?? str(P['m'])) : str(P['m']);
     }
+    if ((k == 'lph' || k == 'mph') && v.isNotEmpty) return v.trim();
     if (k == 'mr') { final dd = n0(f['due']); if (!truthy(f['rent'])) return ''; return en ? '${nf(f['rent'])} AED${dd != 0 ? ' – ${dd >= 31 ? 'Last Day Of Every Month' : 'Day ${dd.round()} Of Every Month'}' : ''}' : '${nf(f['rent'])} درهم${dd != 0 ? ' – ${dd >= 31 ? 'آخر يوم من كل شهر' : 'يوم ${dd.round()} من كل شهر'}' : ''}'; }
     if (k == 'dep2' && !truthy(f['dep'])) return '';
     if (k == 'dep2') return en ? '${f['depT'] == 'cash' ? 'Cash' : 'Cheque'}${truthy(f['dep']) ? ' of AED ${nf(f['dep'])}' : ''}' : '${f['depT'] == 'cash' ? 'كاش' : 'شيك'}${truthy(f['dep']) ? ' بقيمة ${nf(f['dep'])} درهم' : ''}';
@@ -142,10 +143,19 @@ class Ct {
   static List<List<String>> baseRows(Obj S) {
     final f = F(S);
     return tpl(S) == 'b'
-        ? [['Landlord', 'll', 'المؤجر'], ['Landlord ID', 'lid', 'رقم هوية المؤجر'], ['Tenant Name', 'tn', 'اسم المستأجر'], ['Tenant ID', 'tid', 'رقم هوية المستأجر'], ['Nationality', 'nat', 'الجنسية'], ['Mobile', 'ph', 'رقم الموبايل'], ['Tenancy Subject', 'sub', 'موضوع الإيجار'], ['Contract Period', 'mo', 'مدة العقد'], ['Tenancy Dates', '@dates', 'تاريخ الإيجار'], ..._money(S), ['Cheques', 'chq', 'عدد الشيكات'], if (truthy(f['dep'])) ['Security Deposit', 'dep2', 'التأمين']]
-        : [['Landlord Name', 'll', 'اسم المؤجر'], ['Landlord ID', 'lid', 'رقم هوية المؤجر'], ['Tenant Name', 'tn', 'اسم المستأجر'], ['Tenant ID', 'tid', 'رقم هوية المستأجر'], ["Tenant's Nationality", 'nat', 'جنسية المستأجر'], ['Tenant Mobile No.', 'ph', 'رقم موبايل المستأجر'], ['Tenancy Subject', 'sub', 'موضوع الإيجار'], ['Contract Period', 'mo', 'مدة العقد'], ['Tenancy Dates', '@dates', 'تاريخ الإيجار'], ..._money(S), ['Cheques', 'chq', 'عدد الشيكات']];
+        ? [['Landlord', 'll', 'المؤجر'], ['Landlord ID', 'lid', 'رقم هوية المؤجر'], ['Tenant Name', 'tn', 'اسم المستأجر'], ['Tenant ID', 'tid', 'رقم هوية المستأجر'], ['Nationality', 'nat', 'الجنسية'], ['Mobile', 'ph', 'رقم الموبايل'], ['Tenancy Subject', 'sub', 'موضوع الإيجار'], ['Contract Period', 'mo', 'مدة العقد'], ['Tenancy Dates', '@dates', 'تاريخ الإيجار'], ..._money(S), ['Cheques', 'chq', 'عدد الشيكات'], if (truthy(f['dep'])) ['Security Deposit', 'dep2', 'التأمين'], ..._phones(S)]
+        : [['Landlord Name', 'll', 'اسم المؤجر'], ['Landlord ID', 'lid', 'رقم هوية المؤجر'], ['Tenant Name', 'tn', 'اسم المستأجر'], ['Tenant ID', 'tid', 'رقم هوية المستأجر'], ["Tenant's Nationality", 'nat', 'جنسية المستأجر'], ['Tenant Mobile No.', 'ph', 'رقم موبايل المستأجر'], ['Tenancy Subject', 'sub', 'موضوع الإيجار'], ['Contract Period', 'mo', 'مدة العقد'], ['Tenancy Dates', '@dates', 'تاريخ الإيجار'], ..._money(S), ['Cheques', 'chq', 'عدد الشيكات'], ..._phones(S)];
   }
-  static String _mode(Obj S, Map f) => '${rm(S)}|${tpl(S)}|${cl(S)}|${en(S)}|${lst(f['pays']).length}|${truthy(f['dep'])}|e${n0(ed(S)['n']).round()}';
+  /// 📞 رقمك ورقم الصيانة: بيتكتبوا مرة واحدة ويتحطوا في أي عقد جديد (العقود القديمة المحفوظة ماتتغيرش)
+  static void phDef(Obj S, {String mine = ''}) {
+    final c = ct(S), f = F(S), d = obj(S['ctph']) ?? {};
+    if (truthy(c['tsig']) || c['reg'] != null || missing(S).isEmpty) return;
+    if (!f.containsKey('lph')) f['lph'] = str(d['lph']).isNotEmpty ? str(d['lph']) : mine;
+    if (!f.containsKey('mph')) f['mph'] = str(d['mph']);
+  }
+  static void phSave(Obj S, String k, String v) { final d = (S['ctph'] is Map<String, dynamic>) ? S['ctph'] as Map<String, dynamic> : (S['ctph'] = <String, dynamic>{}); d[k] = v; }
+  static List<List<String>> _phones(Obj S) { final f = F(S); return [if (truthy(f['lph'])) const ['Contact No.', 'lph', 'رقم التواصل'], if (truthy(f['mph'])) const ['Maintenance No.', 'mph', 'رقم الصيانة']]; }
+  static String _mode(Obj S, Map f) => '${rm(S)}|${tpl(S)}|${cl(S)}|${en(S)}|${lst(f['pays']).length}|${truthy(f['dep'])}|e${n0(ed(S)['n']).round()}${truthy(f['lph']) ? '|c' : ''}${truthy(f['mph']) ? '|t' : ''}';
   static List<List<String>> _money(Obj S) => rm(S) == 'p'
       ? const [['Total Rent', 'tot', 'إجمالي الإيجار'], ['Payments', 'pc', 'الدفعات']]
       : const [['Total Rent', 'tot', 'إجمالي الإيجار'], ['Monthly Rent', 'mr', 'الإيجار الشهري']];
@@ -322,6 +332,7 @@ class Ct {
     final c = ct(S);
     S['ct'] = {'sig': '', if (c['cl'] != null) 'cl': c['cl'], 'lang': c['lang'] ?? 'ar', 'tpl': c['tpl'] ?? 'a', 'lay': c['lay'], 'd': dmy(),
       'f': {'ll': '', 'lid': '', 'nat': '', 'tn': '', 'tid': '', 'ph': '', 'sub': '', 'st': '', 'en': '', 'due': '', 'rent': '', 'mo': '', 'chq': '', 'cx': ''}, 'html': ''};
+    phDef(S);
   }
 
   /* ───── 📑 نماذج العقود: تحفظ نسخة من العقد باسم وترجعلها في أي وقت ───── */
@@ -336,12 +347,12 @@ class Ct {
     final c = jsonDecode(jsonEncode(e['ct'])) as Map<String, dynamic>;
     final cur = ct(S); if (!truthy(c['sig']) && truthy(cur['sig'])) c['sig'] = cur['sig'];
     c['html'] = ''; c['d'] = dmy(); c.remove('aid');
-    S['ct'] = c;
+    S['ct'] = c; phDef(S);
   }
   /// 🆕 عقد فاضي تماماً: من غير مؤجر ولا مستأجر ولا موضوع ولا شهور ولا دفعات (الشكل والبنود اللي عدّلتها بتفضل)
   static void blankContract(Obj S) {
     final c = ct(S);
     final keep = <String, dynamic>{for (final k in c.keys) if (k.startsWith('ed_') || const ['sig', 'lang', 'tpl', 'lay', 'cl'].contains(k)) k: c[k]};
-    S['ct'] = {...keep, 'd': dmy(), 'html': '', 'f': <String, dynamic>{}, 'clr': {for (final k in ['ll', 'lid', 'nat', 'tn', 'tid', 'ph', 'sub', 'st', 'en', 'due', 'rent', 'mo', 'chq', 'cx', 'tot', 'dep']) k: true}};
+    S['ct'] = {...keep, 'd': dmy(), 'html': '', 'f': <String, dynamic>{'lph': '', 'mph': ''}, 'clr': {for (final k in ['ll', 'lid', 'nat', 'tn', 'tid', 'ph', 'sub', 'st', 'en', 'due', 'rent', 'mo', 'chq', 'cx', 'tot', 'dep']) k: true}};
   }
 }

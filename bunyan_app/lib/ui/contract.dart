@@ -58,7 +58,14 @@ class _CtState extends State<ContractPage> {
   bool busy = false;
 
   @override
-  void initState() { super.initState(); Updater.hold++; CtPdf.loader ??= rootBundle.load; if (!truthy(c['d'])) c['d'] = Ct.dmy(); }
+  void initState() { super.initState(); Updater.hold++; CtPdf.loader ??= rootBundle.load; if (!truthy(c['d'])) c['d'] = Ct.dmy(); _prep(); }
+  /// أرقامك في العقد الجديد + الخانات الكاملة تتقفل على ملخصها
+  void _prep() {
+    Ct.phDef(S, mine: kHakim ? '' : str(S['wab']).replaceFirst(RegExp(r'^971'), '0'));
+    _open.clear(); if (_ok('tn') != true) _open.add('tn'); if (str(f['mph']).trim().isEmpty || str(f['lph']).trim().isEmpty) _open.add('nums');
+  }
+  /// الشاشات اللي بتطلع من تحت بتتحدّث مع كل حفظ
+  final _vn = ValueNotifier<int>(0);
 
   TextEditingController _c(String k) => tc.putIfAbsent(k, () => TextEditingController(text: str(f[k])));
   String? _editing; // الخانة اللي انت بتكتب فيها دلوقتي — مانلمسهاش عشان المؤشر مايتنقلش
@@ -72,7 +79,7 @@ class _CtState extends State<ContractPage> {
 
   bool _off(String k) => obj(c['clr'])?[k] == true;
   Timer? _deb;
-  Future<void> _save([String? log]) async { CtArc.upsert(S, c); await Store.I.save(log: log); if (mounted) setState(() => v++); }
+  Future<void> _save([String? log]) async { CtArc.upsert(S, c); await Store.I.save(log: log); if (mounted) { setState(() => v++); _vn.value++; } }
 
   /// ctUpd: تغيير خانة + الحسابات التلقائية (النهاية، الشيكات، الإجمالي، التأمين)
   Future<void> _set(String k, String val) async {
@@ -86,6 +93,9 @@ class _CtState extends State<ContractPage> {
       if (!_off('en') || k == 'st') f['en'] = Ct.endOf(str(f['st']), f['mo']);
       if (!_off('chq') && (!truthy(f['chq']) || RegExp(r'^\d+ شيكات شامل').hasMatch(str(f['chq'])))) f['chq'] = '${(double.tryParse(str(f['mo'])) ?? 0).round()} شيكات شامل شيك تأمين بقيمة شهر';
     }
+    if (k == 'cq') c['cqMan'] = true;
+    if (k == 'lph' || k == 'mph') Ct.phSave(S, k, val.trim());
+    if (k == 'mo') _autoChq();
     if (k == 'st' && str(f['st']).isNotEmpty && c['dueMan'] != true && !_off('due')) { final sd = pd(f['st']).day; f['due'] = '${sd == 1 ? 31 : sd - 1}'; }
     if (k == 'due') c['dueMan'] = true;
     if (k == 'rent' && !truthy(f['cx']) && !_off('cx')) f['cx'] = f['rent'];
@@ -105,6 +115,14 @@ class _CtState extends State<ContractPage> {
     if (k == 'sub') { final r = await pickSubject(context, str(f['sub'])); if (r == null || !mounted) return; CtPick.setSub(S, r.$1, r.$2); }
     else { final p = await pickLandlord(context); if (p == null || !mounted) return; CtPick.setLL(S, p); }
     _sync(); await _save();
+  }
+
+  /// شيك لكل شهر بعد الأول + شيك تأمين — لحد ما تحددهم بنفسك
+  void _autoChq() {
+    final m = n0(f['mo']).round(); if (m < 1 || Ct.rm(S) != 'm' || c['cqMan'] == true || _off('chq')) return;
+    if (n0(f['cq']) > 0 && c['cqAuto'] != true) return;
+    c['cqAuto'] = true; f['cq'] = m > 1 ? '${m - 1}' : ''; f['cqd'] = true;
+    f['chq'] = m > 1 ? '' : (Ct.en(S) ? '1 Security Deposit Cheque' : 'شيك تأمين');
   }
 
   /// ✍️ اكتب في العقد نفسه: العنوان، أسامي الصفوف، القيم، البنود — كله من صفحة واحدة شكل الورقة
@@ -240,7 +258,7 @@ class _CtState extends State<ContractPage> {
     if (!landlord && str(f['tn']).trim().isNotEmpty && str(f['tid']).trim().isNotEmpty) {
       final w = await pickDlg(context, 'العقد المفتوح باسم ${str(f['tn'])}. الهوية دي لمين؟', [['new', '🆕 عميل جديد (عقد جديد، والقديم محفوظ)'], ['same', 'نفس العميل']], 'new');
       if (w == null || !mounted) return;
-      if (w == 'new') { CtArc.upsert(S, c); Ct.newContract(S); tc.clear(); await _save('📝 عقد جديد'); if (!mounted) return; }
+      if (w == 'new') { CtArc.upsert(S, c); Ct.newContract(S); tc.clear(); _prep(); await _save('📝 عقد جديد'); if (!mounted) return; }
     }
     final x = await _pick(); if (x == null || !mounted) return;
     // 🪪 الصورة نفسها بتتحفظ مع العقد (تقدر ترجعلها بعدين من «العقود المحفوظة»)
@@ -356,12 +374,12 @@ class _CtState extends State<ContractPage> {
 
   Widget _edBtn(IconData ic, VoidCallback on, {Color c0 = kMuted}) => InkWell(borderRadius: BorderRadius.circular(99), onTap: on, child: Padding(padding: const EdgeInsets.all(5), child: Icon(ic, size: 19, color: c0)));
 
-  Widget _editCard() {
+  List<Widget> _edKids() {
     final E = Ct.ed(S); final hide = {for (final h in lst(E['hide'])) str(h)}; final cr = lst(E['rows']); final T = Ct.terms(S);
     final custom = E['terms'] is List || cr.isNotEmpty || hide.isNotEmpty || truthy(E['tEn']) || truthy(E['tAr']) || (obj(E['ov'])?.isNotEmpty ?? false) || (obj(E['lb'])?.isNotEmpty ?? false);
     List<Map<String, dynamic>> tl() { if (E['terms'] is! List) E['terms'] = Ct.defTerms(S); return (E['terms'] as List).cast<Map<String, dynamic>>(); }
     Widget head(String t) => Padding(padding: const EdgeInsets.only(top: 10, bottom: 4), child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, color: kNavy, fontSize: 14)));
-    return _fold('ed', '✏️ تعديل العقد', _j([custom ? 'فيه تعديلات' : 'زي الأصل', '${T.length} بند', hide.isEmpty ? '' : '${hide.length} صف مخفي', cr.isEmpty ? '' : '${cr.length} صف مضاف']), [
+    return [
       head('🏷 عنوان العقد'),
       InkWell(onTap: () async { final r = await _edDlg('عنوان العقد', en: str(E['tEn']).isEmpty ? (Ct.tpl(S) == 'b' ? 'Tenant Contract' : 'Tenancy Contract') : str(E['tEn']), ar: str(E['tAr']).isEmpty ? 'عقد إيجار' : str(E['tAr'])); if (r == null) return; E['tEn'] = r['en']; E['tAr'] = r['ar']; await _edSave('✏️ عنوان العقد'); },
         child: InputDecorator(decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true, suffixIcon: Icon(Icons.edit, size: 18)), child: Text('${str(E['tAr']).isEmpty ? 'عقد إيجار' : E['tAr']} • ${str(E['tEn']).isEmpty ? (Ct.tpl(S) == 'b' ? 'Tenant Contract' : 'Tenancy Contract') : E['tEn']}', maxLines: 1, overflow: TextOverflow.ellipsis))),
@@ -409,7 +427,13 @@ class _CtState extends State<ContractPage> {
       const Text('دوس على البند تعدّله', style: TextStyle(color: kMuted, fontSize: 11.5)),
       Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: () async { final r = await _edDlg('➕ بند جديد', multi: true); if (r == null || (r['en']!.isEmpty && r['ar']!.isEmpty)) return; tl().add(r); await _edSave('➕ بند في العقد'); }, icon: const Icon(Icons.add), label: const Text('ضيف بند'))),
       if (custom) OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'ترجّع العقد زي الأصل؟ (العنوان والصفوف والبنود)', ok: '↩️ رجّع')) return; Ct.ct(S).remove('ed_${Ct.tpl(S)}'); Ct.edTouch(S); await _save('↩️ العقد رجع للأصل'); }, child: const Text('↩️ رجّع العقد زي الأصل')),
-    ]);
+    ];
+  }
+
+  String _edSum() {
+    final E = Ct.ed(S); final hide = {for (final h in lst(E['hide'])) str(h)}; final cr = lst(E['rows']); final T = Ct.terms(S);
+    final custom = E['terms'] is List || cr.isNotEmpty || hide.isNotEmpty || truthy(E['tEn']) || truthy(E['tAr']) || (obj(E['ov'])?.isNotEmpty ?? false) || (obj(E['lb'])?.isNotEmpty ?? false);
+    return _j([custom ? 'فيه تعديلات' : 'زي الأصل', '${T.length} بند', hide.isEmpty ? '' : '${hide.length} صف مخفي', cr.isEmpty ? '' : '${cr.length} صف مضاف']);
   }
 
   /* ───────── التوقيعات ───────── */
@@ -529,7 +553,7 @@ class _CtState extends State<ContractPage> {
         borderRadius: BorderRadius.circular(14), onTap: tap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 40), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7), alignment: Alignment.center,
-          decoration: BoxDecoration(color: on ? const Color(0xFF2563EB) : Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: on ? const Color(0xFF2563EB) : const Color(0xFFC9D2DE), width: 1.2)),
+          decoration: BoxDecoration(color: on ? kAc : Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: on ? kAc : const Color(0xFFC9D2DE), width: 1.2)),
           child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, textAlign: TextAlign.center, maxLines: 1, style: TextStyle(color: on ? Colors.white : kInk, fontWeight: FontWeight.w800, fontSize: 13.5))),
         ),
       );
@@ -540,8 +564,6 @@ class _CtState extends State<ContractPage> {
       );
   /// قسم بيتطوي: سطر واحد فيه ملخصه، ويتفتح لما تدوس عليه
   final Set<String> _open = {};
-  /// لون وحالة كل قسم
-  static const _fc = {'ll': Color(0xFF2563EB), 'tn': Color(0xFF0EA5E9), 'rent': Color(0xFF0F766E), 'pay': Color(0xFFD97706), 'chq': Color(0xFF9333EA), 'dep': Color(0xFFDB2777), 'ed': Color(0xFF7C3AED), 'sig': Color(0xFF16A34A)};
   bool? _ok(String id) {
     bool has(List<String> ks) => ks.every((k) => str(f[k]).trim().isNotEmpty);
     switch (id) {
@@ -553,75 +575,10 @@ class _CtState extends State<ContractPage> {
     }
     return null;
   }
-  Widget _fold(String id, String title, String sum, List<Widget> kids) {
-    final on = _open.contains(id); final col = _fc[id] ?? kAc; final ok = _ok(id);
-    final m = RegExp(r'^(\S+)\s+(.*)$').firstMatch(title); final ic = m?.group(1) ?? '•', tt = m?.group(2) ?? title;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: on ? col.withOpacity(.55) : const Color(0xFFE6EAF0), width: on ? 1.6 : 1),
-          boxShadow: [BoxShadow(color: (on ? col : kNavy).withOpacity(on ? .12 : .05), blurRadius: on ? 16 : 10, offset: const Offset(0, 4), spreadRadius: -4)]),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        InkWell(borderRadius: BorderRadius.circular(18), onTap: () => setState(() => on ? _open.remove(id) : _open.add(id)), child: Padding(padding: const EdgeInsets.fromLTRB(12, 11, 10, 11), child: Row(children: [
-          Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: col.withOpacity(.12), borderRadius: BorderRadius.circular(12)), child: Text(ic, style: const TextStyle(fontSize: 19))),
-          const SizedBox(width: 11),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              Flexible(child: Text(tt, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: kNavy))),
-              if (ok != null) ...[const SizedBox(width: 6), Icon(ok ? Icons.check_circle : Icons.error_outline, size: 16, color: ok ? const Color(0xFF16A34A) : const Color(0xFFF59E0B))],
-            ]),
-            if (!on && sum.trim().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sum, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF5B6B7F), fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.4))),
-            if (!on && sum.trim().isEmpty && ok == false) const Padding(padding: EdgeInsets.only(top: 2), child: Text('دوس واملا البيانات', style: TextStyle(color: Color(0xFFB45309), fontSize: 12, fontWeight: FontWeight.w700))),
-          ])),
-          AnimatedRotation(turns: on ? .5 : 0, duration: const Duration(milliseconds: 180), child: Container(padding: const EdgeInsets.all(3), decoration: BoxDecoration(color: on ? col.withOpacity(.12) : const Color(0xFFF1F4F8), shape: BoxShape.circle), child: Icon(Icons.expand_more, size: 20, color: on ? col : kMuted))),
-        ]))),
-        if (on) ...[
-          Container(height: 1, margin: const EdgeInsets.symmetric(horizontal: 12), color: const Color(0xFFEEF1F5)),
-          Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 6), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kids)),
-        ],
-      ]),
-    );
-  }
-
-  /// عنوان خطوة مرقّم
-  Widget _step(int n, String t, Color col, [String? sub]) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
-        child: Row(children: [
-          Container(width: 26, height: 26, alignment: Alignment.center, decoration: BoxDecoration(gradient: LinearGradient(colors: [col, Color.lerp(col, Colors.white, .25)!]), shape: BoxShape.circle, boxShadow: [BoxShadow(color: col.withOpacity(.35), blurRadius: 8, offset: const Offset(0, 3))]),
-              child: Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13))),
-          const SizedBox(width: 9),
-          Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: kNavy)),
-          if (sub != null) ...[const SizedBox(width: 8), Flexible(child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 12, fontWeight: FontWeight.w600)))],
-        ]),
-      );
-
-  /// كارت أبيض بسيط لمجموعة خيارات
-  Widget _panel(List<Widget> kids) => Container(
-        margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE6EAF0)), boxShadow: [BoxShadow(color: kNavy.withOpacity(.05), blurRadius: 10, offset: const Offset(0, 4), spreadRadius: -4)]),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kids),
-      );
-  Widget _quick(IconData ic, String t, String sub, Color col, VoidCallback on) => Material(
-        color: Colors.white, borderRadius: BorderRadius.circular(16),
-        child: InkWell(borderRadius: BorderRadius.circular(16), onTap: on, child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: col.withOpacity(.25))),
-          child: Row(children: [
-            Container(width: 34, height: 34, decoration: BoxDecoration(color: col.withOpacity(.12), borderRadius: BorderRadius.circular(10)), child: Icon(ic, color: col, size: 19)),
-            const SizedBox(width: 8),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: kNavy)),
-              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMuted, fontSize: 11.5, fontWeight: FontWeight.w600)),
-            ])),
-          ]),
-        )),
-      );
   Widget _lbl(String t) => Padding(padding: const EdgeInsets.only(bottom: 7), child: Text(t, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF3D5568))));
 
   Widget _pair(Widget a, Widget b) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: a), const SizedBox(width: 8), Expanded(child: b)]);
   String _j(List<String> l) => l.where((x) => x.trim().isNotEmpty).join(' • ');
-
-  Widget _sec(String t) => Padding(padding: const EdgeInsets.only(top: 8, bottom: 6), child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: kNavy)));
 
   Widget _fld(String k, {String? label, bool num = false, String? hint}) {
     final lb = label ?? Ct.lb[k] ?? k;
@@ -632,7 +589,7 @@ class _CtState extends State<ContractPage> {
         if (k == 'st') Align(alignment: AlignmentDirectional.centerStart, child: TextButton(style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6), tapTargetSize: MaterialTapTargetSize.shrinkWrap), onPressed: () { c['d'] = Ct.dmy(); _set('st', iso(DateTime.now())); toast(context, '📅 تاريخ العقد: ${c['d']}'); }, child: const Text('📅 العقد بتاريخ النهارده'))),
       ]));
     }
-    final t = _c(k); final ltr = num || k == 'ph' || k == 'tid' || k == 'lid' || k == 'cq'; final pk = k == 'll' || k == 'lid' || k == 'sub';
+    final t = _c(k); final ltr = num || k == 'ph' || k == 'tid' || k == 'lid' || k == 'cq' || k == 'lph' || k == 'mph'; final pk = k == 'll' || k == 'lid' || k == 'sub';
     final w = Padding(padding: const EdgeInsets.only(bottom: 8), child: Focus(
       skipTraversal: true,
       onFocusChange: (on) {
@@ -642,7 +599,7 @@ class _CtState extends State<ContractPage> {
       child: TextField(
       controller: t, textInputAction: TextInputAction.next, textDirection: ltr ? TextDirection.ltr : null, textAlign: ltr ? TextAlign.right : TextAlign.start,
       readOnly: pk && t.text.isEmpty && _editing != k, // فاضية: الدوسة بتفتح الاختيارات
-      onTap: () { if (pk && t.text.isEmpty) { _pickF(k); return; } if (t.selection.isCollapsed && t.selection.baseOffset == 0 && t.text.isNotEmpty) t.selection = TextSelection.collapsed(offset: t.text.length); }, keyboardType: num ? const TextInputType.numberWithOptions(decimal: true) : (k == 'ph' ? TextInputType.phone : TextInputType.text),
+      onTap: () { if (pk && t.text.isEmpty) { _pickF(k); return; } if (t.selection.isCollapsed && t.selection.baseOffset == 0 && t.text.isNotEmpty) t.selection = TextSelection.collapsed(offset: t.text.length); }, keyboardType: num ? const TextInputType.numberWithOptions(decimal: true) : (k == 'ph' || k == 'lph' || k == 'mph' ? TextInputType.phone : TextInputType.text),
       style: const TextStyle(fontSize: 14),
       decoration: InputDecoration(labelText: lb, hintText: hint, border: const OutlineInputBorder(), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           suffixIcon: pk ? ExcludeFocus(child: IconButton(tooltip: 'اختار', visualDensity: VisualDensity.compact, icon: const Icon(Icons.arrow_drop_down_circle_outlined, size: 21, color: kAc), onPressed: () => _pickF(k))) : t.text.isEmpty ? null : ExcludeFocus(child: IconButton(tooltip: 'امسح', visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18, color: kMuted), onPressed: () { _deb?.cancel(); t.clear(); _set(k, ''); })),
@@ -700,77 +657,41 @@ class _CtState extends State<ContractPage> {
 
   Future<void> _arcPage() async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CtArcPage()));
-    tc.clear(); if (mounted) setState(() => v++);
+    tc.clear(); _prep(); if (mounted) setState(() => v++);
   }
 
   Widget _b64(String d, {double h = 52}) { try { return Image.memory(base64Decode(d.substring(d.indexOf(',') + 1)), height: h, fit: BoxFit.contain); } catch (_) { return const SizedBox(); } }
 
-  @override
-  Widget build(BuildContext context) {
-    final t = Ct.tpl(S);
-    final miss = Ct.missing(S), iss = Ct.issues(S); final sigs = Ct.sigs(S); final cur = str(c['sig']); final W = obj(c['wsig']) ?? {};
-    final body = ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 40), children: [
-      // ───── الهيدر: حالة العقد ─────
-      Builder(builder: (_) {
-        const need = 9; final done = (need - miss.length).clamp(0, need); final pc = done / need;
-        final nm = str(f['tn']).trim();
-        return Container(
-          margin: const EdgeInsets.only(bottom: 4), padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-          decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF14213D), Color(0xFF1E3A5F), Color(0xFF0F766E)]), borderRadius: BorderRadius.circular(22),
-              boxShadow: [BoxShadow(color: const Color(0xFF14213D).withOpacity(.25), blurRadius: 20, offset: const Offset(0, 8), spreadRadius: -6)]),
-          child: Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('📝 عقد إيجار للعميل', style: TextStyle(color: Color(0xFF99F6E4), fontWeight: FontWeight.w800, fontSize: 12.5)),
-              const SizedBox(height: 4),
-              Text(nm.isEmpty ? 'عقد جديد' : nm, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19)),
-              if (str(f['sub']).trim().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(str(f['sub']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12.5, fontWeight: FontWeight.w600))),
-              const SizedBox(height: 10),
-              Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final x in [t == 'b' ? '🏠 فاضي' : '🛋️ مفروش', const {'ar': '🌐 عربي', 'en': '🌐 English', 'bi': '🌐 عربي + English'}[Ct.cl(S)]!, if (truthy(f['rent'])) '💰 ${f['rent']} درهم', if (truthy(f['mo'])) '📅 ${f['mo']} شهر'])
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: Colors.white.withOpacity(.12), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white.withOpacity(.18))), child: Text(x, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700))),
-              ]),
-            ])),
-            const SizedBox(width: 12),
-            SizedBox(width: 74, height: 74, child: Stack(alignment: Alignment.center, children: [
-              SizedBox(width: 74, height: 74, child: CircularProgressIndicator(value: pc, strokeWidth: 7, backgroundColor: Colors.white.withOpacity(.15), valueColor: AlwaysStoppedAnimation(pc >= 1 ? const Color(0xFF4ADE80) : const Color(0xFFFBBF24)), strokeCap: StrokeCap.round)),
-              Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('${(pc * 100).round()}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
-                Text(pc >= 1 ? 'جاهز' : 'مكتمل', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 10.5, fontWeight: FontWeight.w700)),
-              ]),
-            ])),
-          ]),
-        );
-      }),
-      const SizedBox(height: 8),
-      Row(children: [
-        Expanded(child: _quick(Icons.folder_open_rounded, 'العقود المحفوظة', '${CtArc.all(S).length}', const Color(0xFF0F766E), _arcPage)),
-        const SizedBox(width: 8),
-        Expanded(child: _quick(Icons.person_search_rounded, 'من عقد مستأجر', 'تعبئة سريعة', const Color(0xFF2563EB), _fill)),
-        const SizedBox(width: 8),
-        Expanded(child: _quick(Icons.library_books_rounded, 'النماذج', '${Ct.tpls(S).length} نسخة', const Color(0xFF7C3AED), _tplSheet)),
-      ]),
-      // ───── 0) إعدادات العقد ─────
-      _step(1, 'نوع العقد ولغته', const Color(0xFF14213D)),
-      _panel([
-        _seg([['a', '🛋️ مفروش'], ['b', '🏠 فاضي']], t, (x) async { Ct.switchTpl(S, x); tc.clear(); await _save(); if (mounted) toast(context, x == 'b' ? '🏠 عقد فاضي' : '🛋️ عقد مفروش'); }),
-        const SizedBox(height: 12),
-        _lbl('🌐 لغة العقد'),
-        _seg([['ar', 'عربي'], ['en', 'English'], ['bi', 'عربي + EN']], Ct.cl(S), _lang),
-      ]),
-      // ───── 1) الأطراف ─────
-      _step(2, 'الأطراف', const Color(0xFF2563EB), 'املاها بالكاميرا أو بإيدك'),
-      _panel([
-        _lbl('📷 صوّر وأنا أملا البيانات لوحدي'),
-        Row(children: [_chip('🪪 هوية المؤجر', const Color(0xFF2563EB), () => _readId(true)), const SizedBox(width: 6), _chip('🪪 هوية المستأجر', kGreen, () => _readId(false)), const SizedBox(width: 6), _chip('📱 الموبايل', kTerra, _readPhone)]),
-        if (busy) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
-        _idThumbs(),
-      ]),
-        _fold('ll', '👤 المؤجر', _j([str(f['ll']), str(f['lid'])]), [_fld('ll'), _fld('lid')]),
-        _fold('tn', '🧑 المستأجر', _j([str(f['tn']), str(f['nat']), str(f['ph'])]), [_fld('tn'), _fld('tid'), _fld('nat'), _fld('ph', hint: 'مثال: 0501234567')]),
-        _step(3, 'الإيجار والدفع', const Color(0xFFD97706)),
-        _fold('rent', '🏠 الإيجار', _j([str(f['sub']), '${Ct.dm(str(f['st']))} ← ${Ct.dm(str(f['en']))}', str(f['mo']).isEmpty ? '' : '${f['mo']} شهر']), [_fld('sub'), _pair(_fld('st'), _fld('en')), _fld('mo', num: true)]),
-        // ───── طريقة الإيجار: شهري ولا دفعات ─────
-        _fold('pay', '💰 طريقة الإيجار', Ct.rm(S) == 'm' ? _j(['شهري', str(f['rent']).isEmpty ? '' : '${f['rent']} درهم', str(f['due']).isEmpty ? '' : 'يوم ${f['due']}']) : _j(['دفعات', '${lst(f['pays']).length} دفعة', str(f['tot']).isEmpty ? '' : 'إجمالي ${f['tot']}']), [
+  /* ═════════ الشكل الجديد (أسامه اختاره 29 ديسمبر 2026): العميل ← الاستديو ← المدة والإيجار، والباقي يتحسب لوحده ═════════ */
+  Widget _card(List<Widget> kids) => Container(margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE6EAF0))), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: kids));
+  Widget _ttl(int n, String t, bool ok, {Widget? act}) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [
+        Container(width: 26, height: 26, alignment: Alignment.center, decoration: BoxDecoration(color: ok ? const Color(0xFF16A34A) : kAc, shape: BoxShape.circle), child: ok ? const Icon(Icons.check_rounded, color: Colors.white, size: 17) : Text('$n', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.2))),
+        const SizedBox(width: 9), Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: kNavy))), if (act != null) act]));
+  Widget _link(String t, VoidCallback on) => InkWell(borderRadius: BorderRadius.circular(8), onTap: on, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5), child: Text(t, style: const TextStyle(color: kAc, fontWeight: FontWeight.w700, fontSize: 13))));
+  Widget _ib(IconData ic, String t, VoidCallback on, {bool solid = false}) => Material(color: solid ? kAc : Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: kAc, width: 1.2)), child: InkWell(borderRadius: BorderRadius.circular(12), onTap: busy ? null : on, child: Padding(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(ic, size: 18, color: solid ? Colors.white : kAc), const SizedBox(width: 6), Flexible(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: solid ? Colors.white : kAc, fontWeight: FontWeight.w700, fontSize: 13.5)))]))));
+
+  /// سطر: الاسم والقيمة، والدوسة بتفتح تعديله من تحت
+  Widget _line(String t, String val, VoidCallback on, {bool miss = false, bool first = false}) => InkWell(onTap: on, child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 11), decoration: BoxDecoration(border: first ? null : const Border(top: BorderSide(color: Color(0xFFEEF1F5)))),
+      child: Row(children: [Text(t, style: const TextStyle(color: kMuted, fontSize: 13)), const SizedBox(width: 10), Expanded(child: Text(val.trim().isEmpty ? (miss ? 'ناقص' : '—') : val, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: miss && val.trim().isEmpty ? const Color(0xFFB45309) : kInk))), const Icon(Icons.chevron_right_rounded, size: 18, color: kMuted)])));
+
+  Future<void> _sht(String title, List<Widget> Function() kids) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    await showModalBottomSheet(context: context, isScrollControlled: true, showDragHandle: true, backgroundColor: Colors.white, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))), builder: (ctx) => Directionality(textDirection: Tr.dir, child: ValueListenableBuilder<int>(valueListenable: _vn, builder: (ctx, _, __) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom), child: ConstrainedBox(constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .8), child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
+          Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: kNavy))), ...kids(),
+          const SizedBox(height: 8), FilledButton(onPressed: () { _commit(); Navigator.pop(ctx); }, style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46), backgroundColor: kAc, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: const Text('تمام')),
+        ]))))));
+    if (mounted) _commit();
+  }
+  /// أي حاجة لسه بتتكتب تتحفظ بحساباتها
+  Future<void> _commit() async {
+    FocusManager.instance.primaryFocus?.unfocus(); _editing = null; if (_deb?.isActive != true) return; _deb!.cancel();
+    final l = [for (final e in tc.entries) if (e.value.text != str(f[e.key])) (e.key, e.value.text)]; for (final (k, x) in l) { await _set(k, x); }
+  }
+
+  List<Widget> _payKids() => [
         _seg([['m', '📅 إيجار شهري'], ['p', '💵 دفعات']], Ct.rm(S), (x) async { f['rm'] = x; if (x == 'p' && lst(f['pays']).isEmpty && (n0(f['tot']) > 0 || n0(f['rent']) > 0)) Ct.autoPays(S); if (x == 'm') f['pn'] = ''; tc.clear(); await _save(); }),
         const SizedBox(height: 12),
         if (Ct.rm(S) == 'm') ...[
@@ -793,31 +714,28 @@ class _CtState extends State<ContractPage> {
           }),
           Align(alignment: AlignmentDirectional.centerStart, child: OutlinedButton(onPressed: () async { if (f['pays'] is! List) f['pays'] = []; (f['pays'] as List).add({'a': '', 'd': '', 'm': 'شيك'}); f['pn'] = lst(f['pays']).length; c['paysMan'] = true; tc.remove('pn'); await _save(); }, child: const Text('➕ دفعة', style: TextStyle(color: kInk, fontWeight: FontWeight.w800)))),
         ],
-        ]),
-        // ───── الشيكات: انت بتحدد عددها ─────
-        _fold('chq', '🧾 الشيكات', n0(f['cq']) > 0 ? Ct.chqTxt(f, false) : str(f['chq']), [
+      ];
+  List<Widget> _chqKids() => [
         Row(children: [
           Expanded(child: _fld('cq', label: 'عدد الشيكات', num: true, hint: 'مثال: 1')),
           const SizedBox(width: 8),
-          Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 8), child: _opt(truthy(f['cqd']) ? '✅ + شيك تأمين' : '+ شيك تأمين', truthy(f['cqd']), () async { f['cqd'] = !truthy(f['cqd']); await _save(); }))),
+          Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 8), child: _opt(truthy(f['cqd']) ? '✅ + شيك تأمين' : '+ شيك تأمين', truthy(f['cqd']), () async { c['cqMan'] = true; f['cqd'] = !truthy(f['cqd']); await _save(); }))),
         ]),
         Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final q in [1, 2, 3, 4, 6, 12]) _mini(q == 1 ? 'شيك واحد' : '$q', n0(f['cq']).round() == q, () async { f['cq'] = '$q'; tc.remove('cq'); await _save(); }),
-          if (Ct.rm(S) == 'p' && lst(f['pays']).isNotEmpty) _mini('بعدد الدفعات (${lst(f['pays']).length})', n0(f['cq']).round() == lst(f['pays']).length, () async { f['cq'] = '${lst(f['pays']).length}'; tc.remove('cq'); await _save(); }),
-          if (Ct.rm(S) == 'm' && n0(f['mo']) > 0) _mini('شيك كل شهر (${n0(f['mo']).round()})', n0(f['cq']).round() == n0(f['mo']).round(), () async { f['cq'] = '${n0(f['mo']).round()}'; tc.remove('cq'); await _save(); }),
+          for (final q in [1, 2, 3, 4, 6, 12]) _mini(q == 1 ? 'شيك واحد' : '$q', n0(f['cq']).round() == q, () async { c['cqMan'] = true; f['cq'] = '$q'; tc.remove('cq'); await _save(); }),
+          if (Ct.rm(S) == 'p' && lst(f['pays']).isNotEmpty) _mini('بعدد الدفعات (${lst(f['pays']).length})', n0(f['cq']).round() == lst(f['pays']).length, () async { c['cqMan'] = true; f['cq'] = '${lst(f['pays']).length}'; tc.remove('cq'); await _save(); }),
+          if (Ct.rm(S) == 'm' && n0(f['mo']) > 0) _mini('شيك كل شهر (${n0(f['mo']).round()})', n0(f['cq']).round() == n0(f['mo']).round(), () async { c['cqMan'] = true; f['cq'] = '${n0(f['mo']).round()}'; tc.remove('cq'); await _save(); }),
         ]),
         const SizedBox(height: 8),
         if (n0(f['cq']) > 0) Text('في العقد: ${Ct.chqTxt(f, Ct.en(S))}', style: const TextStyle(color: kMuted, fontWeight: FontWeight.w700))
         else _fld('chq', label: 'أو اكتب الشيكات بنفسك (زي ما هتتكتب في العقد)'),
-        ]),
-        if (t == 'b') _fold('dep', '🔐 التأمين', str(f['dep']).isEmpty ? 'مفيش' : '${f['dep']} • ${f['depT'] == 'cash' ? 'كاش' : 'شيك'}', [
+      ];
+  List<Widget> _depKids() => [
           Row(children: [Expanded(child: _fld('dep', label: 'التأمين (مبلغ)', num: true)), const SizedBox(width: 8), Expanded(child: Padding(padding: const EdgeInsets.only(bottom: 8), child: _seg([['chq', 'شيك'], ['cash', 'كاش']], f['depT'] == 'cash' ? 'cash' : 'chq', (x) async { f['depT'] = x; await _save(); })))]),
-        ]),
-
-      // ───── 4) شكل العقد والتوقيعات ─────
-      _step(4, 'شكل العقد والتوقيعات', const Color(0xFF7C3AED)),
-      _editCard(),
-      _fold('sig', '✍️ التوقيعات', _j(['المؤجر ${Ct.landlordSig(S) != null ? '✓' : '✗'}', 'المستأجر ${truthy(c['tsig']) ? '✓' : '✗'}', 'الشهود ${[for (final w in ['1', '2']) if (truthy(obj(c['wsig'])?[w])) w].length}/2']), [
+      ];
+  List<Widget> _sigKids() {
+    final sigs = Ct.sigs(S); final cur = str(c['sig']); final W = obj(c['wsig']) ?? {};
+    return [
         const Text('📂 التوقيعات المحفوظة — دوس على توقيع يتحط كتوقيع المؤجر. توقيع المستأجر والشهود: يوقّعوا أو اختار من المحفوظين، وبعدها تقدر تحفظه.', style: TextStyle(color: kMuted, fontSize: 12.5)),
         const SizedBox(height: 10),
         GridView.count(crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 1.5, children: [
@@ -836,57 +754,110 @@ class _CtState extends State<ContractPage> {
           if (cur.isNotEmpty) OutlinedButton(onPressed: () async { c['sig'] = ''; await _save(); }, child: const Text('🗑 شيل توقيع المؤجر')),
           for (final w in ['1', '2']) if (truthy(W[w])) OutlinedButton(onPressed: () async { (c['wsig'] as Map).remove(w); await _save(); }, child: Text('🗑 شيل توقيع الشاهد $w')),
         ]),
+    ];
+  }
+
+  /// 👁 العقد نفسه في صفحة لوحده: تراجعه، تعدّل فيه، PDF، طباعة
+  Future<void> _preview() async {
+    await _commit(); _flush(); if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (ctx) => Directionality(textDirection: Tr.dir, child: ValueListenableBuilder<int>(valueListenable: _vn, builder: (ctx, x, __) => Scaffold(
+          appBar: AppBar(title: const Text('العقد'), actions: [IconButton(tooltip: 'طباعة', onPressed: _print, icon: const Icon(Icons.print_outlined)), IconButton(tooltip: 'تنزيل PDF', onPressed: _pdf, icon: const Icon(Icons.picture_as_pdf_outlined))]),
+          body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 30), children: [CtPaper(key: ValueKey('paper$x'), build: () => _bytes(), onEdit: _write, onPick: _pickF)]),
+          bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 10), child: Row(children: [Expanded(child: _ib(Icons.edit_note_rounded, 'عدّل في العقد', _write)), const SizedBox(width: 9), Expanded(child: _ib(Icons.send_rounded, 'ابعت واتساب', _go, solid: true))]))),
+        )))));
+  }
+
+  /// الإرسال: لو فيه ناقص بيقولك عليه الأول
+  Future<void> _go() async {
+    await _commit(); _flush(); if (!mounted) return; final miss = Ct.missing(S);
+    if (miss.isNotEmpty && !await confirmDlg(context, 'لسه ناقص في العقد: ${miss.join('، ')}.\nتبعته كده؟', ok: 'ابعته كده')) return;
+    if (mounted) await _send();
+  }
+
+  Future<void> _more(String k) async {
+    await _commit(); if (!mounted) return;
+    switch (k) {
+      case 'arc': await _arcPage();
+      case 'fill': await _fill(); if (mounted) setState(_prep);
+      case 'tpl': await _tplSheet(); if (mounted) setState(_prep);
+      case 'new':
+        if (!await confirmDlg(context, 'تبدأ عقد جديد؟ كل الخانات هتبقى فاضية (إلا رقمك ورقم الصيانة)، والمؤجر والاستديو بتختارهم من المحفوظين. العقد ده محفوظ.', ok: 'عقد جديد')) return;
+        CtArc.upsert(S, c); Ct.newContract(S); tc.clear(); _prep(); await _save('📝 عقد جديد');
+      case 'orig':
+        if (!await confirmDlg(context, 'ترجّع نص العقد الأصلي؟ أي تعديل كتبته بإيدك على ورقة العقد هيتمسح (البيانات اللي في الفورم مش هتتمسح).', ok: '↺ رجّعه')) return; c['html'] = ''; await _save();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Ct.tpl(S), rm = Ct.rm(S); final miss = Ct.missing(S), iss = Ct.issues(S); final W = obj(c['wsig']) ?? {}; final nm = str(f['tn']).trim(); final mo = n0(f['mo']).round();
+    final okT = _ok('tn') == true, okS = str(f['sub']).trim().isNotEmpty, okR = _ok('rent') == true && _ok('pay') == true, okN = str(f['lph']).trim().isNotEmpty && str(f['mph']).trim().isNotEmpty; final rg = Ct.regOf(S, c);
+    final list = ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 20), children: [
+      Row(children: [
+        Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(nm.isEmpty ? 'عقد جديد' : 'عقد $nm', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: kNavy)),
+          Text(miss.isEmpty ? 'البيانات كاملة' : 'ناقص ${miss.length} ${miss.length > 10 ? 'خانة' : miss.length == 1 ? 'خانة واحدة' : miss.length == 2 ? '(خانتين)' : 'خانات'}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: miss.isEmpty ? const Color(0xFF16A34A) : const Color(0xFFB45309))),
+        ]))),
+        _link('المحفوظة (${CtArc.all(S).length})', () => _more('arc')),
+        PopupMenuButton<String>(onSelected: _more, itemBuilder: (_) => const [PopupMenuItem(value: 'new', child: Text('عقد جديد')), PopupMenuItem(value: 'fill', child: Text('املا من عقد مستأجر')), PopupMenuItem(value: 'tpl', child: Text('النماذج')), PopupMenuItem(value: 'orig', child: Text('رجّع نص العقد الأصلي'))]),
       ]),
-      const SizedBox(height: 12),
-      // ───── 3) العقد نفسه ─────
-      _step(5, 'العقد والإرسال', const Color(0xFF16A34A)),
-      FilledButton.icon(onPressed: _write, icon: const Icon(Icons.edit_note), label: const Text('اكتب وعدّل في العقد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: const Color(0xFF7C3AED), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)))),
-      const SizedBox(height: 10),
-      CtPaper(key: ValueKey('paper$v'), build: () => _bytes(), onEdit: _write, onPick: _pickF),
-      const SizedBox(height: 12),
-      // ───── 4) ناقص / راجع ─────
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: miss.isEmpty ? const Color(0xFFE8F6EF) : const Color(0xFFFFF6E5), borderRadius: BorderRadius.circular(16), border: Border.all(color: miss.isEmpty ? const Color(0xFFBFE3CF) : const Color(0xFFF2D49B))),
-        child: Text(miss.isEmpty ? '✅ بيانات العقد كاملة' : '⚠️ ناقص في العقد: ${miss.join('، ')}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: miss.isEmpty ? const Color(0xFF17643F) : const Color(0xFF8A5A00))),
-      ),
+      const SizedBox(height: 8),
+      _card([
+        _ttl(1, 'العميل', okT, act: okT ? _link(_open.contains('tn') ? 'تمام' : 'تعديل', () { _commit(); setState(() => _open.contains('tn') ? _open.remove('tn') : _open.add('tn')); }) : null),
+        Row(children: [Expanded(child: _ib(Icons.badge_outlined, okT ? 'صوّر هوية تانية' : 'صوّر الهوية', () => _readId(false), solid: !okT)), const SizedBox(width: 8), Expanded(child: _ib(Icons.phone_iphone_rounded, 'صورة الرقم', _readPhone))]),
+        if (busy) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
+        _idThumbs(),
+        const SizedBox(height: 12),
+        if (!okT || _open.contains('tn')) ...[_fld('tn'), _fld('tid'), _pair(_fld('nat', label: 'الجنسية'), _fld('ph', label: 'الموبايل', hint: '0501234567'))]
+        else InkWell(onTap: () => setState(() => _open.add('tn')), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(nm, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)), Text(_j([str(f['nat']), str(f['ph'])]), style: const TextStyle(color: kMuted, fontSize: 13)), Text(str(f['tid']), textDirection: TextDirection.ltr, style: const TextStyle(color: kMuted, fontSize: 13))])),
+      ]),
+      _card([
+        _ttl(2, 'الاستديو', okS, act: _link('اختار من استديوهاتك', () => _pickF('sub'))),
+        _fld('sub', label: 'اسم الاستديو والعنوان'),
+        _seg([['a', 'مفروش'], ['b', 'فاضي']], t, (x) async { Ct.switchTpl(S, x); tc.clear(); Ct.phDef(S); await _save(); }),
+      ]),
+      _card([
+        _ttl(3, 'المدة والإيجار', okR),
+        Row(children: [for (final (i, q) in const [(1, 'شهر'), (3, '3 شهور'), (6, '6 شهور'), (12, 'سنة')].indexed) ...[if (i > 0) const SizedBox(width: 6), Expanded(child: _opt(q.$2, mo == q.$1, () async { await _commit(); await _set('mo', '${q.$1}'); }))]]),
+        const SizedBox(height: 11),
+        _pair(_fld('mo', label: 'أو اكتب عدد الشهور', num: true), _fld('st', label: 'العقد يبدأ')),
+        if (rm == 'm') _fld('rent', label: 'الإيجار في الشهر (درهم)', num: true) else _fld('tot', label: 'إجمالي الإيجار (درهم)', num: true),
+      ]),
+      _card([
+        _ttl(4, 'أرقامك في العقد', okN, act: okN ? _link(_open.contains('nums') ? 'تمام' : 'تعديل', () { _commit(); setState(() => _open.contains('nums') ? _open.remove('nums') : _open.add('nums')); }) : null),
+        if (!okN || _open.contains('nums')) ...[_pair(_fld('lph', label: 'رقمك', hint: '0501234567'), _fld('mph', label: 'رقم الصيانة', hint: '0501234567')), const Text('اكتبهم مرة واحدة، وهيتحطوا لوحدهم في كل عقد جديد.', style: TextStyle(color: kMuted, fontSize: 12.5))]
+        else InkWell(onTap: () => setState(() => _open.add('nums')), child: Text('رقمك: ${f['lph']}\nالصيانة: ${f['mph']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.7))),
+      ]),
+      _card([
+        const Text('باقي العقد', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: kNavy)),
+        const Text('النهاية والإجمالي والشيكات بيتحسبوا لوحدهم. دوس على أي سطر تغيّره', style: TextStyle(color: kMuted, fontSize: 12.5)),
+        _line('ينتهي', Ct.dm(str(f['en'])), () => _sht('نهاية العقد', () => [_fld('en')]), first: true, miss: true),
+        _line('الإجمالي', truthy(f['tot']) ? money(n0(f['tot'])) : '', () => _sht('طريقة الإيجار', _payKids)),
+        _line('طريقة الإيجار', rm == 'm' ? _j(['شهري', n0(f['due']) <= 0 ? '' : n0(f['due']) >= 31 ? 'آخر يوم في الشهر' : 'يوم ${f['due']}']) : 'دفعات (${lst(f['pays']).length})', () => _sht('طريقة الإيجار', _payKids)),
+        _line('الشيكات', n0(f['cq']) > 0 ? Ct.chqTxt(f, false) : str(f['chq']), () => _sht('الشيكات', _chqKids)),
+        if (t == 'b') _line('التأمين', str(f['dep']).isEmpty ? '' : '${f['dep']} ${f['depT'] == 'cash' ? 'كاش' : 'شيك'}', () => _sht('التأمين', _depKids)),
+        _line('لغة العقد', const {'ar': 'عربي', 'en': 'English', 'bi': 'عربي + English'}[Ct.cl(S)]!, () => _sht('لغة العقد', () => [_seg([['ar', 'عربي'], ['en', 'English'], ['bi', 'عربي + EN']], Ct.cl(S), _lang)])),
+        _line('المؤجر', str(f['ll']), () => str(f['ll']).trim().isEmpty ? _pickF('ll') : _sht('المؤجر', () => [_ib(Icons.badge_outlined, 'صوّر هوية المؤجر', () => _readId(true)), const SizedBox(height: 12), _fld('ll'), _fld('lid')]), miss: true),
+        _line('التوقيعات', _j([Ct.landlordSig(S) != null ? 'المؤجر ✓' : 'المؤجر لسه', truthy(c['tsig']) ? 'المستأجر ✓' : 'المستأجر لسه', if (W.values.any(truthy)) 'شهود ✓']), () => _sht('التوقيعات', _sigKids)),
+        _line('بنود العقد', _edSum(), () => _sht('تعديل العقد', _edKids)),
+      ]),
       if (iss.isNotEmpty) Container(
-        margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: const Color(0xFFFDECEC), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFF5C2C2))),
-        child: Text('🔎 راجع في العقد:\n• ${iss.join('\n• ')}', style: const TextStyle(color: Color(0xFF9B1C1C), fontWeight: FontWeight.w700, height: 1.6)),
-      ),
-      const SizedBox(height: 12),
-      // ───── 5) الأزرار ─────
-      FilledButton.icon(onPressed: _send, icon: const Icon(Icons.send_rounded), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: const Color(0xFF16A34A), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))), label: const Text('ابعت العقد للعميل على واتساب', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900))),
-      const SizedBox(height: 10),
+        margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(13), decoration: BoxDecoration(color: const Color(0xFFFDECEC), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFF5C2C2))),
+        child: Text('راجع في العقد:\n• ${iss.join('\n• ')}', style: const TextStyle(color: Color(0xFF9B1C1C), fontWeight: FontWeight.w600, height: 1.6))),
       Row(children: [
-        Expanded(child: OutlinedButton.icon(onPressed: _pdf, icon: const Icon(Icons.picture_as_pdf_outlined, color: Color(0xFFDC2626)), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)), label: const Text('تنزيل PDF'))),
-        const SizedBox(width: 10),
-        Expanded(child: OutlinedButton.icon(onPressed: _print, icon: const Icon(Icons.print_outlined, color: Color(0xFF2563EB)), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)), label: const Text('طباعة'))),
+        Expanded(child: _ib(Icons.save_outlined, 'احفظ العقد', _keep)),
+        if (!kHakim && rg == null) ...[const SizedBox(width: 9), Expanded(child: _ib(Icons.how_to_reg_rounded, 'سجّله مستأجر', _toLease))],
       ]),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(child: OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'تبدأ عقد جديد؟ كل الخانات هتبقى فاضية، والمؤجر والاستديو بتختارهم من المحفوظين. العقد ده محفوظ.', ok: '➕ عقد جديد')) return; CtArc.upsert(S, c); Ct.newContract(S); tc.clear(); await _save('📝 عقد جديد'); if (mounted) toast(context, '📁 العقد اللي فات اتحفظ في «العقود المحفوظة»'); }, style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)), child: const Text('➕ عقد جديد'))),
-        const SizedBox(width: 10),
-        Expanded(child: OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'ترجّع نص العقد الأصلي؟ أي تعديل كتبته بإيدك على ورقة العقد هيتمسح (البيانات اللي في الفورم مش هتتمسح).', ok: '↺ رجّعه')) return; c['html'] = ''; await _save(); }, style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)), child: const Text('↺ النموذج الأصلي'))),
-      ]),
-      const SizedBox(height: 10),
-      Builder(builder: (_) {
-        final rg = Ct.regOf(S, c);
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          OutlinedButton.icon(onPressed: _keep, icon: const Icon(Icons.save_outlined, color: Color(0xFF0F766E)), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)), label: const Text('احفظ العقد')),
-          if (!kHakim) ...[
-            const SizedBox(height: 10),
-            if (rg == null) FilledButton.icon(onPressed: _toLease, icon: const Icon(Icons.how_to_reg_rounded), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: const Color(0xFF2563EB), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))), label: const Text('سجّله مستأجر في الاستديوهات', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)))
-            else ctRegBadge(rg),
-          ],
-        ]);
-      }),
+      if (!kHakim && rg != null) Padding(padding: const EdgeInsets.only(top: 10), child: ctRegBadge(rg)),
     ]);
+    final bar = Container(padding: const EdgeInsets.fromLTRB(12, 9, 12, 9), decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE6EAF0)))), child: Row(children: [
+      Expanded(flex: 2, child: _ib(Icons.description_outlined, 'شوف العقد', _preview)), const SizedBox(width: 9), Expanded(flex: 3, child: _ib(Icons.send_rounded, 'ابعت واتساب', _go, solid: true))]));
+    final body = Column(children: [Expanded(child: list), bar]);
     if (widget.inTab) return body;
-    return Directionality(textDirection: Tr.dir, child: Scaffold(backgroundColor: const Color(0xFFF1F4F9), appBar: AppBar(title: Text(Tr.t('📝 عقد العميل'))), body: body));
+    return Directionality(textDirection: Tr.dir, child: Scaffold(backgroundColor: const Color(0xFFF1F4F9), appBar: AppBar(title: Text(Tr.t('📝 عقد العميل'))), body: SafeArea(top: false, child: body)));
   }
 }
+
 
 /// لوحة التوقيع بالصباع — بتقصّ التوقيع وترجّعه صورة PNG (data URL) زي القديم
 class _SigPad extends StatefulWidget {
@@ -1198,7 +1169,7 @@ class CtWritePage extends StatefulWidget {
 }
 
 class _CtWriteState extends State<CtWritePage> {
-  static const _plain = {'ll', 'lid', 'tn', 'tid', 'nat', 'ph', 'sub'};
+  static const _plain = {'ll', 'lid', 'tn', 'tid', 'nat', 'ph', 'sub', 'lph', 'mph'};
   Obj get S => widget.S;
   late final Map<String, dynamic> E = Ct.ed(S);
   late final Map f = Ct.F(S);
@@ -1286,7 +1257,7 @@ class _CtWriteState extends State<CtWritePage> {
   Widget _cellVal(_WRow r) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final e in r.v.entries) Padding(padding: const EdgeInsets.only(bottom: 4), child: Row(children: [
           if (r.k == '@dates') SizedBox(width: 54, child: Text(e.key == 'st' ? 'البداية' : 'النهاية', style: const TextStyle(fontSize: 11.5, color: kMuted, fontWeight: FontWeight.w700))),
-          Expanded(child: _tf(e.value, ltr: ['lid', 'tid', 'ph'].contains(e.key), h: const ['ll', 'lid', 'sub'].contains(e.key) ? 'دوس واختار' : 'اكتب هنا', pick: const ['ll', 'lid', 'sub'].contains(e.key) ? () => _pickW(e.key) : null)),
+          Expanded(child: _tf(e.value, ltr: ['lid', 'tid', 'ph', 'lph', 'mph'].contains(e.key), h: const ['ll', 'lid', 'sub'].contains(e.key) ? 'دوس واختار' : 'اكتب هنا', pick: const ['ll', 'lid', 'sub'].contains(e.key) ? () => _pickW(e.key) : null)),
         ])),
         for (final e in r.v.entries) if (e.key == 'ph' || e.key == 'tid') DupHint(e.value, () => Dup.live(S, e.key, e.value.text, name: _cv('tn'), tid: _cv('tid'))),
       ]);
