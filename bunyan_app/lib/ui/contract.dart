@@ -1058,10 +1058,10 @@ Future<void> ctSend(BuildContext context, Obj S) async {
   final hasSig = Ct.landlordSig(S) != null || truthy(c['tsig']) || (obj(c['wsig'])?.values.any((x) => truthy(x)) ?? false);
   final s = await showDialog<String>(context: context, builder: (ctx) => Directionality(textDirection: Tr.dir, child: AlertDialog(
     title: const Text('📤 ابعت العقد للعميل'),
-    content: Text(ph.isNotEmpty ? 'هيتبعت PDF على واتساب أعمال +$ph' : '⚠️ مفيش رقم موبايل في العقد — هتختار العميل من واتساب'),
+    content: const Text('هتفتح شاشة المشاركة بملف العقد PDF، وتختار تبعته فين'),
     actions: [
       TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-      TextButton(onPressed: () => Navigator.pop(ctx, 's'), child: const Text('طريقة تانية')),
+      if (ph.isNotEmpty) TextButton(onPressed: () => Navigator.pop(ctx, 'w'), child: const Text('شات العميل على طول')),
       OutlinedButton(onPressed: () => Navigator.pop(ctx, '0'), child: const Text('📄 PDF من غير توقيع')),
       FilledButton(onPressed: hasSig ? () => Navigator.pop(ctx, '1') : null, child: Text(hasSig ? '✍️ PDF بالتوقيع' : '✍️ (مفيش توقيع)')),
     ],
@@ -1070,10 +1070,10 @@ Future<void> ctSend(BuildContext context, Obj S) async {
   final msg = 'مرحبا ${str(f['tn'])} 👋\nعقد إيجار ${str(f['sub'])}\nمن ${str(f['st'])} إلى ${str(f['en'])}\nالإيجار الشهري: ${str(f['rent'])} درهم${truthy(f['mo']) ? ' • ${f['mo']} شهر' : ''}\nنسخة العقد PDF مرفقة.';
   final nm = str(f['tn']).trim().replaceAll(RegExp(r'\s+'), '-');
   try {
-    final b = Uint8List.fromList(await CtPdf.build(Ct.finalHtml(S, withSig: s == '1' || (s == 's' && hasSig))));
+    final b = Uint8List.fromList(await CtPdf.build(Ct.finalHtml(S, withSig: s == '1' || (s == 'w' && hasSig))));
     final fn = 'contract-${nm.isEmpty ? 'contract' : nm}.pdf';
     // 🐞 كان بيفتح الشات وشاشة المشاركة مع بعض فالملف مابيوصلش — دلوقتي الملف نفسه بيروح للشات على طول
-    final r = s == 's' ? 'fail' : await Native.waFile(b, fn, ph, msg);
+    final r = s == 'w' ? await Native.waFile(b, fn, ph, msg) : 'fail'; // أسامه عايز المشاركة العادية هي الأساس
     if (r == 'fail') await Printing.sharePdf(bytes: b, filename: fn, subject: msg);
   } catch (e) { if (context.mounted) toast(context, '⚠️ $e'); }
 }
