@@ -297,6 +297,19 @@ class Ct {
     return objs(u['leases']).where((L) => nz(str(L['tenant'])) != nz(str(f['tn'])) && str(L['start']).compareTo(st) >= 0 && str(L['start']).compareTo(en) <= 0).firstOrNull;
   }
 
+  static bool leaseDone(Obj L) => truthy(L['exit']) || !Engine.lend(L).isAfter(today());
+  /// 🗄 العقد المحفوظ ده خلص؟ (المستأجر عقده انتهى أو خرج، أو العقد ملغي، أو الاستديو اتأجر لغيره، أو مدته عدّت) — بيتحسب لوحده كل مرة
+  static bool done(Obj S, Map e, {bool hakim = false}) {
+    final c = obj(e['ct']) ?? {}; final r = regOf(S, c); if (r != null) return leaseDone(r['L']!);
+    if (truthy(c['cxl']) || (!hakim && takenBy(S, c) != null)) return true;
+    final en = str(e['en']); return en.isNotEmpty && en.compareTo(iso(today())) < 0;
+  }
+  /// عقود المستأجرين اللي خلصت في الاستديوهات ومالهاش عقد محفوظ (عشان الأرشيف يبقى فيه الكل) — الأحدث الأول
+  static List<Map<String, Obj>> oldLeases(Obj S) {
+    final seen = {for (final e in objs(S['ctArc'])) str(regOf(S, obj(e['ct']) ?? {})?['L']!['id'])};
+    return [for (final u in objs(S['units'])) for (final L in objs(u['leases'])) if (leaseDone(L) && !seen.contains(str(L['id']))) {'u': u, 'L': L}]..sort((a, b) => str(b['L']!['end']).compareTo(str(a['L']!['end'])));
+  }
+
   /// 📄 عقود محفوظة بدأت ولسه ماتسجلتش مستأجر (مش ملغية، والاستديو ماتأجرش لغيره)
   static List<String> unreg(Obj S, String td) => [
         for (final e in objs(S['ctArc'])) if (obj(e['ct']) != null && !truthy(obj(e['ct'])!['cxl']) && str(e['st']).isNotEmpty && str(e['st']).compareTo(td) <= 0 && str(e['en']).compareTo(td) >= 0 && regOf(S, obj(e['ct'])!) == null && takenBy(S, obj(e['ct'])!) == null)

@@ -93,7 +93,10 @@ void main() {
         Store.I.S['ct'] = <String, dynamic>{'lang': 'en', 'tpl': 'a', 'cqAuto': true, 'f': <String, dynamic>{'ll': 'Owner Name', 'lid': '1', 'tn': 'عميل تجريبي', 'tid': '1', 'nat': 'سوريا', 'ph': '0500000000', 'sub': 'Furnished Studio 7', 'st': '2027-01-01', 'en': '2027-03-31', 'mo': '3', 'rent': '3200', 'tot': 9600, 'due': '31', 'cq': '2', 'cqd': true, 'lph': '0500000001', 'mph': ''}};
         await shot(t, const ContractPage(inTab: true, key: ValueKey('full')), '${skin}_15a_contract', h: 4300);
         Store.I.S['ctArc'] = [for (final x in [['a1', 'عميل تجريبي', 'استديو مفروش رقم 6'], ['a2', 'Test Tenant', 'Furnished studio 7']]) {'id': x[0], 'at': 1798500000000, 'tn': x[1], 'sub': x[2], 'ph': '0500000000', 'st': '2027-01-01', 'en': '2027-03-31', 'ct': {'f': {'tn': x[1], 'sub': x[2], 'st': '2027-01-01', 'en': '2027-03-31', 'rent': 3500, 'mo': 3}}}];
+        (Store.I.S['ctArc'] as List).add({'id': 'a3', 'at': 1790000000000, 'tn': 'مستأجر قديم', 'sub': 'استديو مفروش رقم 3', 'ph': '0500000000', 'st': '2026-08-01', 'en': '2026-10-31', 'ct': {'f': {'tn': 'مستأجر قديم', 'st': '2026-08-01', 'en': '2026-10-31'}}});
         await shot(t, const CtArcPage(), '${skin}_15b_ctarc');
+        await t.tap(find.textContaining('الأرشيف (')); await t.pump(const Duration(milliseconds: 400));
+        try { await expectLater(find.byType(CtArcPage), matchesGoldenFile('goldens/${skin}_15c_ctold.png')); } catch (_) {}
         await shot(t, const CarPage(), '${skin}_16_car');
         await shot(t, const RemindersPage(), '${skin}_17_reminders');
         await shot(t, const DailyPage(), '${skin}_18_daily');

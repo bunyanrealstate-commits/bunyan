@@ -27,6 +27,7 @@ import 'theme.dart';
 import 'dialogs.dart';
 import 'shell.dart';
 import 'lease_edit.dart';
+import 'units.dart';
 import 'dups.dart';
 import 'ct_pick.dart';
 import '../core/ctpick.dart';
@@ -194,7 +195,7 @@ class _CtState extends State<ContractPage> {
 
   /* ───────── تعبئة ───────── */
   Future<void> _fill() async {
-    final e = Engine(S, WS: Ws.I.resolve()); final ls = Ct.leases(S, e);
+    final e = Engine(S, WS: Ws.I.resolve()); final ls = [for (final x in Ct.leases(S, e)) if (!Ct.leaseDone(x['L'] as Obj)) x]; // الشغالين بس
     if (ls.isEmpty) { toast(context, Tr.t('مفيش عقود مستأجرين')); return; }
     final p = await pickDlg(context, Tr.t('تعبئة من عقد مستأجر'), [for (var i = 0; i < ls.length; i++) ['$i', '${str((ls[i]['u'] as Obj)['name'])} — ${str((ls[i]['L'] as Obj)['tenant']).isEmpty ? 'مستأجر' : str((ls[i]['L'] as Obj)['tenant'])}']], '0');
     if (p == null) return;
@@ -798,7 +799,7 @@ class _CtState extends State<ContractPage> {
           Text(nm.isEmpty ? 'عقد جديد' : 'عقد $nm', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17, color: kNavy)),
           Text(miss.isEmpty ? 'البيانات كاملة' : 'ناقص ${miss.length} ${miss.length > 10 ? 'خانة' : miss.length == 1 ? 'خانة واحدة' : miss.length == 2 ? '(خانتين)' : 'خانات'}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: miss.isEmpty ? const Color(0xFF16A34A) : const Color(0xFFB45309))),
         ]))),
-        _link('المحفوظة (${CtArc.all(S).length})', () => _more('arc')),
+        _link('المحفوظة (${objs(CtArc.all(S)).where((e) => !Ct.done(S, e, hakim: kHakim)).length})', () => _more('arc')),
         PopupMenuButton<String>(onSelected: _more, itemBuilder: (_) => const [PopupMenuItem(value: 'new', child: Text('عقد جديد')), PopupMenuItem(value: 'fill', child: Text('املا من عقد مستأجر')), PopupMenuItem(value: 'tpl', child: Text('النماذج')), PopupMenuItem(value: 'orig', child: Text('رجّع نص العقد الأصلي'))]),
       ]),
       const SizedBox(height: 8),
@@ -1094,8 +1095,9 @@ class CtArcPage extends StatefulWidget {
 }
 
 class _CtArcState extends State<CtArcPage> {
-  String q = '';
+  String q = ''; bool old = false;
   Obj get S => Store.I.S;
+  Widget _seg(String t, bool on, VoidCallback f) => Expanded(child: InkWell(borderRadius: BorderRadius.circular(11), onTap: f, child: Container(height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: on ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(11), boxShadow: on ? const [BoxShadow(color: Color(0x1A000000), blurRadius: 6, offset: Offset(0, 2))] : null), child: Text(t, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: on ? kNavy : kMuted)))));
   /// 🏠 سجّل العقد المحفوظ ده مستأجر من غير ما تفتحه
   Future<void> _reg(Map e, bool isCur) async {
     final id = str(e['id']); final src = isCur ? Ct.ct(S) : (obj(e['ct']) ?? <String, dynamic>{});
@@ -1109,14 +1111,22 @@ class _CtArcState extends State<CtArcPage> {
   Widget build(BuildContext context) {
     final curId = str(obj(S['ct'])?['aid']);
     final all = CtArc.all(S).whereType<Map>().toList()..sort((a, b) => n0(b['at']).compareTo(n0(a['at'])));
-    final L = q.isEmpty ? all : all.where((e) => '${e['tn']} ${e['sub']} ${e['subU']} ${e['ph']} ${e['tid']}'.toLowerCase().contains(q.toLowerCase())).toList();
+    // 🗄 اللي خلص في الأرشيف لوحده، والشغال بس قدامك. البحث بيدوّر في الاتنين
+    final dn = {for (final e in all) if (Ct.done(S, e, hakim: kHakim)) e['id']}; final ol = Ct.oldLeases(S); final nOld = dn.length + ol.length;
+    bool hit(String t) => t.toLowerCase().contains(q.toLowerCase());
+    final L = all.where((e) => q.isEmpty ? dn.contains(e['id']) == old : hit('${e['tn']} ${e['sub']} ${e['subU']} ${e['ph']} ${e['tid']}')).toList();
+    final OL = ol.where((x) => q.isEmpty ? old : hit('${x['L']!['tenant']} ${x['u']!['name']} ${x['L']!['phone']} ${x['L']!['tid']}')).toList();
     String dt(dynamic ms) { final d = DateTime.fromMillisecondsSinceEpoch(n0(ms).toInt()); return '${d.day}/${d.month}/${d.year}'; }
     return Directionality(textDirection: Tr.dir, child: Scaffold(
-      appBar: AppBar(title: Text('📁 العقود المحفوظة (${all.length})')),
+      appBar: AppBar(title: const Text('📁 العقود المحفوظة')),
       body: ListView(padding: const EdgeInsets.fromLTRB(10, 10, 10, 40), children: [
         TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'دوّر باسم المستأجر، الاستديو، الرقم…', border: OutlineInputBorder(), isDense: true), onChanged: (x) => setState(() => q = x.trim())),
         const SizedBox(height: 10),
-        if (all.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('لسه مفيش عقود محفوظة.\nأي عقد بتعمله من دلوقتي بيتحفظ هنا لوحده مع صورة الهوية.', textAlign: TextAlign.center, style: TextStyle(color: kMuted, height: 1.7))),
+        if (q.isEmpty) Container(margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(4), decoration: BoxDecoration(color: const Color(0xFFE5EAF1), borderRadius: BorderRadius.circular(14)), child: Row(children: [
+          _seg('الشغالة (${all.length - dn.length})', !old, () => setState(() => old = false)), _seg('الأرشيف ($nOld)', old, () => setState(() => old = true)),
+        ])),
+        if (all.isNotEmpty && L.isEmpty && OL.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(q.isNotEmpty ? 'مفيش عقد بالاسم أو الرقم ده' : old ? 'الأرشيف فاضي' : 'مفيش عقود شغالة. اللي خلصت في الأرشيف', textAlign: TextAlign.center, style: const TextStyle(color: kMuted))),
+        if (all.isEmpty && !old && q.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('لسه مفيش عقود محفوظة.\nأي عقد بتعمله من دلوقتي بيتحفظ هنا لوحده مع صورة الهوية.', textAlign: TextAlign.center, style: TextStyle(color: kMuted, height: 1.7))),
         for (final e in L) Builder(builder: (_) {
           final ct = obj(e['ct']) ?? {}; final ids = _CtState.idsOf(ct); final isCur = e['id'] == curId; final rg = Ct.regOf(S, ct); final cxl = rg == null && truthy(ct['cxl']); final tk = rg == null && !cxl && !kHakim ? Ct.takenBy(S, ct) : null;
           return Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1153,6 +1163,13 @@ class _CtArcState extends State<CtArcPage> {
             ]),
           ])));
         }),
+        // مستأجرين خلصت عقودهم في الاستديوهات من غير عقد مكتوب هنا
+        for (final x in OL) Card(child: ListTile(
+          title: Text(str(x['L']!['tenant']).isEmpty ? 'مستأجر' : str(x['L']!['tenant']), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+          subtitle: Text('${str(x['u']!['name'])}\nمن ${Ct.dm(str(x['L']!['start']))} لـ ${Ct.dm(truthy(x['L']!['exit']) ? str(x['L']!['exit']) : str(x['L']!['end']))} • ${money(n0(x['L']!['rent']))} في الشهر', style: const TextStyle(fontSize: 12.5, height: 1.5)),
+          isThreeLine: true, trailing: const Icon(Icons.chevron_left),
+          onTap: () async { await Navigator.of(context).push(MaterialPageRoute(builder: (_) => UnitDetail(x['u']!, old: true))); if (mounted) setState(() {}); },
+        )),
       ]),
     ));
   }

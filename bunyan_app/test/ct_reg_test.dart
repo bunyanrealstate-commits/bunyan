@@ -27,6 +27,23 @@ void main() {
     (objs(S['units']).first['leases'] as List).add(<String, dynamic>{'id': 'x', 'tenant': 'منى', 'start': '2026-12-20', 'end': '2027-09-20'});
     expect(Ct.unreg(S, '2026-12-29'), isEmpty); expect(Ct.takenBy(S, ct)!['tenant'], 'منى');
   });
+  testWidgets('الأرشيف: اللي خلص بيتنقل لوحده والشغال بس قدامك', (t) async {
+    String d(int n) => iso(today().add(Duration(days: n)));
+    Obj e(String id, String n, int a, int b) => <String, dynamic>{'id': id, 'at': 1, 'tn': n, 'st': d(a), 'en': d(b), 'ct': <String, dynamic>{'f': <String, dynamic>{'tn': n, 'st': d(a), 'en': d(b)}}};
+    Obj l(String id, String n, int a, int b, [String x = '']) => <String, dynamic>{'id': id, 'tenant': n, 'start': d(a), 'end': d(b), 'rent': 3000, 'months': 1, 'sch': [<String, dynamic>{'d': d(a), 'a': 3000}], 'rcv': <dynamic>[0], 'exit': x};
+    final S = Store.I.S;
+    S['units'] = <dynamic>[<String, dynamic>{...objs(S['units']).first, 'leases': <dynamic>[l('l1', 'مجدد', -60, 90), l('l2', 'قديم', -200, -100), l('l3', 'خرج', -50, 50, d(-10))]}];
+    S['ct'] = <String, dynamic>{}; S['ctArc'] = <dynamic>[e('1', 'مجدد', -60, -1), e('2', 'خرج', -50, 50), e('3', 'منتهي', -90, -5), e('4', 'جديد', 2, 90)];
+    expect([for (final x in objs(S['ctArc'])) Ct.done(S, x)], [false, true, true, false]); // المجدد عقده شغال في الاستديو
+    expect([for (final x in Ct.oldLeases(S)) x['L']!['tenant']], ['قديم']);
+    t.view.physicalSize = const Size(1080, 4000); t.view.devicePixelRatio = 2.6;
+    await t.pumpWidget(const MaterialApp(home: CtArcPage())); await t.pumpAndSettle();
+    expect(find.text('الشغالة (2)'), findsOneWidget); expect(find.text('مجدد'), findsOneWidget); expect(find.text('منتهي'), findsNothing);
+    await t.tap(find.text('الأرشيف (3)')); await t.pumpAndSettle();
+    for (final n in ['خرج', 'منتهي', 'قديم']) { expect(find.text(n), findsOneWidget); }
+    expect(find.text('مجدد'), findsNothing);
+    await t.enterText(find.byType(TextField).first, 'مجد'); await t.pumpAndSettle(); expect(find.text('مجدد'), findsOneWidget);
+  });
   test('المزامنة: ينبّه قبل ما المفتاح يخلص', () {
     final st = Store.I; st.cfg['repo'] = 'a/b'; st.cfg['token'] = 't'; st.cfg['dirty'] = false;
     st.cfg['texp'] = '2027-01-10'; expect(st.health(DateTime(2026, 12, 29)).length, 1); expect(st.health(DateTime(2026, 11, 1)), isEmpty);

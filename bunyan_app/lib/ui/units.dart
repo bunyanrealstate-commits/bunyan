@@ -118,14 +118,16 @@ class _UnitCard extends StatelessWidget {
 
 class UnitDetail extends StatefulWidget {
   final Obj u;
-  const UnitDetail(this.u, {super.key});
+  /// يفتح على «العقود اللي خلصت» على طول (من الأرشيف)
+  final bool old;
+  const UnitDetail(this.u, {super.key, this.old = false});
   @override
   State<UnitDetail> createState() => _UnitDetailState();
 }
 
 class _UnitDetailState extends State<UnitDetail> {
   @override
-  void initState() { super.initState(); Store.I.addListener(_r); }
+  void initState() { super.initState(); Store.I.addListener(_r); if (widget.old) WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _oldSheet(); }); }
   void _r() { if (mounted) setState(() {}); }
   @override
   void dispose() { Store.I.removeListener(_r); super.dispose(); }

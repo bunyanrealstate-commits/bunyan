@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'i18n.dart';
 import '../core/store.dart';
 import '../core/engine.dart';
+import '../core/contract.dart';
 import '../core/actions.dart';
 import '../core/js.dart';
 import 'theme.dart';
@@ -53,7 +54,7 @@ class ChequesPage extends StatelessWidget {
     return ListenableBuilder(listenable: Store.I, builder: (context, _) {
       final e = Engine(Store.I.S, WS: Ws.I.resolve());
       final R = <Map<String, dynamic>>[];
-      for (final u in e.SU()) { final ls = objs(u['leases']); for (var k = 0; k < ls.length; k++) { final cl = Chq.list(ls[k]); for (var q = 0; q < cl.length; q++) { R.add({'u': u, 'L': ls[k], 'q': q, 'c': cl[q]}); } } }
+      for (final u in e.SU()) { final ls = objs(u['leases']); for (var k = 0; k < ls.length; k++) { if (Ct.leaseDone(ls[k])) continue; final cl = Chq.list(ls[k]); for (var q = 0; q < cl.length; q++) { R.add({'u': u, 'L': ls[k], 'q': q, 'c': cl[q]}); } } }
       R.sort((a, b) => str((a['c'] as Map)['d']).compareTo(str((b['c'] as Map)['d'])));
       final sc = objs(Store.I.S['dep']).where((x) => x['mode'] == 'chq' && !truthy(x['r'])).toList();
       final td = Act.td();
