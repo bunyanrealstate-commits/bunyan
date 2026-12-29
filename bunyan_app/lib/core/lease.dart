@@ -1,6 +1,7 @@
 /// عقد المستأجر: بناء جدول الدفعات وحفظ العقد — منقول من mLeaseN/lnSave في بنيان القديم
 import 'dart:math' as math;
 import 'js.dart';
+import 'book.dart';
 import 'engine.dart';
 
 class LeaseB {
@@ -119,7 +120,7 @@ class LeaseSave {
       L['chq'] = f.chqOn ? chqs() : [];
     } else if (f.chqOn) { L['cno'] = f.cno.trim(); L['chq'] = chqs(); }
     if (f.tid.isNotEmpty) L['tid'] = f.tid; if (f.nat.isNotEmpty) L['nat'] = f.nat;
-    if (!edit) leases.add(L);
+    if (!edit) { leases.add(L); if (f.firstPaid && !f.old) Book.use(S, u); }
     // التأمين المسترد
     final dep = (S['dep'] as List?) ?? (S['dep'] = <dynamic>[]);
     Obj? d = objs(dep).where((x) => x['lid'] == L['id'] && !truthy(x['r'])).firstOrNull ?? objs(dep).where((x) => x['lid'] == L['id']).firstOrNull;

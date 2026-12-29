@@ -77,9 +77,18 @@ class Ct {
   /// العقد اللي لسه بيتعمل: مبلغ شيك التأمين = الإيجار. اللي بدأ من زمان أو اتوقّع أو اتسجّل بيفضل زي ما اتكتب
   static void depDef(Obj S, String today) {
     final c = ct(S), f = F(S); final st = str(f['st']);
-    if (!truthy(f['cqd']) || !truthy(f['rent']) || str(f['cqa']).isNotEmpty || truthy(c['tsig']) || c['reg'] != null || truthy(c['cxl'])) return;
-    if (st.isNotEmpty && st.compareTo(today) < 0) return;
-    f['cqa'] = f['rent'];
+    if (truthy(c['tsig']) || c['reg'] != null || truthy(c['cxl']) || (st.isNotEmpty && st.compareTo(today) < 0)) return;
+    // 👤 اسم المؤجر ثلاثي في العقد الجديد
+    if (tri(f['ll']) != str(f['ll']).trim()) { f['ll'] = tri(f['ll']); final a = obj(obj(c['alt'])?['ll']); if (a != null) { for (final k in ['ar', 'en']) { a[k] = tri(a[k]); } } c['html'] = ''; }
+    if (truthy(f['cqd']) && truthy(f['rent']) && str(f['cqa']).isEmpty) f['cqa'] = f['rent'];
+  }
+  /// اسم ثلاثي: الأول + اسم الأب + العيلة (عبدالحكيم احمد عبدالحكيم احمد الرفاعى ← عبدالحكيم احمد الرفاعى)
+  static String tri(dynamic name) {
+    final w = <String>[];
+    for (final x in str(name).trim().split(RegExp(r'\s+'))) {
+      if (w.isNotEmpty && RegExp(r'^(عبد|ابو|أبو|abu|abdul|abdel|abd|al|el|bin|ibn|بن)$', caseSensitive: false).hasMatch(w.last)) { w.last = '${w.last} $x'; } else if (x.isNotEmpty) { w.add(x); }
+    }
+    return w.length <= 3 ? w.join(' ') : '${w[0]} ${w[1]} ${w.last}';
   }
   static String lay(Obj S) => 'tc'; // العقد الفاضي دايماً صفحة واحدة
   static bool en(Obj S) => ct(S)['lang'] == 'en';

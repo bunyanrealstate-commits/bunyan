@@ -31,11 +31,13 @@ void main() {
     final h = Ct.finalHtml(S); expect(h.contains('0500000001') && h.contains('0500000002'), true); expect(h.contains('2 Cheques + 1 Security Deposit Cheque'), true);
 
     // عدد الشيكات بإيدك مايتغيرش لوحده
-    for (final x in ['ينتهي', 'الإجمالي', 'الشيكات', 'لغة العقد', 'المؤجر', 'التوقيعات', 'بنود العقد']) {
+    for (final x in ['ينتهي', 'الإجمالي', 'الشيكات', 'لغة العقد', 'الشهود', 'بنود العقد']) {
       await t.tap(find.text(x).last); await t.pumpAndSettle(); expect(t.takeException(), isNull, reason: x);
       if (x == 'الشيكات') { await t.tap(find.text('شيك واحد')); await t.pump(const Duration(milliseconds: 300)); expect('${f['cq']}', '1'); }
       await t.ensureVisible(find.text('تمام').last); await t.pumpAndSettle(); await t.tap(find.text('تمام').last); await t.pumpAndSettle();
     }
+    // الترتيب: المؤجر، العميل، الاستديو، المدة، أرقامك، التوقيعات
+    final y = [for (final x in ['المؤجر', 'العميل', 'الاستديو', 'المدة والإيجار', 'أرقامك في العقد', 'التوقيعات']) t.getTopLeft(find.text(x).first).dy]; for (var i = 1; i < y.length; i++) { expect(y[i], greaterThan(y[i - 1])); }
     await t.tap(find.text('6 شهور')); await t.pump(const Duration(milliseconds: 300)); expect(f['en'], '2027-06-30'); expect('${f['cq']}', '1');
     expect(t.takeException(), isNull);
 

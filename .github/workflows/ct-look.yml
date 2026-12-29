@@ -1,0 +1,19 @@
+name: Contract look preview
+on: { push: { branches: [ct-look] } }
+permissions: { contents: write }
+concurrency: { group: ct-look, cancel-in-progress: true }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.24.5, cache: true }
+      - working-directory: bunyan_app
+        run: |
+          pip install -q fonttools brotli && python3 tool/fonts.py ../rental-tracker.html fonts
+          flutter create --org com.bunyan --project-name bunyan --platforms web . >/dev/null; flutter pub get >/dev/null
+          mkdir -p /tmp/o build; flutter analyze --no-fatal-infos --no-fatal-warnings lib > /tmp/o/an.log 2>&1 || true
+          flutter test test/pages_test.dart test/ct_look_test.dart test/ct_pdf_test.dart test/ct_tpl_test.dart test/ct_page_test.dart test/ct_reg_test.dart test/sig_test.dart > /tmp/o/test.log 2>&1 && echo OK > /tmp/o/ok || true
+          cp build/*.pdf /tmp/o/ || true
+          cd /tmp/o && git init -q -b ct-look-out && git config user.name gh && git config user.email gh@github.com && git add . && git commit -qm out && git push -qf https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git ct-look-out

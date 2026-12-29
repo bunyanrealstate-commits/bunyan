@@ -18,6 +18,7 @@ import '../core/build.dart';
 import '../core/native.dart';
 import '../core/ulist.dart';
 import '../core/ctarc.dart';
+import '../core/book.dart';
 
 /// حالة الاستديو — نفس unitRow في القديم
 class _St {
@@ -85,7 +86,7 @@ class _UnitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final L = s.L;
     final c = s.late ? kRed : (s.rented ? kOk : const Color(0xFF94A3B8));
-    final badge = s.late ? '${s.od} ${Tr.t('متأخر')}' : (s.rented ? Tr.t('مؤجر') : Tr.t('شاغر'));
+    final bk = L == null ? Book.of(Store.I.S, u) : const <Obj>[]; final badge = s.late ? '${s.od} ${Tr.t('متأخر')}' : (s.rented ? Tr.t('مؤجر') : bk.isNotEmpty ? Tr.t('محجوز') : Tr.t('شاغر'));
     final nm = Priv.un(u['name']);
     return Surf(
       onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => UnitDetail(u))),
@@ -105,7 +106,7 @@ class _UnitCard extends StatelessWidget {
           Text([if (L != null && truthy(L['tenant'])) str(L['tenant']), str(u['company'])].where((x) => x.isNotEmpty).join(' • '), style: const TextStyle(color: Color(0xFF475569), fontSize: 12.5, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 2),
           Text('${s.soon ? '⏳ ' : ''}${Tr.t('عقد الشركة لحد')} ${iso(s.e)}', style: TextStyle(color: s.soon ? kTerra : kMuted, fontSize: 11.5, fontWeight: s.soon ? FontWeight.w700 : FontWeight.w500)),
-          if (L == null) Text(Tr.t('فاضية — مفيش مستأجر'), style: const TextStyle(color: kTerra, fontSize: 12, fontWeight: FontWeight.w700)),
+          if (L == null) Text(bk.isNotEmpty ? '🔖 ${Book.name(Store.I.S, u).isEmpty ? Tr.t('محجوز') : 'محجوز لـ ${Book.name(Store.I.S, u)}'} • عربون ${money(Book.sum(Store.I.S, u))}' : Tr.t('فاضية — مفيش مستأجر'), style: const TextStyle(color: kTerra, fontSize: 12, fontWeight: FontWeight.w700)),
         ])),
         if (L != null) Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           ptxt(moneyRaw(n0(L['rent'])), style: const TextStyle(color: kInk, fontWeight: FontWeight.w800, fontSize: 17)),
@@ -152,7 +153,28 @@ class _UnitDetailState extends State<UnitDetail> {
     if (!await confirmDlg(context, Tr.t('هل تريد حذف الاستديو بكل دفعاتها وعقودها ومصاريفها وتمويلها وتأميناته؟ الرصيد النقدي هيرجع زي ما كان قبل ما تضيفه.'), ok: Tr.t('🗑 احذف')) || !mounted) return;
     await Act.delUnit(u, Ws.I.resolve()); if (mounted) Navigator.pop(context);
   }
-  void _newLease() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaseEdit(u, null)));
+  void _newLease() { final b = Book.name(Store.I.S, u); Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaseEdit(u, null, pre: b.isEmpty ? null : {'tenant': b}))); }
+  /// 🔖 حجز بعربون: بتسجله بإيدك
+  Future<void> _book() async {
+    final o = await formDlg(context, '🔖 حجز ${str(u['name'])}', [FieldSpec('a', 'العربون (درهم)', type: 'n'), FieldSpec('n', 'اسم اللي حجز (اختياري)'), FieldSpec('d', 'التاريخ', type: 'd', v: Act.td())]);
+    if (o == null) return; final a = (double.tryParse(o['a'] ?? '') ?? 0).abs();
+    if (a == 0) { if (mounted) toast(context, Tr.t('اكتب المبلغ')); return; }
+    Book.add(Store.I.S, u, id: Act.uid(), who: (o['n'] ?? '').trim(), a: a, d: o['d'] ?? '', today: Act.td(), now: Act.now());
+    await Store.I.save(log: '🔖 حجز ${str(u['name'])} — عربون ${money(a)}');
+    if (mounted) { setState(() {}); toast(context, 'اتحجز، والعربون ${money(a)} دخل الرصيد'); }
+  }
+  Future<void> _unbook() async {
+    final s = money(Book.sum(Store.I.S, u)); final v = await pickDlg(context, 'إلغاء الحجز — العربون $s', [['r', 'رجّعته للعميل (يتشال من الرصيد)'], ['k', 'فضل معايا']], 'r');
+    if (v == null) return; Book.cancel(Store.I.S, u, refund: v == 'r'); await Store.I.save(log: '↩️ إلغاء حجز ${str(u['name'])}'); if (mounted) setState(() {});
+  }
+  Widget _bookBox() {
+    final b = Book.of(Store.I.S, u); if (b.isEmpty) return kHakim ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: 10), child: _btn('🔖 سجّل حجز بعربون', const Color(0xFFC2410C), _book, solid: false));
+    final n = Book.name(Store.I.S, u);
+    return Padding(padding: const EdgeInsets.only(top: 12), child: Surf(child: Row(children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(n.isEmpty ? '🔖 محجوز' : '🔖 محجوز لـ $n', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)), Text('عربون ${money(Book.sum(Store.I.S, u))} — هيتخصم من أول إيجار لما تسجّل العقد', style: const TextStyle(color: kMuted, fontSize: 12.5))])),
+      if (!kHakim) TextButton(onPressed: _unbook, child: const Text('إلغاء الحجز', style: TextStyle(color: kRed))),
+    ])));
+  }
 
   /// شاشة صغيرة من تحت بتتحدّث لوحدها مع أي تعديل
   Future<void> _sheet(String title, List<Widget> Function(BuildContext) kids) => showModalBottomSheet(context: context, isScrollControlled: true, showDragHandle: true, backgroundColor: kBg, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
@@ -330,7 +352,7 @@ class _UnitDetailState extends State<UnitDetail> {
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 28), children: [
         RenBox(u, () { if (mounted) setState(() {}); }),
         _head(L, coming, lr == null ? 0 : -UList.days(lr.d), e.gi(u)),
-        if (L == null) ...[_minR(), if (!kHakim) Padding(padding: const EdgeInsets.only(top: 12), child: _btn('+ ${Tr.t('عقد مستأجر جديد')}', kAc, _newLease))],
+        if (L == null) ...[_minR(), if (!kHakim) Padding(padding: const EdgeInsets.only(top: 12), child: _btn('+ ${Tr.t('عقد مستأجر جديد')}', kAc, _newLease)), _bookBox()],
         if (nx != null) ...[_tt(Tr.t(lr != null ? 'لازم يتحصّل' : 'الجاية'), dn > 0 ? '${Tr.t('اللي اتدفع')} ($dn)' : null, _doneSheet), _next(nx)],
         if (rest.isNotEmpty) ...[_tt(Tr.t(L == null ? 'عليك' : 'بعد كده'), rest.length > 3 || nx == null ? Tr.t('كل المواعيد') : null, _allSheet), _list(rest.take(3).toList())],
         if (nx == null && dn > 0) Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: _doneSheet, child: Text('${Tr.t('اللي اتدفع')} ($dn)'))),

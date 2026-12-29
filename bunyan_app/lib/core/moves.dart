@@ -38,7 +38,7 @@ class Moves {
       if (truthy(x['r']) && n0(x['rat']) > 0) add(_d(x['rat']), -s * n0(x['a']), 'رد تأمين', 'رد تأمين ${str(x['w'])}', unit: nm, g: g);
     }
     for (final a in objs(S['adj'])) {
-      if (n0(a['at']) > 0 && (ws == 'all' || str(a['g']) == (ws == '-' ? '' : ws))) add(_d(a['at']), n0(a['a']), {'draw': 'سحب', 'hold': 'حجز استديو'}[str(a['k'])] ?? 'حركة رصيد', str(a['w']), g: a['g']);
+      if (n0(a['at']) > 0 && (ws == 'all' || str(a['g']) == (ws == '-' ? '' : ws))) add(_d(a['at']), n0(a['a']), {'draw': 'سحب', 'hold': 'حجز استديو', 'book': 'عربون حجز', 'bookk': 'عربون حجز'}[str(a['k'])] ?? 'حركة رصيد', str(a['w']), g: a['g']);
     }
     final o = {for (var i = 0; i < r.length; i++) r[i]: i};
     r.sort((a, b) { final c = str(b['d']).compareTo(str(a['d'])); return c != 0 ? c : o[a]!.compareTo(o[b]!); });

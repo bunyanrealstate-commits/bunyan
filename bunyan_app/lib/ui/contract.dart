@@ -794,7 +794,7 @@ class _CtState extends State<ContractPage> {
   @override
   Widget build(BuildContext context) {
     final t = Ct.tpl(S), rm = Ct.rm(S); final miss = Ct.missing(S), iss = Ct.issues(S); final W = obj(c['wsig']) ?? {}; final nm = str(f['tn']).trim(); final mo = n0(f['mo']).round();
-    final okT = _ok('tn') == true, okS = str(f['sub']).trim().isNotEmpty, okR = _ok('rent') == true && _ok('pay') == true, okN = str(f['lph']).trim().isNotEmpty && str(f['mph']).trim().isNotEmpty; final rg = Ct.regOf(S, c);
+    final okL = str(f['ll']).trim().isNotEmpty && str(f['lid']).trim().isNotEmpty, okT = _ok('tn') == true, okS = str(f['sub']).trim().isNotEmpty, okR = _ok('rent') == true && _ok('pay') == true, okN = str(f['lph']).trim().isNotEmpty && str(f['mph']).trim().isNotEmpty; final rg = Ct.regOf(S, c);
     final list = ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 20), children: [
       Row(children: [
         Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -805,8 +805,14 @@ class _CtState extends State<ContractPage> {
         PopupMenuButton<String>(onSelected: _more, itemBuilder: (_) => const [PopupMenuItem(value: 'new', child: Text('عقد جديد')), PopupMenuItem(value: 'fill', child: Text('املا من عقد مستأجر')), PopupMenuItem(value: 'tpl', child: Text('النماذج')), PopupMenuItem(value: 'orig', child: Text('رجّع نص العقد الأصلي'))]),
       ]),
       const SizedBox(height: 8),
+      // الترتيب زي ما أسامه طلبه: المؤجر، العميل، الاستديو، المدة والإيجار، أرقامك، التوقيعات
       _card([
-        _ttl(1, 'العميل', okT, act: okT ? _link(_open.contains('tn') ? 'تمام' : 'تعديل', () { _commit(); setState(() => _open.contains('tn') ? _open.remove('tn') : _open.add('tn')); }) : null),
+        _ttl(1, 'المؤجر', okL, act: _link(okL ? 'غيّره' : 'اختار من المحفوظين', () => _pickF('ll'))),
+        if (!okL || _open.contains('ll')) ...[_ib(Icons.badge_outlined, 'صوّر هوية المؤجر', () => _readId(true)), const SizedBox(height: 12), _fld('ll', label: 'الاسم'), _fld('lid', label: 'رقم الهوية')]
+        else InkWell(onTap: () => setState(() => _open.add('ll')), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(str(f['ll']), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)), Text(str(f['lid']), textDirection: TextDirection.ltr, textAlign: TextAlign.right, style: const TextStyle(color: kMuted, fontSize: 13))])),
+      ]),
+      _card([
+        _ttl(2, 'العميل', okT, act: okT ? _link(_open.contains('tn') ? 'تمام' : 'تعديل', () { _commit(); setState(() => _open.contains('tn') ? _open.remove('tn') : _open.add('tn')); }) : null),
         Row(children: [Expanded(child: _ib(Icons.badge_outlined, okT ? 'صوّر هوية تانية' : 'صوّر الهوية', () => _readId(false), solid: !okT)), const SizedBox(width: 8), Expanded(child: _ib(Icons.phone_iphone_rounded, 'صورة الرقم', _readPhone))]),
         if (busy) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
         _idThumbs(),
@@ -815,33 +821,36 @@ class _CtState extends State<ContractPage> {
         else InkWell(onTap: () => setState(() => _open.add('tn')), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(nm, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)), Text(_j([str(f['nat']), str(f['ph'])]), style: const TextStyle(color: kMuted, fontSize: 13)), Text(str(f['tid']), textDirection: TextDirection.ltr, style: const TextStyle(color: kMuted, fontSize: 13))])),
       ]),
       _card([
-        _ttl(2, 'الاستديو', okS, act: _link('اختار من استديوهاتك', () => _pickF('sub'))),
+        _ttl(3, 'الاستديو', okS, act: _link('اختار من استديوهاتك', () => _pickF('sub'))),
         _fld('sub', label: 'اسم الاستديو والعنوان'),
         _seg([['a', 'مفروش'], ['b', 'فاضي']], t, (x) async { Ct.switchTpl(S, x); tc.clear(); Ct.phDef(S); await _save(); }),
       ]),
       _card([
-        _ttl(3, 'المدة والإيجار', okR),
+        _ttl(4, 'المدة والإيجار', okR),
         Row(children: [for (final (i, q) in const [(1, 'شهر'), (3, '3 شهور'), (6, '6 شهور'), (12, 'سنة')].indexed) ...[if (i > 0) const SizedBox(width: 6), Expanded(child: _opt(q.$2, mo == q.$1, () async { await _commit(); await _set('mo', '${q.$1}'); }))]]),
         const SizedBox(height: 11),
         _pair(_fld('mo', label: 'أو اكتب عدد الشهور', num: true), _fld('st', label: 'العقد يبدأ')),
         if (rm == 'm') _fld('rent', label: 'الإيجار في الشهر (درهم)', num: true) else _fld('tot', label: 'إجمالي الإيجار (درهم)', num: true),
-      ]),
-      _card([
-        _ttl(4, 'أرقامك في العقد', okN, act: okN ? _link(_open.contains('nums') ? 'تمام' : 'تعديل', () { _commit(); setState(() => _open.contains('nums') ? _open.remove('nums') : _open.add('nums')); }) : null),
-        if (!okN || _open.contains('nums')) ...[_pair(_fld('lph', label: 'رقمك', hint: '0501234567'), _fld('mph', label: 'رقم الصيانة', hint: '0501234567')), const Text('اكتبهم مرة واحدة، وهيتحطوا لوحدهم في كل عقد جديد.', style: TextStyle(color: kMuted, fontSize: 12.5))]
-        else InkWell(onTap: () => setState(() => _open.add('nums')), child: Text('رقمك: ${f['lph']}\nالصيانة: ${f['mph']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.7))),
-      ]),
-      _card([
-        const Text('باقي العقد', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: kNavy)),
-        const Text('النهاية والإجمالي والشيكات بيتحسبوا لوحدهم. دوس على أي سطر تغيّره', style: TextStyle(color: kMuted, fontSize: 12.5)),
+        const Text('دول بيتحسبوا لوحدهم. دوس على أي سطر تغيّره', style: TextStyle(color: kMuted, fontSize: 12.5)),
         _line('ينتهي', Ct.dm(str(f['en'])), () => _sht('نهاية العقد', () => [_fld('en')]), first: true, miss: true),
         _line('الإجمالي', truthy(f['tot']) ? money(n0(f['tot'])) : '', () => _sht('طريقة الإيجار', _payKids)),
         _line('طريقة الإيجار', rm == 'm' ? _j(['شهري', n0(f['due']) <= 0 ? '' : n0(f['due']) >= 31 ? 'آخر يوم في الشهر' : 'يوم ${f['due']}']) : 'دفعات (${lst(f['pays']).length})', () => _sht('طريقة الإيجار', _payKids)),
         _line('الشيكات', n0(f['cq']) > 0 ? Ct.chqTxt(f, false) : str(f['chq']), () => _sht('الشيكات', _chqKids)),
         if (t == 'b') _line('التأمين', str(f['dep']).isEmpty ? '' : '${f['dep']} ${f['depT'] == 'cash' ? 'كاش' : 'شيك'}', () => _sht('التأمين', _depKids)),
-        _line('لغة العقد', const {'ar': 'عربي', 'en': 'English', 'bi': 'عربي + English'}[Ct.cl(S)]!, () => _sht('لغة العقد', () => [_seg([['ar', 'عربي'], ['en', 'English'], ['bi', 'عربي + EN']], Ct.cl(S), _lang)])),
-        _line('المؤجر', str(f['ll']), () => str(f['ll']).trim().isEmpty ? _pickF('ll') : _sht('المؤجر', () => [_ib(Icons.badge_outlined, 'صوّر هوية المؤجر', () => _readId(true)), const SizedBox(height: 12), _fld('ll'), _fld('lid')]), miss: true),
-        _line('التوقيعات', _j([Ct.landlordSig(S) != null ? 'المؤجر ✓' : 'المؤجر لسه', truthy(c['tsig']) ? 'المستأجر ✓' : 'المستأجر لسه', if (W.values.any(truthy)) 'شهود ✓']), () => _sht('التوقيعات', _sigKids)),
+      ]),
+      _card([
+        _ttl(5, 'أرقامك في العقد', okN, act: okN ? _link(_open.contains('nums') ? 'تمام' : 'تعديل', () { _commit(); setState(() => _open.contains('nums') ? _open.remove('nums') : _open.add('nums')); }) : null),
+        if (!okN || _open.contains('nums')) ...[_pair(_fld('lph', label: 'رقمك', hint: '0501234567'), _fld('mph', label: 'رقم الصيانة', hint: '0501234567')), const Text('اكتبهم مرة واحدة، وهيتحطوا لوحدهم في كل عقد جديد.', style: TextStyle(color: kMuted, fontSize: 12.5))]
+        else InkWell(onTap: () => setState(() => _open.add('nums')), child: Text('رقمك: ${f['lph']}\nالصيانة: ${f['mph']}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, height: 1.7))),
+      ]),
+      _card([
+        _ttl(6, 'التوقيعات', Ct.landlordSig(S) != null && truthy(c['tsig'])),
+        _line('المؤجر', Ct.landlordSig(S) != null ? 'موقّع ✓' : 'لسه', () => _sht('التوقيعات', _sigKids), first: true),
+        _line('المستأجر', truthy(c['tsig']) ? 'موقّع ✓' : 'لسه', () => _sht('التوقيعات', _sigKids)),
+        _line('الشهود', W.values.any(truthy) ? 'موقّع ✓' : 'لسه', () => _sht('التوقيعات', _sigKids)),
+      ]),
+      _card([
+        _line('لغة العقد', const {'ar': 'عربي', 'en': 'English', 'bi': 'عربي + English'}[Ct.cl(S)]!, () => _sht('لغة العقد', () => [_seg([['ar', 'عربي'], ['en', 'English'], ['bi', 'عربي + EN']], Ct.cl(S), _lang)]), first: true),
         _line('بنود العقد', _edSum(), () => _sht('تعديل العقد', _edKids)),
       ]),
       if (iss.isNotEmpty) Container(

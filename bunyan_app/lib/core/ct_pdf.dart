@@ -102,9 +102,11 @@ class CtPdf {
   /// خانات جنب بعض بالتساوي وبينهم خط
   static pw.Widget _strip(bool rtl, List<pw.Widget> cs, double h) => pw.Row(children: _ord(rtl, [for (final (i, c) in cs.indexed) ...[if (i > 0) _vl(h), pw.Expanded(child: pw.Padding(padding: pw.EdgeInsets.symmetric(horizontal: _x(8)), child: c))]]));
 
-  static pw.Widget _party(String en, String ar, bool rtl, List<List<_Fld>> cols) => pw.Column(crossAxisAlignment: rtl ? pw.CrossAxisAlignment.end : pw.CrossAxisAlignment.start, children: [
+  static pw.Widget _party(String en, String ar, bool rtl, List<List<_Fld>> cols, {List<List<_Fld>> rows = const []}) => pw.Column(crossAxisAlignment: rtl ? pw.CrossAxisAlignment.end : pw.CrossAxisAlignment.start, children: [
         _title(en, ar, rtl), pw.SizedBox(height: _x(7)),
-        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: _ord(rtl, [for (final (i, c) in cols.indexed) ...[if (i > 0) pw.SizedBox(width: _x(16)), pw.Expanded(child: pw.Column(children: [for (final (j, f) in c.indexed) ...[if (j > 0) pw.SizedBox(height: _x(9)), _cell(f, rtl)]]))]])),
+        // المؤجر: الاسم في سطر، وتحته الهوية ورقم التواصل جنب بعض
+        for (final (i, r) in rows.where((r) => r.isNotEmpty).toList().indexed) ...[if (i > 0) pw.SizedBox(height: _x(9)), pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: _ord(rtl, [for (final (j, f) in r.indexed) ...[if (j > 0) pw.SizedBox(width: _x(12)), pw.Expanded(flex: j == 0 ? 58 : 42, child: _cell(f, rtl))]]))],
+        if (cols.isNotEmpty) pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: _ord(rtl, [for (final (i, c) in cols.indexed) ...[if (i > 0) pw.SizedBox(width: _x(16)), pw.Expanded(child: pw.Column(children: [for (final (j, f) in c.indexed) ...[if (j > 0) pw.SizedBox(height: _x(9)), _cell(f, rtl)]]))]])),
       ]);
   static pw.Widget _title(String en, String ar, bool rtl, {double size = 20}) {
     if (en.isEmpty || ar.isEmpty) return _head(en.isEmpty ? ar : en, size: size);
@@ -170,11 +172,11 @@ class CtPdf {
         pw.SizedBox(height: _x(4)), pw.Center(child: pw.Container(width: _x(120), height: _x(2), color: gold))]);
     }
     // المؤجر | المستأجر
-    final l = pick(['ll', 'lid']), t1 = pick(['tn', 'tid']), t2 = pick(['nat', 'ph']);
-    if (l.isNotEmpty || t1.isNotEmpty || t2.isNotEmpty) {
+    final l = pick(['ll']), l2 = pick(['lid', 'lph']), t1 = pick(['tn', 'tid']), t2 = pick(['nat', 'ph']);
+    if (l.isNotEmpty || l2.isNotEmpty || t1.isNotEmpty || t2.isNotEmpty) {
       final wide = bi || l.any((f) => !_isAr(f.v) && f.v.length > 30);
       out.add([pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: _ord(rtl, [
-        pw.Expanded(flex: wide ? 48 : 42, child: _party(E('Landlord'), A('المؤجر'), rtl, [l])),
+        pw.Expanded(flex: wide ? 48 : 42, child: _party(E('Landlord'), A('المؤجر'), rtl, const [], rows: [l, l2])),
         pw.SizedBox(width: _x(18)), _vl(138), pw.SizedBox(width: _x(18)),
         pw.Expanded(flex: wide ? 52 : 58, child: _party(E('Tenant'), A('المستأجر'), rtl, [if (t1.isNotEmpty) t1, if (t2.isNotEmpty) t2])),
       ]))]);
@@ -202,13 +204,15 @@ class CtPdf {
       ], 74))]);
     }
     // أي صفوف تانية (تأمين، أرقام التواصل، صفوف مضافة بإيدك)
-    final ex = [for (final f in F) if (!used.contains(f)) f];
+    final mp = pick(['mph']); final ex = [for (final f in F) if (!used.contains(f)) f];
     if (ex.isNotEmpty) out.add([for (var i = 0; i < ex.length; i += 3) pw.Padding(padding: pw.EdgeInsets.only(top: i == 0 ? 0 : _x(8)), child: _strip(rtl, [for (final f in ex.skip(i).take(3)) _cell(f, rtl, size: 15, center: true)], 40))]);
     // جدول الدفعات
     final pt = root.querySelector('table.ptb'); if (pt != null) out.add([pw.Align(alignment: rtl ? pw.Alignment.centerRight : pw.Alignment.centerLeft, child: _title(E('Payments Schedule'), A('جدول الدفعات'), rtl)), pw.SizedBox(height: _x(5)), _pays(pt)]);
     // البنود
     final tm = root.querySelector('table.tc2'); if (tm != null) out.add([pw.Align(alignment: rtl ? pw.Alignment.centerRight : pw.Alignment.centerLeft, child: _title(E('Contract Terms'), A('بنود العقد'), rtl)), pw.SizedBox(height: _x(5)), ..._terms(tm)]);
     final sg = root.querySelector('div.sg'); if (sg != null) out.add([_sigs(sg)]);
+    // 🔧 رقم الصيانة تحت في النص
+    if (mp.isNotEmpty) out.add([pw.Center(child: pw.Row(mainAxisSize: pw.MainAxisSize.min, children: _ord(rtl, [_lab(mp.first), pw.SizedBox(width: _x(10)), _mk(mp.first, _txt(mp.first.v.isEmpty ? ' ' : mp.first.v, size: 14.6, font: _m))])))]);
     return out;
   }
 

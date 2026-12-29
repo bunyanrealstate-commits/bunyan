@@ -15,7 +15,7 @@ Widget _title(BuildContext ctx, String t) => Row(children: [Expanded(child: Text
 Future<Map<String, dynamic>?> pickLandlord(BuildContext context) => _sheet(context, (ctx, ss) {
       final S = Store.I.S; final l = CtPick.landlords(S);
       Future<void> edit([Map<String, dynamic>? p]) async {
-        final o = await formDlg(ctx, p == null ? 'مؤجر جديد' : 'تعديل المؤجر', [FieldSpec('ar', 'الاسم بالعربي', v: p?['ar']), FieldSpec('en', 'الاسم بالإنجليزي', v: p?['en']), FieldSpec('lid', 'رقم الهوية', v: p?['lid'])]);
+        final o = await formDlg(ctx, p == null ? 'مؤجر جديد' : 'تعديل المؤجر', [FieldSpec('ar', 'الاسم بالعربي', v: p?['ar']), FieldSpec('lid', 'رقم الهوية', v: p?['lid']), FieldSpec('en', 'الاسم بالإنجليزي', v: p?['en'])]);
         if (o == null) return; final ar = (o['ar'] ?? '').trim(), en = (o['en'] ?? '').trim(), lid = (o['lid'] ?? '').trim();
         if (ar.isEmpty && en.isEmpty || lid.isEmpty) { if (ctx.mounted) toast(ctx, 'اكتب الاسم ورقم الهوية'); return; }
         if (!CtPick.luhn(lid) && ctx.mounted && !await confirmDlg(ctx, 'رقم الهوية ده شكله ناقص أو فيه رقم غلط. تحفظه برضه؟', ok: 'احفظ برضه')) return;
