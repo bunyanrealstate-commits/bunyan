@@ -167,6 +167,7 @@ class _UpdState extends State<UpdPage> {
       t('🔤', 'كلام الصورة', Upd.tpl(D) == 'tb' ? _tbHead(D, mode) : str(D['title']), 'العنوان • التاريخ • التأمين', const Color(0xFFD97706), _texts, sm: true),
       t('⚙️', 'الأسعار والدفعات', P['m'] == 'sep' ? 'دفعات منفصلة' : P['m'] == 'range' ? 'من دفعة لكذا' : 'سعر ثابت', 'نظام الدفعات والإيجار', const Color(0xFF475569), _prices, sm: true),
       t('📊', 'تعديل حر', 'زي الإكسيل', 'كل الشقق في جدول واحد', const Color(0xFF2563EB), _grid, sm: true),
+      t('🗄', 'الأرشيف', objs(D['arc']).isEmpty ? 'فاضي' : '${objs(D['arc']).length}', 'الفلل والشقق اللي شيلتها — ترجّعها منه', const Color(0xFF7C3AED), _archive),
     ];
     return Surf(pad: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [for (var i = 0; i < L.length; i++) ...[if (i > 0) const Divider(height: 1, indent: 56, endIndent: 12), L[i]]]));
   }
@@ -195,7 +196,7 @@ class _UpdState extends State<UpdPage> {
       Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(str(v['name']).isEmpty ? 'فيلا' : str(v['name']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: _G)),
+            Text(_vt(v), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: _G)),
             if (truthy(v['area'])) Text('📍 ${v['area']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: kMuted)),
           ])),
           InkWell(borderRadius: BorderRadius.circular(10), onTap: () => _photo(v), child: Upd.photo(v) != null
@@ -236,7 +237,7 @@ class _UpdState extends State<UpdPage> {
           for (var vi = 0; vi < V.length; vi++) Builder(builder: (_) {
             final v = V[vi]; final U = objs(v['units']); final nb = U.where((a) => truthy(a['booked'])).length; final open = _openV == v['id'];
             return Card(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              ListTile(onTap: () => ss(() => _openV = open ? null : str(v['id'])), title: Text('🏡 ${str(v['name']).isEmpty ? 'فيلا' : v['name']}', style: const TextStyle(fontWeight: FontWeight.w900)), subtitle: Text('${U.length} شقة${nb > 0 ? ' • $nb محجوزة' : ''}${truthy(v['area']) ? ' • ${v['area']}' : ''}'), trailing: Icon(open ? Icons.expand_less : Icons.expand_more)),
+              ListTile(onTap: () => ss(() => _openV = open ? null : str(v['id'])), title: Text('🏡 ${_vt(v)}', style: const TextStyle(fontWeight: FontWeight.w900)), subtitle: Text('${U.length} شقة${nb > 0 ? ' • $nb محجوزة' : ''}${truthy(v['area']) ? ' • ${v['area']}' : ''}'), trailing: Icon(open ? Icons.expand_less : Icons.expand_more)),
               if (open) ...[
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Wrap(spacing: 6, runSpacing: 6, children: [
                   FilledButton.tonal(onPressed: () async { await _editUnit(v, null); up(); }, child: const Text('➕ شقة')),
@@ -244,7 +245,7 @@ class _UpdState extends State<UpdPage> {
                   OutlinedButton(onPressed: () async { await _photo(v); ss(() {}); }, child: const Text('🖼 الصورة')),
                   if (truthy(v['loc'])) OutlinedButton(onPressed: () => Native.openUrl(str(v['loc'])), child: const Text('📍 اللوكيشن')),
                   if (vi > 0) OutlinedButton(onPressed: () { final L = D['villas'] as List; final x = L.removeAt(vi); L.insert(vi - 1, x); up(); }, child: const Text('⬆ فوق')),
-                  OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'تلغي «${v['name']}» بكل شققها من الأبديت؟', ok: '🗑 امسح')) return; (D['villas'] as List).removeAt(vi); up(); }, child: const Text('🗑', style: TextStyle(color: kRed))),
+                  OutlinedButton(onPressed: () { Upd.arcVilla(D, v); up(); toast(context, '🗄 «${_vt(v)}» راحت الأرشيف — ترجّعها منه في أي وقت'); }, child: const Text('🗄 للأرشيف')),
                 ])),
                 if (truthy(v['note'])) Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 0), child: Text('📝 ${v['note']}', style: const TextStyle(color: kMuted, fontSize: 12))),
                 for (var ui = 0; ui < U.length; ui++) Builder(builder: (_) {
@@ -266,12 +267,12 @@ class _UpdState extends State<UpdPage> {
                       PopupMenuButton<String>(icon: const Icon(Icons.more_horiz), onSelected: (x) async {
                         if (x == 'ed') { await _editUnit(v, a); }
                         if (x == 'hd') { a['hide'] = !truthy(a['hide']); }
-                        if (x == 'del') { if (!await confirmDlg(context, 'تلغي الشقة ${str(a['no'])} من «${v['name']}»؟', ok: '🗑 امسح')) return; (v['units'] as List).removeAt(ui); }
+                        if (x == 'del') { Upd.arcUnit(D, v, a); toast(context, '🗄 الشقة ${str(a['no'])} راحت الأرشيف'); }
                         up();
                       }, itemBuilder: (_) => [
                         const PopupMenuItem(value: 'ed', child: Text('✎ عدّل الشقة')),
                         PopupMenuItem(value: 'hd', child: Text(truthy(a['hide']) ? '👁 اظهرها في الصورة' : '🙈 اخفيها من الصورة مؤقتاً')),
-                        const PopupMenuItem(value: 'del', child: Text('🗑 امسح الشقة', style: TextStyle(color: kRed))),
+                        const PopupMenuItem(value: 'del', child: Text('🗄 شيلها للأرشيف')),
                       ]),
                     ]),
                   );
@@ -311,7 +312,7 @@ class _UpdState extends State<UpdPage> {
     InputDecoration dec(String l) => InputDecoration(labelText: l, border: const OutlineInputBorder(), isDense: true);
     final n = P['n'] as int;
     final ok = await showDialog<bool>(context: context, builder: (ctx) => Directionality(textDirection: Tr.dir, child: StatefulBuilder(builder: (ctx, ss) => AlertDialog(
-      title: Text(a0 == null ? 'شقة في ${v['name']}' : 'الشقة ${str(a['no'])}'),
+      title: Text(a0 == null ? 'شقة في ${_vt(v)}' : 'الشقة ${str(a['no'])}'),
       content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: DropdownButtonFormField<String>(value: fl, decoration: dec('الدور'), items: [for (final f in Upd.FL) DropdownMenuItem(value: f[0], child: Text(f[1]))], onChanged: (x) => ss(() => fl = x!))),
@@ -431,6 +432,37 @@ class _UpdState extends State<UpdPage> {
         ]);
       });
 
+  /// اسم الفيلا، ولو من غير اسم: رقم الحوض
+  static String _vt(Map v) => str(v['name']).trim().isNotEmpty ? str(v['name']).trim() : str(v['zone']).trim().isNotEmpty ? 'فيلا ${str(v['zone']).trim()}' : 'فيلا';
+
+  /* ───── 🗄 الأرشيف: كل اللي اتشال من الأبديت، يرجع بدوسة ───── */
+  Future<void> _archive() => _page('🗄 أرشيف الأبديت', (ss) {
+        final D = d!; final A = objs(D['arc']);
+        Future<void> up() async { ss(() {}); await _save(); }
+        String dt(dynamic ms) { final x = DateTime.fromMillisecondsSinceEpoch(n0(ms).toInt()); return '${x.day}/${x.month}/${x.year}'; }
+        return ListView(padding: const EdgeInsets.fromLTRB(10, 10, 10, 40), children: [
+          if (A.isEmpty) const Padding(padding: EdgeInsets.all(28), child: Text('الأرشيف فاضي\nأي فيلا أو شقة تشيلها من الأبديت هتلاقيها هنا', textAlign: TextAlign.center, style: TextStyle(color: kMuted, height: 1.7))),
+          for (final e in A) Builder(builder: (_) {
+            final v = obj(e['v']) ?? {}; final a = obj(e['a']); final img = Upd.photo(v); final n = objs(v['units']).length;
+            return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                if (img != null) Padding(padding: const EdgeInsetsDirectional.only(end: 10), child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(img, width: 64, height: 42, fit: BoxFit.cover))),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(a == null ? '🏡 ${_vt(v)}' : '🚪 الشقة ${str(a['no'])} — ${_vt(v)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
+                  Text([a == null ? '$n شقة' : Upd.typeAr(a), if (a == null && truthy(v['zone']) && truthy(v['name'])) str(v['zone']), 'اتشالت ${dt(e['at'])}'].join(' • '), style: const TextStyle(fontSize: 12, color: kMuted)),
+                ])),
+              ]),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: FilledButton.icon(onPressed: () { Upd.arcBack(D, e); up(); toast(context, '✅ رجعت الأبديت زي ما كانت'); }, icon: const Icon(Icons.undo_rounded, size: 18), label: const Text('رجّعها الأبديت'))),
+                const SizedBox(width: 8),
+                OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'تمسحها نهائي من الأرشيف؟ مش هترجع تاني', ok: '🗑 امسح نهائي')) return; (D['arc'] as List).remove(e); up(); }, child: const Text('🗑', style: TextStyle(color: kRed))),
+              ]),
+            ])));
+          }),
+        ]);
+      });
+
   /* ───── 📊 تعديل حر (زي الإكسيل) ───── */
   Future<void> _grid() => _page('📊 تعديل حر', (ss) {
         final D = d!; final P = Upd.PM(D);
@@ -443,7 +475,7 @@ class _UpdState extends State<UpdPage> {
         return ListView(padding: const EdgeInsets.all(10), children: [
           if (objs(D['villas']).isEmpty) const Padding(padding: EdgeInsets.all(20), child: Text('ضيف فيلا الأول')),
           for (final v in objs(D['villas'])) Card(child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('🏡 ${v['name']}', style: const TextStyle(fontWeight: FontWeight.w900)),
+            Text('🏡 ${_vt(v)}', style: const TextStyle(fontWeight: FontWeight.w900)),
             const SizedBox(height: 6),
             SingleChildScrollView(scrollDirection: Axis.horizontal, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [hd('شقة', 60), hd('الدور', 80), hd('النوع', 110), if (P['m'] == 'sep') for (var i = 1; i <= (P['n'] as int); i++) hd('$i دفعة', 90) else hd('السنوي', 90), hd('الشهري', 80), hd('ملاحظة', 120), hd('الحالة', 90)].expand((w) => [w, const SizedBox(width: 4)]).toList()),
@@ -458,7 +490,7 @@ class _UpdState extends State<UpdPage> {
                 SizedBox(width: 90, child: TextButton(onPressed: () { a['booked'] = !truthy(a['booked']); rs(() {}); up(); }, child: Text(truthy(a['booked']) ? '🔒 محجوزة' : '✅ متاحة', style: const TextStyle(fontSize: 12)))),
               ].expand((w) => [w, const SizedBox(width: 4)]).toList()))),
             ])),
-            TextButton(onPressed: () { ((v['units'] as List?) ?? (v['units'] = <dynamic>[])).add({'id': Upd.uid(), 'at': DateTime.now().millisecondsSinceEpoch, 'floor': 'G', 'type': 'st', 'no': '', 'furn': mode == 'f', 'price': 0, 'mo': 0, 'note': '', 'booked': false}); ss(() {}); up(); }, child: Text('➕ شقة جديدة في ${v['name']}')),
+            TextButton(onPressed: () { ((v['units'] as List?) ?? (v['units'] = <dynamic>[])).add({'id': Upd.uid(), 'at': DateTime.now().millisecondsSinceEpoch, 'floor': 'G', 'type': 'st', 'no': '', 'furn': mode == 'f', 'price': 0, 'mo': 0, 'note': '', 'booked': false}); ss(() {}); up(); }, child: Text('➕ شقة جديدة في ${_vt(v)}')),
           ]))),
         ]);
       });

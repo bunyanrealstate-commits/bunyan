@@ -80,6 +80,26 @@ class Upd {
     final f = fl['${a['floor']}'] ?? '';
     return f.isEmpty ? ty : '$ty – $f';
   }
+  /// 🗄 الأرشيف (arc) جوه نفس ملف الأبديت — فبيتزامن معاه. {at, v} فيلا كاملة أو {at, a, v} شقة + بيانات فيلتها
+  static List _arc(Map d) => (d['arc'] is List) ? d['arc'] as List : (d['arc'] = <dynamic>[]);
+  static void arcVilla(Map d, Map v) { (d['villas'] as List).remove(v); _arc(d).insert(0, <String, dynamic>{'at': DateTime.now().millisecondsSinceEpoch, 'v': v}); }
+  static void arcUnit(Map d, Map v, Map a) {
+    (v['units'] as List).remove(a);
+    _arc(d).insert(0, <String, dynamic>{'at': DateTime.now().millisecondsSinceEpoch, 'a': a, 'v': <String, dynamic>{for (final k in ['id', 'name', 'zone', 'vno', 'area', 'loc', 'note']) if (v[k] != null) k: v[k]}});
+  }
+  /// بيرجّع: الفيلا لأول القايمة، والشقة لفيلتها (ولو فيلتها في الأرشيف أو اتمسحت بتتعمل من بياناتها)
+  static void arcBack(Map d, Map e) {
+    _arc(d).remove(e);
+    final V = (d['villas'] is List) ? d['villas'] as List : (d['villas'] = <dynamic>[]);
+    final v = e['v'] as Map, a = e['a'];
+    final have = V.cast<Map>().where((x) => x['id'] == v['id']).firstOrNull;
+    final us = a == null ? lst(v['units']) : [a];
+    if (have == null) { V.insert(0, a == null ? v : <String, dynamic>{...v, 'units': <dynamic>[a]}); return; }
+    final L = (have['units'] is List) ? have['units'] as List : (have['units'] = <dynamic>[]);
+    for (final u in us) { if (!L.any((x) => (x as Map)['id'] == (u as Map)['id'])) L.add(u); }
+    if (have['img'] == null && v['img'] != null) have['img'] = v['img'];
+    L.sort((x, y) { final p = int.tryParse('${(x as Map)['no']}') ?? 999, q = int.tryParse('${(y as Map)['no']}') ?? 999; return p.compareTo(q); });
+  }
   /// 🏢 جدول الشقق الفاضية: النوع لوحده (الدور ليه خانة لوحده) — لو الوصف مكتوب بنشيل منه الدور
   static String floorEn(dynamic f) => const {'G': 'Ground', '1': '1st', '2': '2nd', '3': '3rd', 'R': 'Roof'}['$f'] ?? '—';
   static String tbType(Map a) {

@@ -83,6 +83,36 @@ void main() {
     await show(UpdTable(D));
     expect(find.text('FURNISHED UNITS'), findsOneWidget); expect(find.text('0528091984'), findsOneWidget);
   });
+  // 🗄 اللي يتشال من الأبديت يروح الأرشيف ويرجع
+  test('الأرشيف: فيلا وشقة رايح جاي', () {
+    final d = jsonDecode('{"villas":[{"id":"v1","name":"A","img":"x","units":[{"id":"a1","no":"1"},{"id":"a2","no":"2"}]},{"id":"v2","name":"B","units":[]}]}') as Map<String, dynamic>;
+    final v1 = d['villas'][0] as Map; Upd.arcUnit(d, v1, v1['units'][0] as Map);
+    expect(v1['units'].length, 1); expect(d['arc'].length, 1);
+    Upd.arcVilla(d, v1); expect(d['villas'].length, 1); expect(d['arc'].length, 2);
+    final e = jsonDecode(jsonEncode(d)) as Map<String, dynamic>; // بعد الحفظ والفتح
+    Upd.arcBack(e, e['arc'][1] as Map); expect(e['villas'][0]['units'].length, 1); // الشقة رجعت وفيلتها لسه في الأرشيف
+    Upd.arcBack(e, e['arc'][0] as Map); expect(e['arc'], isEmpty); expect(e['villas'].length, 2);
+    expect([for (final u in e['villas'][0]['units']) u['no']], ['1', '2']); expect(e['villas'][0]['img'], 'x');
+  });
+  testWidgets('الأرشيف من الشاشة', (t) async {
+    SharedPreferences.setMockInitialValues({'bny_upd_u': jsonEncode({'at': 1, 'villas': [{'id': 'v1', 'name': '', 'zone': 'Zone 51', 'units': [{'id': 'a1', 'no': '8', 'type': 'st', 'floor': '1', 'price': 23000}]}]})});
+    await Store.I.initTest(<String, dynamic>{'units': [], 'groups': []});
+    t.view.physicalSize = const Size(1080, 2340); t.view.devicePixelRatio = 2.625; addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(theme: bunyanTheme(), home: const UpdPage())); await t.pumpAndSettle();
+    await t.tap(find.text('فيلا Zone 51')); await t.pumpAndSettle();
+    await t.tap(find.text('🗄 للأرشيف')); await t.pumpAndSettle();
+    expect(find.text('🏡 فيلا Zone 51'), findsNothing);
+    await t.pageBack(); await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('الأرشيف'), 200, scrollable: find.byType(Scrollable).first); await t.pumpAndSettle();
+    await t.tap(find.text('الأرشيف')); await t.pumpAndSettle();
+    expect(find.text('🏡 فيلا Zone 51'), findsOneWidget);
+    await t.tap(find.text('رجّعها الأبديت')); await t.pumpAndSettle();
+    expect(find.textContaining('الأرشيف فاضي'), findsOneWidget);
+    await t.pageBack(); await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('فيلا Zone 51'), -200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('فيلا Zone 51'), findsOneWidget);
+    await t.pump(const Duration(seconds: 6));
+  });
   test('اسم الفيلا ورقمها والصورة', () {
     expect(Upd.vName({'name': 'VILLA AL RASHED 44'}), 'VILLA AL RASHED'); expect(Upd.vNo({'name': 'VILLA AL RASHED 44'}), '44');
     expect(Upd.vName({'name': 'Villa al bariki'}), 'Villa al bariki'); expect(Upd.vNo({'name': 'Villa al bariki'}), ''); expect(Upd.vNo({'name': 'x 4', 'vno': '12'}), '12');
