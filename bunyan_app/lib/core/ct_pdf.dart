@@ -37,13 +37,13 @@ class CtPdf {
     if (_h != null) return;
     Future<pw.Font> g(String p) async => pw.Font.ttf(await loader!(p));
     _fb = [await g('fonts/PlexArabic-500.ttf')];
-    _f = await g('assets/fonts/ct-400.ttf'); _m = await g('assets/fonts/ct-600.ttf'); _b = await g('assets/fonts/ct-700.ttf'); _h = await g('assets/fonts/ct-head.ttf');
+    _f = await g('assets/fonts/ct-600.ttf'); _m = await g('assets/fonts/ct-700.ttf'); // أسامة: «الخط باهت خالص ومش باين» — كله أتخن وأسود _b = await g('assets/fonts/ct-700.ttf'); _h = await g('assets/fonts/ct-head.ttf');
   }
   static String _t(dom.Element e) => e.text.replaceAll('\u00a0', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
   static bool _isAr(String s) => _ar.hasMatch(s);
   static pw.TextDirection _dir(String s) => _isAr(s) ? pw.TextDirection.rtl : pw.TextDirection.ltr;
   // ألوان الشكل اللي أسامه اختاره (29 ديسمبر 2026)
-  static const ink = PdfColor.fromInt(0xFF23252B), navy = PdfColor.fromInt(0xFF1F2F4D), gold = PdfColor.fromInt(0xFFB08D3C), line = PdfColor.fromInt(0xFFD9C9A0), cream = PdfColor.fromInt(0xFFF8F4EA), mute = PdfColor.fromInt(0xFF6B675C), num_ = PdfColor.fromInt(0xFF8D6D24);
+  static const ink = PdfColor.fromInt(0xFF000000), navy = PdfColor.fromInt(0xFF14213D), gold = PdfColor.fromInt(0xFF94701F), line = PdfColor.fromInt(0xFFB08D3C), cream = PdfColor.fromInt(0xFFF8F4EA), mute = PdfColor.fromInt(0xFF000000), num_ = PdfColor.fromInt(0xFF6B4F12);
 
   /// مقاس من التصميم (بكسل) ← نقط، × مقاس الصفحة الحالي
   static double _s = 1;
