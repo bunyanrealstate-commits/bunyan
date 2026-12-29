@@ -25,6 +25,8 @@ import 'theme.dart';
 import 'dialogs.dart';
 import 'shell.dart';
 import 'lease_edit.dart';
+import 'dups.dart';
+import '../core/dups.dart';
 
 /// 📝 عقد العميل — نفس تبويب «عقد العميل» في بنيان القديم:
 /// مفروش/فاضي • لغة بيانات العميل • املا من صورة الهوية والرقم • تعبئة من عقد قائم • المؤجر/المستأجر/الإيجار
@@ -627,7 +629,7 @@ class _CtState extends State<ContractPage> {
       ]));
     }
     final t = _c(k); final ltr = num || k == 'ph' || k == 'tid' || k == 'lid' || k == 'cq';
-    return Padding(padding: const EdgeInsets.only(bottom: 8), child: Focus(
+    final w = Padding(padding: const EdgeInsets.only(bottom: 8), child: Focus(
       skipTraversal: true,
       onFocusChange: (on) {
         if (on) { _editing = k; if (t.selection.baseOffset <= 0) t.selection = TextSelection.collapsed(offset: t.text.length); } // المؤشر في آخر الكلام
@@ -644,6 +646,9 @@ class _CtState extends State<ContractPage> {
       onChanged: (x) { final had = x.isNotEmpty; _deb?.cancel(); _deb = Timer(const Duration(milliseconds: 700), () => _set(k, t.text)); if (had != (str(f[k]).isNotEmpty)) setState(() {}); },
       onSubmitted: (x) { _deb?.cancel(); _set(k, x); }, onTapOutside: (_) { FocusManager.instance.primaryFocus?.unfocus(); _deb?.cancel(); _set(k, t.text); }, onEditingComplete: () { _deb?.cancel(); _set(k, t.text); _nextField(); },
     )));
+    // ✍️ ينبهك وانت بتكتب لو الموبايل أو الهوية متسجلين عند حد تاني
+    if (k != 'ph' && k != 'tid') return w;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [w, DupHint(Listenable.merge([t, _c('tn'), _c('tid')]), () => Dup.live(S, k, t.text, name: _c('tn').text, tid: _c('tid').text))]);
   }
 
   /// ✓ في الكيبورد: يثبّت اللي اتكتب وينقل على الخانة اللي بعدها (يعدّي الزراير) — لو مفيش، يقفل الكيبورد
@@ -1181,11 +1186,13 @@ class _CtWriteState extends State<CtWritePage> {
         if (ar && en) const SizedBox(height: 4),
         if (en) _tf(r.en, ltr: true, bold: true, max: 2, h: 'Row name'),
       ]);
+  String _cv(String k) { for (final r in rows) { final x = r.v[k]; if (x != null) return x.text; } return str(f[k]); }
   Widget _cellVal(_WRow r) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final e in r.v.entries) Padding(padding: const EdgeInsets.only(bottom: 4), child: Row(children: [
           if (r.k == '@dates') SizedBox(width: 54, child: Text(e.key == 'st' ? 'البداية' : 'النهاية', style: const TextStyle(fontSize: 11.5, color: kMuted, fontWeight: FontWeight.w700))),
           Expanded(child: _tf(e.value, ltr: ['lid', 'tid', 'ph'].contains(e.key), h: 'اكتب هنا')),
         ])),
+        for (final e in r.v.entries) if (e.key == 'ph' || e.key == 'tid') DupHint(e.value, () => Dup.live(S, e.key, e.value.text, name: _cv('tn'), tid: _cv('tid'))),
       ]);
 
   @override

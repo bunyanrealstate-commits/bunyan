@@ -535,6 +535,14 @@ class Tr {
   'الجاية': 'Next',
   'عليك': 'You owe',
   'بعد كده': 'After that',
+  'مفيش حاجة متكررة': "Nothing repeated",
+  'لقيت حاجة متكررة': "Found something repeated",
+  'حاجات متكررة': "Repeated items",
+  'راجعها، ممكن تكون اتكتبت غلط. أنا ما غيّرتش حاجة.': "Check it, it may be a typing mistake. Nothing was changed.",
+  'احفظ برضه': "Save anyway",
+  'افتح الاستديو': "Open studio",
+  'عادي، مش غلط': "It's fine",
+  'حاجات متكررة محتاجة مراجعة': "repeated items to check",
   'المستأجر': 'Tenant',
   };
 }

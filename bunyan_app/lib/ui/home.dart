@@ -5,6 +5,7 @@ import '../core/store.dart';
 import '../core/engine.dart';
 import '../core/js.dart';
 import 'theme.dart';
+import 'dups.dart';
 import 'skins.dart';
 import 'shell.dart';
 import 'units.dart';
@@ -131,12 +132,13 @@ class HomePage extends StatelessWidget {
     if (Skin.id == 'ps') {
       return ListView(padding: const EdgeInsets.only(bottom: 90), children: [
         Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 14), child: SkinHero(e)),
-        Container(padding: const EdgeInsets.fromLTRB(10, 14, 14, 0), decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(26))), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [StudioStepsCard(e), _Renew(e), UnitProfitCard(e), MyStudiosCard(e), MoreDetails(children: [...moneyW, ...rest.skip(1)]), rest.first])),
+        Container(padding: const EdgeInsets.fromLTRB(10, 14, 14, 0), decoration: const BoxDecoration(color: kBg, borderRadius: BorderRadius.vertical(top: Radius.circular(26))), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const DupBar(), StudioStepsCard(e), _Renew(e), UnitProfitCard(e), MyStudiosCard(e), MoreDetails(children: [...moneyW, ...rest.skip(1)]), rest.first])),
       ]);
     }
     if (!Skin.classic) {
       // الأشكال الجديدة: الصفحة قصيرة — الأرقام فوق في الكارت، والباقي في «كل التفاصيل»
       return ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 96), children: [
+        const DupBar(),
         SkinHero(e),
         const SizedBox(height: 10),
         StudioStepsCard(e),
@@ -148,6 +150,7 @@ class HomePage extends StatelessWidget {
       ]);
     }
     return ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 96), children: [
+      const DupBar(),
       const HeroScene(),
       const SizedBox(height: 12),
       rest.first,

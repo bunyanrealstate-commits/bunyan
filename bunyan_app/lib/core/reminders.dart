@@ -10,6 +10,7 @@ import 'store.dart';
 import 'engine.dart';
 import 'build.dart';
 import 'daily.dart';
+import 'dups.dart';
 
 class Rem {
   static final _n = FlutterLocalNotificationsPlugin();
@@ -142,6 +143,8 @@ class Rem {
         fires.add([at.millisecondsSinceEpoch, '🔴 ${od.length} متأخر — ${_f(sum)}', body]);
       }
     }
+    // 🔁 متكرر لسه ما اتراجعش: إشعار 9 الصبح لحد ما يتصلح أو تقول «عادي»
+    if (!kHakim) { try { final dl = Dup.find(Store.I.S); if (dl.isNotEmpty) { for (var i = 0; i < 3; i++) { final at = DateTime(t0.year, t0.month, t0.day + i, 9).millisecondsSinceEpoch; if (at > now) fires.add([at, dl.length == 1 ? '🔁 ${dl.first.t}' : '🔁 ${dl.length} حاجات متكررة', dl.take(4).map((x) => '• ${dl.length == 1 ? '' : '${x.t}: '}${x.l.join(' + ')}').join('\n')]); } } } catch (_) {} }
     for (final x in it) {
       final d = DateTime.tryParse(str(x['d'])); if (d == null) continue;
       for (final o in lst(x['offs'])) {

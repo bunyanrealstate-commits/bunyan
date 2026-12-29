@@ -7,6 +7,8 @@ import '../core/actions.dart';
 import '../core/js.dart';
 import 'theme.dart';
 import 'dialogs.dart';
+import 'dups.dart';
+import '../core/dups.dart';
 
 /// عقد مستأجر جديد / تعديل — نفس شاشة «📄 عقد مستأجر جديد» في القديم
 class LeaseEdit extends StatefulWidget {
@@ -120,9 +122,12 @@ class _LeaseEditState extends State<LeaseEdit> {
       body: ListView(padding: const EdgeInsets.all(14), children: [
         _tf('tenant', Tr.t('اسم المستأجر'), (v) => f.tenant = v),
         _tf('phone', Tr.t('واتساب المستأجر (مع كود الدولة)'), (v) => f.phone = v, ltr: true, hint: '9715xxxxxxxx'),
+        _dup('ph', 'phone'),
         Row(children: [Expanded(child: _tf('tid', Tr.t('🪪 رقم الهوية (للعقد)'), (v) => f.tid = v)), const SizedBox(width: 8), Expanded(child: _tf('nat', Tr.t('الجنسية'), (v) => f.nat = v))]),
+        _dup('tid', 'tid'),
         _h(Tr.t('مدة العقد والإيجار')),
         _date(Tr.t('بداية العقد'), f.start, locked ? null : (v) => _set('start', v)),
+        if (_busy != null) DupLine(_busy!),
         _tf('cmo', Tr.t('مدة العقد (بالشهور)'), (v) => _set('cmo', v), num: true),
         Wrap(spacing: 6, children: [for (final x in [[1, Tr.t('شهر')], [2, Tr.t('شهرين')], [3, Tr.t('3 شهور')], [6, Tr.t('6 شهور')], [12, Tr.t('سنة')]]) ActionChip(label: Text('${x[1]}'), onPressed: () { c['cmo']!.text = '${x[0]}'; _set('cmo', '${x[0]}'); })]),
         const SizedBox(height: 8),
@@ -154,6 +159,7 @@ class _LeaseEditState extends State<LeaseEdit> {
         _h(Tr.t('الشيكات')),
         CheckboxListTile(value: f.chqOn, onChanged: (v) => setState(() { f.chqOn = v ?? false; _renum(true); }), title: Text(edit ? Tr.t('إعادة كتابة الشيكات من الجدول (يمسح شيكاتي الحالية)') : Tr.t('شيك لكل دفعة قادمة (ضمان — للعلم فقط ولا يغيّر الحسابات)')), controlAffinity: ListTileControlAffinity.leading, contentPadding: EdgeInsets.zero),
         if (f.chqOn) _tf('cno', Tr.t('رقم أول شيك (الباقي بيتعدّ لوحده)'), (v) => setState(() { f.cno = v; _renum(true); })),
+        if (f.chqOn) _dup('cq', 'cno'),
         _h(Tr.t('التأمين المسترد')),
         DropdownButtonFormField<String>(value: f.dk, decoration: InputDecoration(labelText: Tr.t('نوع التأمين'), border: OutlineInputBorder()),
           items: [DropdownMenuItem(value: '', child: Text(Tr.t('بدون تأمين'))), DropdownMenuItem(value: 'chq', child: Text(Tr.t('شيك ضمان بدون تاريخ'))), DropdownMenuItem(value: 'cash', child: Text(Tr.t('تأمين نقدي')))],
@@ -170,9 +176,18 @@ class _LeaseEditState extends State<LeaseEdit> {
     ));
   }
 
+  String get _lid => edit ? str(objs(widget.u['leases'])[widget.k!]['id']) : '';
+  String? get _busy => Dup.busy(Act.unit(str(widget.u['id'])) ?? widget.u, f.start, f.cmo, lid: _lid);
+  String? _live(String k, String ck) => Dup.live(Store.I.S, k, c[ck]!.text, name: c['tenant']!.text, tid: c['tid']!.text, lid: _lid);
+  /// ✍️ ينبهك تحت الخانة وانت بتكتب لو الرقم متسجل عند مستأجر تاني
+  Widget _dup(String k, String ck) => DupHint(Listenable.merge([c[ck]!, c['tenant']!, c['tid']!]), () => _live(k, ck));
+
   Future<void> _save() async {
     final err = LeaseSave.validate(f, edit: edit);
     if (err != null) { toast(context, err); return; }
+    final w = [_live('ph', 'phone'), _live('tid', 'tid'), if (f.chqOn) _live('cq', 'cno'), _busy].whereType<String>().toList();
+    if (w.isNotEmpty && !await confirmDlg(context, '⚠️ ${w.join('\n')}\n\nتحفظ برضه؟', ok: Tr.t('احفظ برضه'))) return;
+    if (!mounted) return;
     final u = Act.unit(str(widget.u['id'])) ?? widget.u;
     final L = LeaseSave.save(Store.I.S, u, widget.k, f, uid: Act.uid, now: Act.now());
     await Store.I.save(log: edit ? '✏️ عدّلت عقد ${str(L['tenant'])} — ${str(u['name'])}' : '📄 عقد جديد: ${str(L['tenant'])} — ${str(u['name'])}');

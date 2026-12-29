@@ -25,6 +25,7 @@ import 'ai_bot.dart';
 import 'skins.dart';
 import 'tabs.dart';
 import 'expenses.dart';
+import 'dups.dart';
 import '../core/native.dart';
 import '../core/updater.dart';
 import '../core/build.dart';
@@ -72,12 +73,14 @@ class _ShellState extends State<Shell> {
     Future.delayed(const Duration(seconds: 5), () => Updater.check());
     Future.delayed(const Duration(seconds: 3), () => Rem.schedule());
     Store.I.addListener(Rem.later); // تنبيهات الموبايل تتجدد مع أي تعديل أو أرقام جديدة (حكيم)
+    Store.I.addListener(_dup); Future.delayed(const Duration(seconds: 6), _dup); // 🔁 متكرر جديد
     Future.delayed(const Duration(seconds: 4), () => HQ.maybeShow());
     WidgetsBinding.instance.addObserver(_life);
     // نسخة حكيم: بتشوف أرقام أسامه الجديدة كل دقيقة
     if (kHakim) _hkT = Timer.periodic(const Duration(seconds: 60), (_) { if (Store.I.linked && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) Store.I.sync(); });
   }
   Timer? _hkT;
+  void _dup() { DupWatch.check(() => context, () => mounted); }
   late final _life = _Life(() { HQ.maybeShow(); Native.takeLink().then((ok) { if (!ok && Store.I.linked) Store.I.sync(); }); Updater.check(force: Updater.needPerm || Updater.state.value != null).then((m) { if (m != null && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m))); }); });
   void _r() { if (mounted) setState(() {}); }
   bool _dOpen = false;
@@ -95,7 +98,7 @@ class _ShellState extends State<Shell> {
     ));
   }
   @override
-  void dispose() { Store.I.removeListener(_r); Store.I.removeListener(Rem.later); Ws.I.removeListener(_r); Shell.tabN.removeListener(_r); WidgetsBinding.instance.removeObserver(_life); _hkT?.cancel(); super.dispose(); }
+  void dispose() { Store.I.removeListener(_r); Store.I.removeListener(Rem.later); Store.I.removeListener(_dup); Ws.I.removeListener(_r); Shell.tabN.removeListener(_r); WidgetsBinding.instance.removeObserver(_life); _hkT?.cancel(); super.dispose(); }
 
   double _dir = 0;
   Offset? _p0; DateTime _t0 = DateTime(2000); bool _hs = false;
