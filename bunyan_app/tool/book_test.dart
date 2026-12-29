@@ -12,4 +12,5 @@ void main() {
   final A = mk(), a = A['units'][0] as Obj; Book.add(A, a, id: 'b', who: '', a: 500, d: td, today: td, now: now); Book.cancel(A, a, refund: true); ok(cash(A) == 1000, 'إلغاء ورجّع العربون');
   Book.add(A, a, id: 'c', who: '', a: 500, d: td, today: td, now: now); Book.cancel(A, a, refund: false); ok(cash(A) == 1500 && Book.of(A, a).isEmpty, 'إلغاء والعربون فضل معاه');
   ok(Ct.tri('عبدالحكيم احمد عبدالحكيم احمد الرفاعى') == 'عبدالحكيم احمد الرفاعى' && Ct.tri('عبد الله محمد علي حسن') == 'عبد الله محمد حسن' && Ct.tri('Abdelhakeem Ahmed Abdelhakeem Ahmed Elrefaiei') == 'Abdelhakeem Ahmed Elrefaiei' && Ct.tri('حسن علي') == 'حسن علي', 'اسم المؤجر ثلاثي');
+  final l = [{'a': 1}, {'a': 2}]; ok(rmRow(l, objs(l).last) && l.length == 1 && l.first['a'] == 1, 'مسح صف من الحسابات بيمسحه فعلاً');
 }

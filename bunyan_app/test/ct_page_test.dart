@@ -17,7 +17,7 @@ void main() {
   testWidgets('عقد كامل من الشاشة', (t) async {
     final S = Store.I.S; S['wab'] = '971500000001'; S.remove('ctph'); S['ctArc'] = <dynamic>[];
     S['ct'] = <String, dynamic>{'lang': 'en', 'tpl': 'a', 'f': <String, dynamic>{'ll': 'Owner', 'tn': 'Test Tenant', 'tid': '1', 'ph': '0500000000', 'sub': 'Studio 7', 'st': '2027-01-01'}};
-    t.view.physicalSize = const Size(1080, 5200); t.view.devicePixelRatio = 3; addTearDown(t.view.reset); // عرض 360
+    t.view.physicalSize = const Size(1080, 7800); t.view.devicePixelRatio = 3; addTearDown(t.view.reset); // عرض 360
     await t.pumpWidget(MaterialApp(home: Directionality(textDirection: TextDirection.rtl, child: Scaffold(body: ContractPage(inTab: true)))));
     await t.pump(const Duration(milliseconds: 300)); expect(t.takeException(), isNull);
     final f = Ct.F(S); expect(f['lph'], '0500000001');

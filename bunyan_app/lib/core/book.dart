@@ -12,7 +12,12 @@ class Book {
     _l(S).add(x); return x;
   }
   /// اتلغى: رجّعت العربون (بيتشال من الرصيد) أو فضل معاك
-  static void cancel(Obj S, Obj u, {required bool refund}) { for (final a in of(S, u)) { if (refund) { _l(S).remove(a); } else { a['k'] = 'bookk'; a['w'] = '${str(a['w'])} (الحجز اتلغى والعربون فضل معاك)'; } } }
+  static void cancel(Obj S, Obj u, {required bool refund}) {
+    if (refund) { _rm(S, u); return; }
+    for (final a in of(S, u)) { a['k'] = 'bookk'; a['w'] = '${str(a['w'])} (الحجز اتلغى والعربون فضل معاك)'; }
+  }
+  // objs() بترجع غلاف جديد لكل صف، فـ remove(a) مابتلاقيهوش — بنشيل بالشرط
+  static void _rm(Obj S, Obj u) => _l(S).removeWhere((x) => x is Map && x['k'] == 'book' && x['u'] == u['id']);
   /// العقد اتسجّل وأول دفعة اتحسبت كاملة
-  static void use(Obj S, Obj u) { for (final a in of(S, u)) { _l(S).remove(a); } }
+  static void use(Obj S, Obj u) => _rm(S, u);
 }

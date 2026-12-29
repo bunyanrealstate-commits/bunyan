@@ -203,7 +203,7 @@ class _AccState extends State<AccountsPage> {
   }
   Future<void> _unhold(Obj a) async {
     if (!await confirmDlg(context, 'الحجز اتلغى والـ ${money(-n0(a['a']))} رجعوا للرصيد؟', ok: Tr.t('أيوه رجعوا'))) return;
-    (S['adj'] as List).remove(a); await Store.I.save(log: '↩️ إلغاء حجز استديو ${money(-n0(a['a']))}');
+    rmRow(S['adj'], a); await Store.I.save(log: '↩️ إلغاء حجز استديو ${money(-n0(a['a']))}');
     if (mounted) setState(() {});
   }
 
@@ -220,7 +220,7 @@ class _AccState extends State<AccountsPage> {
 
   Future<void> _delAdj(Obj a) async {
     if (!await confirmDlg(context, 'تمسح «${str(a['w'])}»؟', ok: Tr.t('امسح'))) return;
-    (S['adj'] as List).remove(a);
+    rmRow(S['adj'], a);
     // 🔁 التحويل ليه طرفين: لما يتمسح، الطرف التاني (والقيد في فلوسي الخاصة) يتمسح معاه
     if (truthy(a['ref'])) { (S['adj'] as List).removeWhere((x) => x is Map && x['ref'] == a['ref']); final tx = S['tx']; if (tx is List) tx.removeWhere((x) => x is Map && x['ref'] == a['ref']); }
     await Store.I.save(log: '🗑 مسحت ${str(a['w'])}');
@@ -241,7 +241,7 @@ class _AccState extends State<AccountsPage> {
 
   Future<void> _delDep(Obj d) async {
     if (!await confirmDlg(context, 'تمسح تأمين «${str(d['w'])}»؟', ok: Tr.t('امسح'))) return;
-    (S['dep'] as List).remove(d); await Store.I.save(log: '🗑 حذفت تأمين ${str(d['w'])}');
+    rmRow(S['dep'], d); await Store.I.save(log: '🗑 حذفت تأمين ${str(d['w'])}');
     if (mounted) setState(() {});
   }
 

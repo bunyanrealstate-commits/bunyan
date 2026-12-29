@@ -46,7 +46,7 @@ class _TrashPageState extends State<TrashPage> {
         final i = n0(p['i']).toInt(); l.insert(i.clamp(0, l.length), o);
       }
     }
-    (S['trash'] as List).remove(r);
+    rmRow(S['trash'], r);
     await Store.I.save(log: '↩ رجّعت من السلة: ${str(r['l'])}');
     if (mounted) { setState(() {}); toast(context, Tr.t('↩ رجع')); }
   }

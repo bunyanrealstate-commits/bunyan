@@ -125,7 +125,7 @@ class LeaseSave {
     final dep = (S['dep'] as List?) ?? (S['dep'] = <dynamic>[]);
     Obj? d = objs(dep).where((x) => x['lid'] == L['id'] && !truthy(x['r'])).firstOrNull ?? objs(dep).where((x) => x['lid'] == L['id']).firstOrNull;
     final mode = f.dk; final amt = (f.da ?? 0) > 0 ? f.da! : n(L['rent']);
-    if (mode.isEmpty) { if (d != null && !truthy(d['r'])) dep.remove(d); }
+    if (mode.isEmpty) { if (d != null && !truthy(d['r'])) rmRow(dep, d); }
     else if (d != null && !truthy(d['r'])) {
       final wa = truthy(d['mode']) ? str(d['mode']) : 'cash';
       d['mode'] = mode; d['a'] = _num(amt); d['no'] = f.dno.trim(); d['w'] = str(L['tenant']).isEmpty ? d['w'] : L['tenant'];
