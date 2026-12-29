@@ -22,7 +22,9 @@ class CtPick {
   /// رقم الهوية الإماراتية آخر رقم فيه للمراجعة: بيمسك أي رقم اتكتب غلط
   static bool luhn(String k) { final d = _d(k); if (d.length != 15) return false; var s = 0; for (var i = 0; i < 15; i++) { var x = int.parse(d[14 - i]); if (i.isOdd) { x *= 2; if (x > 9) x -= 9; } s += x; } return s % 10 == 0; }
 
-  static String name(Obj S, Map p) { final a = Ct.cl(S) == 'ar' ? str(p['ar']) : str(p['en']); return a.isNotEmpty ? a : str(p[Ct.cl(S) == 'ar' ? 'en' : 'ar']); }
+  /// بيانات العقد مكتوبة عربي ولا إنجليزي؟ عقد اللغتين بيمشي على لغة اسم المستأجر، علشان كل الخانات تبقى بلغة واحدة
+  static bool arabic(Obj S) { final l = Ct.cl(S); if (l != 'bi') return l == 'ar'; final f = Ct.F(S); for (final k in ['tn', 'nat']) { if (str(f[k]).trim().isNotEmpty) return ar(f[k]); } return !Ct.en(S); }
+  static String name(Obj S, Map p) { final q = arabic(S); final a = str(p[q ? 'ar' : 'en']); return a.isNotEmpty ? a : str(p[q ? 'en' : 'ar']); }
 
   static void setLL(Obj S, Map p) {
     final c = Ct.ct(S), f = Ct.F(S); final other = _d(f['lid']) != _d(p['lid']);
@@ -50,16 +52,16 @@ class CtPick {
     final m = RegExp(r'^(.+?) (\d+) (?:رقم|استديو) (\d+)$').firstMatch(n);
     if (m != null) return (ar: 'استديو$fu رقم ${m[3]} فيلا ${m[1]} رقم ${m[2]}', en: '${fe}Studio No. ${m[3]}, Villa ${e(m[1]!)} ${m[2]}');
     final b = RegExp(r'^(.+?) الاستديو (.+)$').firstMatch(n);
-    if (b != null) return (ar: 'استديو$fu فيلا ${b[1]} الاستديو ${b[2]}', en: '${e(b[2]!)} ${fe}Studio, Villa ${e(b[1]!)}');
+    if (b != null) return (ar: 'الاستديو ${b[2]}${furnished ? ' المفروش' : ''}، فيلا ${b[1]}', en: '${e(b[2]!)} ${fe}Studio, Villa ${e(b[1]!)}');
     return (ar: 'استديو$fu $n', en: '${fe}Studio, ${e(n)}');
   }
   /// الاستديوهات (الفاضي الأول) وبعدها اللي كتبته في عقود قبل كده. u = اسم الاستديو، t = النص اللي هيتكتب
-  static List<Map<String, dynamic>> subjects(Obj S) {
-    final a = Ct.cl(S) == 'ar', fu = Ct.tpl(S) != 'b'; final td = today(); final out = <Map<String, dynamic>>[];
+  static List<Map<String, dynamic>> subjects(Obj S, {bool? arab}) {
+    final a = arab ?? arabic(S), fu = Ct.tpl(S) != 'b'; final td = today(); final out = <Map<String, dynamic>>[];
     for (final u in objs(S['units'])) { final s = subject(u['name'], furnished: fu); final on = objs(u['leases']).any((L) => !truthy(L['exit']) && Engine.lend(L).isAfter(td)); out.add({'u': str(u['name']), 't': a ? s.ar : s.en, 'ar': s.ar, 'en': s.en, 'free': !on}); }
     out.sort((x, y) => (x['free'] == true ? 0 : 1).compareTo(y['free'] == true ? 0 : 1));
     final seen = {for (final x in out) ...[Ct.nz(str(x['ar'])), Ct.nz(str(x['en']))]};
-    for (final e in objs(S['ctArc'])) { final t = str(e['sub']).trim(); if (t.isEmpty || !seen.add(Ct.nz(t))) continue; out.add({'u': '', 't': t, 'su': str(e['subU'])}); }
+    for (final e in objs(S['ctArc'])) { final t = str(e['sub']).trim(); if (t.isEmpty || ar(t) != a || !seen.add(Ct.nz(t))) continue; out.add({'u': '', 't': t, 'su': str(e['subU'])}); }
     return out;
   }
   static void setSub(Obj S, String text, [Map? p]) {

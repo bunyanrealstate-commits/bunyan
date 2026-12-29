@@ -42,8 +42,12 @@ Future<Map<String, dynamic>?> pickLandlord(BuildContext context) => _sheet(conte
 
 /// 🏠 موضوع الإيجار: اختار الاستديو، عدّل في الكلام لو حبيت، وحطه في العقد. بيرجع (النص، الاختيار)
 Future<(String, Map<String, dynamic>?)?> pickSubject(BuildContext context, String cur) {
-  final t = TextEditingController(text: cur); Map<String, dynamic>? sel; final l = CtPick.subjects(Store.I.S);
+  final t = TextEditingController(text: cur); Map<String, dynamic>? sel; var arab = CtPick.arabic(Store.I.S); var l = CtPick.subjects(Store.I.S, arab: arab);
   return _sheet(context, (ctx, ss) {
+    // 🌐 عربي / English: بيبدأ بلغة باقي العقد
+    Widget lg(String n, bool v) => Expanded(child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => ss(() {
+      if (arab == v) return; arab = v; final u = str(sel?['u']); final same = sel != null && t.text.trim() == str(sel!['t']); l = CtPick.subjects(Store.I.S, arab: v); sel = u.isEmpty ? null : l.where((x) => x['u'] == u).firstOrNull; if (same && sel != null) t.text = str(sel!['t']);
+    }), child: Container(padding: const EdgeInsets.symmetric(vertical: 8), alignment: Alignment.center, decoration: BoxDecoration(color: arab == v ? kAc : Colors.transparent, borderRadius: BorderRadius.circular(10)), child: Text(n, style: TextStyle(fontWeight: FontWeight.w700, color: arab == v ? Colors.white : kMuted)))));
     Widget row(Map<String, dynamic> x) { final on = identical(sel, x); final u = str(x['u']).replaceAll(RegExp(r'\s*\([^)]*\)'), ''); return Padding(padding: const EdgeInsets.only(top: 7), child: Material(color: on ? const Color(0xFFE3F4F1) : Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: on ? kAc : const Color(0xFFE3E8EE), width: on ? 1.6 : 1)), child: InkWell(borderRadius: BorderRadius.circular(14),
       onTap: () => ss(() { sel = x; t.value = TextEditingValue(text: str(x['t']), selection: TextSelection.collapsed(offset: str(x['t']).length)); }),
       child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10), child: Row(children: [
@@ -55,6 +59,7 @@ Future<(String, Map<String, dynamic>?)?> pickSubject(BuildContext context, Strin
     return Column(mainAxisSize: MainAxisSize.min, children: [
       Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 4), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _title(ctx, 'موضوع الإيجار'),
+        Container(margin: const EdgeInsets.only(bottom: 9), padding: const EdgeInsets.all(3), decoration: BoxDecoration(color: const Color(0xFFE6EBF0), borderRadius: BorderRadius.circular(13)), child: Row(children: [lg('عربي', true), lg('English', false)])),
         TextField(controller: t, minLines: 1, maxLines: 3, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600), decoration: InputDecoration(hintText: 'اختار من تحت، أو اكتب هنا', border: const OutlineInputBorder(), filled: true, fillColor: Colors.white, suffixIcon: IconButton(tooltip: 'امسح', icon: const Icon(Icons.close, size: 18), onPressed: () => ss(() { t.clear(); sel = null; })))),
         const SizedBox(height: 9),
         FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)), onPressed: () => Navigator.pop(ctx, (t.text.trim(), sel)), child: const Text('حطه في العقد', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5))),

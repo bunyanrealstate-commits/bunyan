@@ -17,7 +17,10 @@ void main(List<String> a) {
   Ct.ct(S)['cl'] = 'ar'; t('العقد العربي بالاسم العربي', CtPick.name(S, l[0]) == 'عمر علي'); Ct.ct(S)['cl'] = 'bi';
   CtPick.saveLL(S, {...l[0], 'x': true}, () => 'n'); t('حذف مؤجر', CtPick.landlords(S).length == 1);
   CtPick.saveLL(S, {'id': '', 'lid': x1, 'ar': 'عمر علي حسن', 'en': ''}, () => 'n'); t('إضافة مؤجر', CtPick.landlords(S).any((p) => p['ar'] == 'عمر علي حسن'));
-  final s = CtPick.subjects(S); t('الفاضي الأول، واللي اتكتب قبل كده من غير تكرار', s[0]['free'] == true && s.length == 4 && s[1]['t'] == 'Furnished Studio No. 2, Villa Al Mosabi 8');
+  Ct.ct(S)['lang'] = 'ar'; t('عقد اللغتين ببيانات عربي: المؤجر والموضوع عربي', CtPick.name(S, l[0]) == 'عمر علي' && CtPick.ar(CtPick.subjects(S)[0]['t']));
+  Ct.F(S)['tn'] = 'John'; t('المستأجر إنجليزي ⇒ الباقي إنجليزي', CtPick.name(S, l[0]) == 'Omar Ali' && !CtPick.ar(CtPick.subjects(S)[0]['t']));
+  Ct.F(S)['tn'] = 'محمد'; Ct.ct(S)['lang'] = 'en'; t('المستأجر عربي ⇒ الباقي عربي', CtPick.name(S, l[0]) == 'عمر علي' && CtPick.ar(CtPick.subjects(S)[0]['t'])); Ct.F(S)['tn'] = '';
+  final s = CtPick.subjects(S); t('الفاضي الأول، واللي اتكتب قبل كده من غير تكرار', s[0]['free'] == true && s.length == 3 && s[1]['t'] == 'Furnished Studio No. 2, Villa Al Mosabi 8');
   CtPick.setSub(S, str(s[1]['t']), s[1]); t('الموضوع مربوط بالاستديو', Ct.unitOf(S, Ct.ct(S))?['id'] == 'u' && obj(Ct.ct(S)['alt'])!['sub'] != null);
   CtPick.setSub(S, '${s[1]['t']} - 1st floor', s[1]); t('تعديل النص بيفضل', Ct.F(S)['sub'].toString().endsWith('1st floor') && obj(Ct.ct(S)['alt'])!['sub'] == null);
   Ct.newContract(S); final f = Ct.F(S); t('عقد جديد: المؤجر والموضوع فاضيين', f['ll'] == '' && f['lid'] == '' && f['sub'] == '' && Ct.ct(S)['sig'] == '' && Ct.cl(S) == 'bi');
