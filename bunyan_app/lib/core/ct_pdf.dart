@@ -27,6 +27,8 @@ class CtPdf {
   /// خانات آخر عقد اترسم
   static List<CtHit> hits = [];
   static List<CtHit> _cur = [];
+  /// الخانة الفاضية بتترسم رفيعة: نمدّها لحد أول الصف اللي بعدها علشان الدوسة تبقى على الخانة كلها
+  static List<CtHit> _full(List<CtHit> l) => [for (final x in l) () { if (x.b - x.t >= .018) return x; var n = x.t + .023; for (final y in l) { if (y.page == x.page && y.t > x.t + .008 && y.t < n) n = y.t; } return CtHit(x.k, x.page, x.l, x.t, x.r, n, x.empty); }()];
   static final _ar = RegExp('[؀-ۿ]');
   static pw.Font? _f, _b;
   /// الخطوط بتتبعت من برّه (rootBundle في التطبيق، ملف في الاختبار)
@@ -185,6 +187,6 @@ class CtPdf {
     }
     final pdf = pw.Document();
     pdf.addPage(pw.MultiPage(pageFormat: PdfPageFormat.a4, margin: const pw.EdgeInsets.symmetric(horizontal: 24, vertical: 20), build: (_) => ws));
-    final b = await pdf.save(); hits = my; return b;
+    final b = await pdf.save(); hits = _full(my); return b;
   }
 }
