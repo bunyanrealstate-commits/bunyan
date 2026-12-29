@@ -69,10 +69,18 @@ class Ct {
   /// نص الشيكات من العدد اللي انت حددته (+ شيك تأمين لو مختاره)
   static String chqTxt(Map f, bool en) {
     final n = n0(f['cq']).round(); final d = truthy(f['cqd']);
-    if (en) return '${n == 1 ? '1 Cheque' : '$n Cheques'}${d ? ' + 1 Security Deposit Cheque' : ''}';
-    return '${n == 1 ? 'شيك واحد' : n == 2 ? 'شيكين' : n >= 11 ? '$n شيك' : '$n شيكات'}${d ? ' + شيك تأمين' : ''}';
+    final v = truthy(f['dep']) ? '' : str(f['cqa']).trim(); // 💰 مبلغ شيك التأمين = الإيجار الشهري (أسامه 29/12/2026)؛ عقد الفاضي ليه صف «التأمين» لوحده
+    if (en) return '${n == 1 ? '1 Cheque' : '$n Cheques'}${d ? ' + 1 Security Deposit Cheque${v.isEmpty ? '' : ' of AED ${nf(v)}'}' : ''}';
+    return '${n == 1 ? 'شيك واحد' : n == 2 ? 'شيكين' : n >= 11 ? '$n شيك' : '$n شيكات'}${d ? ' + شيك تأمين${v.isEmpty ? '' : ' بقيمة ${nf(v)} درهم'}' : ''}';
   }
   static String tpl(Obj S) => ct(S)['tpl'] == 'b' ? 'b' : 'a';
+  /// العقد اللي لسه بيتعمل: مبلغ شيك التأمين = الإيجار. اللي بدأ من زمان أو اتوقّع أو اتسجّل بيفضل زي ما اتكتب
+  static void depDef(Obj S, String today) {
+    final c = ct(S), f = F(S); final st = str(f['st']);
+    if (!truthy(f['cqd']) || !truthy(f['rent']) || str(f['cqa']).isNotEmpty || truthy(c['tsig']) || c['reg'] != null || truthy(c['cxl'])) return;
+    if (st.isNotEmpty && st.compareTo(today) < 0) return;
+    f['cqa'] = f['rent'];
+  }
   static String lay(Obj S) => 'tc'; // العقد الفاضي دايماً صفحة واحدة
   static bool en(Obj S) => ct(S)['lang'] == 'en';
   static String sp(Obj S, String k, Map f) => '<span class="fv" data-f="$k">${esc(disp(S, k, f))}</span>';
@@ -327,7 +335,7 @@ class Ct {
     num nn(dynamic v) => num.tryParse(digits(str(v)).replaceAll(RegExp(r'[^\d.]'), '')) ?? 0;
     final rent = nn(f['rent']), tot = nn(f['tot']), mo = nn(f['mo']), dep = nn(f['dep']); final b = c['tpl'] == 'b';
     final dk = b && dep > 0 ? (f['depT'] == 'cash' ? 'cash' : 'chq') : (truthy(f['cqd']) ? 'chq' : '');
-    return {'tenant': str(f['tn']), 'phone': phone(f), 'start': str(f['st']), 'rent': rent > 0 ? rent : (tot > 0 && mo > 0 ? tot / mo : 0), 'day': str(f['due']), 'cmo': mo, 'tid': str(f['tid']), 'nat': str(f['nat']), 'dk': dk, 'da': b && dep > 0 ? dep : 0};
+    return {'tenant': str(f['tn']), 'phone': phone(f), 'start': str(f['st']), 'rent': rent > 0 ? rent : (tot > 0 && mo > 0 ? tot / mo : 0), 'day': str(f['due']), 'cmo': mo, 'tid': str(f['tid']), 'nat': str(f['nat']), 'dk': dk, 'da': b && dep > 0 ? dep : dk == 'chq' ? nn(f['cqa']) : 0};
   }
 
   /// عميل تاني على نفس الشكل: عقد جديد لوحده (اللي قبله بيفضل محفوظ زي ما هو)

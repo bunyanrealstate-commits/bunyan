@@ -93,7 +93,7 @@ class CtPdf {
     return pw.Column(crossAxisAlignment: center ? pw.CrossAxisAlignment.center : rtl ? pw.CrossAxisAlignment.end : pw.CrossAxisAlignment.start, mainAxisSize: pw.MainAxisSize.min, children: [
       _lab(f, center: center),
       _mk(f, pw.Container(width: double.infinity, height: _x(size * 1.55), alignment: al, child: v.isEmpty ? pw.SizedBox() : pw.FittedBox(fit: pw.BoxFit.scaleDown, alignment: al, child: _txt(v, size: size, font: font ?? _m, color: color)))),
-      if (sub.isNotEmpty) _txt(sub, size: 13, color: ink),
+      if (sub.isNotEmpty) sub.trim().isEmpty ? _txt(' ', size: 13) : pw.FittedBox(fit: pw.BoxFit.scaleDown, child: _txt(sub, size: 13, color: ink)),
     ]);
   }
   static pw.Widget _mk(_Fld f, pw.Widget w) => f.k.isEmpty || f.k.startsWith('@') ? w : _Mark(f.k, f.v.isEmpty, _cur, w);

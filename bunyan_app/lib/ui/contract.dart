@@ -63,6 +63,7 @@ class _CtState extends State<ContractPage> {
   /// أرقامك في العقد الجديد + الخانات الكاملة تتقفل على ملخصها
   void _prep() {
     Ct.phDef(S, mine: kHakim ? '' : str(S['wab']).replaceFirst(RegExp(r'^971'), '0'));
+    Ct.depDef(S, iso(DateTime.now()));
     _open.clear(); if (_ok('tn') != true) _open.add('tn'); if (str(f['mph']).trim().isEmpty || str(f['lph']).trim().isEmpty) _open.add('nums');
   }
   /// الشاشات اللي بتطلع من تحت بتتحدّث مع كل حفظ
@@ -99,6 +100,7 @@ class _CtState extends State<ContractPage> {
     if (k == 'mo') _autoChq();
     if (k == 'st' && str(f['st']).isNotEmpty && c['dueMan'] != true && !_off('due')) { final sd = pd(f['st']).day; f['due'] = '${sd == 1 ? 31 : sd - 1}'; }
     if (k == 'due') c['dueMan'] = true;
+    if (k == 'rent') f['cqa'] = f['rent']; // شيك التأمين بقيمة الإيجار
     if (k == 'rent' && !truthy(f['cx']) && !_off('cx')) f['cx'] = f['rent'];
     if ((k == 'rent' || k == 'mo') && autoTot && truthy(f['rent']) && truthy(f['mo'])) { f['tot'] = (n0(f['rent']) * n0(f['mo'])).round(); f['_r'] = f['rent']; f['_m'] = f['mo']; }
     if (k == 'rent' && Ct.tpl(S) == 'b' && !truthy(f['dep']) && !_off('dep')) f['dep'] = f['rent'];

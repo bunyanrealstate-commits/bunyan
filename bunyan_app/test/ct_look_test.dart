@@ -27,6 +27,14 @@ void main() {
     final S = sample(); final E = Ct.ed(S); E['ov'] = {'mr': '3,300 درهم – يوم 1 من كل شهر'}; E['lb'] = {'sub': {'en': 'Unit', 'ar': 'الوحدة'}}; E['rows'] = [{'en': 'Parking', 'ar': 'الموقف', 'v': 'موقف واحد'}]; E['hide'] = ['nat']; Ct.edTouch(S);
     final h = Ct.finalHtml(S);
     for (final x in [h, h.replaceAll(RegExp(r' data-k="[^"]*"'), '')]) { final b = await CtPdf.build(x); expect(pages(b), 1); expect({for (final q in CtPdf.hits) q.k}, containsAll(['mr', 'sub', 'st', 'en', 'tot'])); expect(CtPdf.hits.any((q) => q.k == 'nat'), false); File('build/look_edit.pdf').writeAsBytesSync(b); }
+    // 💰 مبلغ شيك التأمين = الإيجار، للعقد الجديد بس
+    for (final l in ['ar', 'en']) {
+      final D = sample(); Ct.ct(D)['cl'] = l; Ct.ct(D)['lang'] = l; Ct.depDef(D, '2026-12-29'); final h = Ct.finalHtml(D);
+      expect(h.contains(l == 'ar' ? '5 شيكات + شيك تأمين بقيمة 3,500 درهم' : '5 Cheques + 1 Security Deposit Cheque of AED 3,500'), true); expect(Ct.leasePre(Ct.ct(D))['da'], 3500);
+      File('build/look_dep_$l.pdf').writeAsBytesSync(await CtPdf.build(h));
+    }
+    final O = sample(); Ct.depDef(O, '2026-12-30'); expect(Ct.finalHtml(O).contains('بقيمة'), false);
+    final R = sample(); Ct.ct(R)['reg'] = {'x': 1}; Ct.depDef(R, '2026-12-01'); expect(Ct.finalHtml(R).contains('بقيمة'), false);
     // خانات فاضية
     final Z = sample(); for (final k in Ct.F(Z).keys.toList()) { if (k != 'rm') Ct.F(Z)[k] = ''; }
     final b = await CtPdf.build(Ct.finalHtml(Z)); expect(pages(b), 1); File('build/look_empty.pdf').writeAsBytesSync(b);
