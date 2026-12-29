@@ -16,6 +16,22 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await Store.I.initTest(jsonDecode(File('test/fixture.json').readAsStringSync()) as Map<String, dynamic>);
   });
+  test('عقد محفوظ ماتسجّلش: المراقب يكشفه لوحده، إلا لو اتلغى أو الاستديو اتأجر لغيره', () {
+    Obj c(String n, String sub) => <String, dynamic>{'f': <String, dynamic>{'tn': n, 'sub': sub, 'st': '2026-12-12', 'en': '2027-03-11'}};
+    Obj e(Obj ct) => <String, dynamic>{'id': '1', 'tn': ct['f']['tn'], 'st': '2026-12-12', 'en': '2027-03-11', 'ct': ct};
+    final S = <String, dynamic>{'units': [<String, dynamic>{'id': 'a', 'name': 'النخيل 8 رقم 2', 'leases': <dynamic>[]}, <String, dynamic>{'id': 'b', 'name': 'النخيل 9 رقم 2', 'leases': <dynamic>[]}], 'ctArc': [e(c('سالم', 'استديو مفروش رقم 2 فيلا النخيل رقم 8'))]};
+    final ct = obj(objs(S['ctArc']).first['ct'])!;
+    expect(Ct.unitOf(S, ct)!['id'], 'a');
+    expect(Ct.unreg(S, '2026-12-29').length, 1); expect(Ct.unreg(S, '2026-12-01'), isEmpty); expect(Ct.unreg(S, '2027-04-01'), isEmpty);
+    ct['cxl'] = true; expect(Ct.unreg(S, '2026-12-29'), isEmpty); ct.remove('cxl');
+    (objs(S['units']).first['leases'] as List).add(<String, dynamic>{'id': 'x', 'tenant': 'منى', 'start': '2026-12-20', 'end': '2027-09-20'});
+    expect(Ct.unreg(S, '2026-12-29'), isEmpty); expect(Ct.takenBy(S, ct)!['tenant'], 'منى');
+  });
+  test('المزامنة: ينبّه قبل ما المفتاح يخلص', () {
+    final st = Store.I; st.cfg['repo'] = 'a/b'; st.cfg['token'] = 't'; st.cfg['dirty'] = false;
+    st.cfg['texp'] = '2027-01-10'; expect(st.health(DateTime(2026, 12, 29)).length, 1); expect(st.health(DateTime(2026, 11, 1)), isEmpty);
+    st.cfg.remove('texp'); expect(st.health(DateTime(2026, 12, 29)), isEmpty); st.cfg.remove('repo'); st.cfg.remove('token');
+  });
   testWidgets('عقد محفوظ ← سجّله مستأجر', (t) async {
     final S = Store.I.S; final u = objs(S['units']).first; final n0L = objs(u['leases']).length;
     S['ctArc'] = <dynamic>[];

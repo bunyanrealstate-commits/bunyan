@@ -19,13 +19,15 @@ class _MonState extends State<MonitorPage> {
   @override
   Widget build(BuildContext context) {
     final r = Mon.run(S);
+    final hl = Store.I.health();
     final fx = objs(S['monfix']).toList().reversed.take(30).toList();
     final cp = objs(S['complaints']).toList().reversed.take(30).toList();
     return Directionality(textDirection: Tr.dir, child: Scaffold(
       appBar: AppBar(title: Text(Tr.t('🛡 المراقب'))),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => complain(context, Tr.t('المراقب')), icon: const Text('👎'), label: Text(Tr.t('مش عاجبني حاجة'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
-        Card(color: r.isEmpty ? const Color(0xFFE6F4EC) : const Color(0xFFFFF7E6), child: ListTile(title: Text(r.isEmpty ? Tr.t('✅ البيانات سليمة — مفيش مشاكل') : '⚠️ فيه ${r.length} حاجة محتاجة تتبص'), subtitle: Text('${Mon.rules.length} قاعدة فحص'))),
+        Card(color: r.isEmpty ? const Color(0xFFE6F4EC) : const Color(0xFFFFF7E6), child: ListTile(title: Text(r.isEmpty && hl.isEmpty ? Tr.t('✅ البيانات سليمة — مفيش مشاكل') : '⚠️ فيه ${r.length + hl.length} حاجة محتاجة تتبص'), subtitle: Text('${Mon.rules.length} قاعدة فحص'))),
+        for (final h in hl) Card(color: const Color(0xFFFFF7E6), child: ListTile(leading: const Text('🔄', style: TextStyle(fontSize: 20)), title: Text(h, style: const TextStyle(fontWeight: FontWeight.w700, height: 1.5)))),
         for (final x in r) Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${(x['rule'] as MonRule).area}: ${(x['rule'] as MonRule).t}', style: const TextStyle(fontWeight: FontWeight.w900)),
           for (final f in (x['f'] as List<String>).take(6)) Text('• $f', style: const TextStyle(color: kMuted)),
@@ -51,7 +53,7 @@ Future<void> complain(BuildContext context, String tab) async {
   final S = Store.I.S; final l = lst(S['complaints']).toList();
   l.add({'id': Act.uid(), 'at': Act.now(), 'tab': 'flutter/$tab', 'txt': t, 'st': 'new'}); S['complaints'] = l;
   await Store.I.save(log: '👎 شكوى: $t');
-  if (context.mounted) toast(context, Tr.t('📨 اتبعتت للمراقب — هتتصلح وتبقى قاعدة'));
+  if (context.mounted) toast(context, Tr.t('📝 اتسجّلت في المراقب'));
 }
 
 /// كارت صغير في الداشبورد — بيظهر بس لو فيه مشكلة
@@ -59,7 +61,7 @@ class MonBanner extends StatelessWidget {
   const MonBanner({super.key});
   @override
   Widget build(BuildContext context) {
-    final r = Mon.run(Store.I.S); final ok = r.isEmpty;
+    final r = [...Mon.run(Store.I.S), ...Store.I.health()]; final ok = r.isEmpty;
     // زي القديم: كارت المراقب ظاهر دايماً — أخضر لو كل حاجة سليمة
     return Padding(padding: const EdgeInsets.only(top: 4, bottom: 10), child: InkWell(
       borderRadius: BorderRadius.circular(20), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MonitorPage())),

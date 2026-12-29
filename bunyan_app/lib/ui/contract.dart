@@ -177,7 +177,7 @@ class _CtState extends State<ContractPage> {
 
   /// 📷 Gemini للصور — موديلات سريعة بس ومن غير «تفكير»، وأقصى انتظار 15 ثانية للموديل
   Future<Map?> _gem(Uint8List img, String prompt) async {
-    final k = Ai.key(); if (k.isEmpty) throw 'محتاج مفتاح Gemini (بيتنقل من بنيان القديم مع الربط)';
+    final k = Ai.key(); if (k.isEmpty) throw 'محتاج مفتاح Gemini: افتح «المساعد الشخصي» ودوس 🔑';
     final t0 = DateTime.now();
     for (final m in await Ai.models(lite: true)) {
       if (DateTime.now().difference(t0).inSeconds > 25) break;
@@ -1076,7 +1076,7 @@ Future<bool> ctRegister(BuildContext context, Obj S, Map c) async {
   final f = obj(c['f']) ?? {};
   if (!truthy(f['tn']) && !truthy(f['rent'])) { toast(context, 'املا بيانات العقد الأول'); return false; }
   final us = objs(S['units']); if (us.isEmpty) { toast(context, 'مفيش استديوهات'); return false; }
-  var g = us.where((u) => u['name'] == c['subU']).firstOrNull; g ??= us.where((u) => str(u['name']).trim().isNotEmpty && Ct.nz(str(f['sub'])).contains(Ct.nz(str(u['name'])))).lastOrNull;
+  final g = Ct.unitOf(S, c);
   final gs = objs(S['groups']);
   // لو مش عارف الاستديو مايختارش واحد من عنده — انت اللي تختار
   final id = await pickDlg(context, '🏠 عقد ${str(f['tn'])} لأنهي استديو؟', [for (final u in us) [str(u['id']), '${str(u['name'])}${gs.where((x) => x['id'] == u['g']).firstOrNull == null ? '' : ' — ${str(gs.firstWhere((x) => x['id'] == u['g'])['name'])}'}']], g == null ? '' : str(g['id']));
@@ -1125,7 +1125,7 @@ class _CtArcState extends State<CtArcPage> {
         const SizedBox(height: 10),
         if (all.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('لسه مفيش عقود محفوظة.\nأي عقد بتعمله من دلوقتي بيتحفظ هنا لوحده مع صورة الهوية.', textAlign: TextAlign.center, style: TextStyle(color: kMuted, height: 1.7))),
         for (final e in L) Builder(builder: (_) {
-          final ct = obj(e['ct']) ?? {}; final ids = _CtState.idsOf(ct); final isCur = e['id'] == curId; final rg = Ct.regOf(S, ct);
+          final ct = obj(e['ct']) ?? {}; final ids = _CtState.idsOf(ct); final isCur = e['id'] == curId; final rg = Ct.regOf(S, ct); final cxl = rg == null && truthy(ct['cxl']); final tk = rg == null && !cxl && !kHakim ? Ct.takenBy(S, ct) : null;
           return Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1139,9 +1139,11 @@ class _CtArcState extends State<CtArcPage> {
             if (ids.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [for (final x in ids) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: IdThumb(x[1], x[0], h: 60))])),
             const SizedBox(height: 8),
             if (!kHakim && rg != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: ctRegBadge(rg)),
+            if (cxl || tk != null) Container(margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9), decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
+              child: Text(cxl ? '🚫 عقد ملغي' : 'ماتسجّلش مستأجر، والاستديو اتأجر لـ \u2068${str(tk!['tenant'])}\u2069 من ${Ct.dm(str(tk['start']))}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: Color(0xFF475569)))),
             Row(children: [
               Expanded(child: FilledButton.icon(onPressed: () => ctSend(context, {'ct': jsonDecode(jsonEncode(ct)), 'sigs': S['sigs']}), icon: const Icon(Icons.send_rounded, size: 18), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A), minimumSize: const Size.fromHeight(42)), label: const Text('ابعته'))),
-              if (!kHakim && rg == null) ...[const SizedBox(width: 8), Expanded(child: FilledButton.icon(onPressed: () => _reg(e, isCur), icon: const Icon(Icons.how_to_reg_rounded, size: 18), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2563EB), minimumSize: const Size.fromHeight(42)), label: const FittedBox(fit: BoxFit.scaleDown, child: Text('سجّله مستأجر'))))],
+              if (!kHakim && rg == null && !cxl) ...[const SizedBox(width: 8), Expanded(child: FilledButton.icon(onPressed: () => _reg(e, isCur), icon: const Icon(Icons.how_to_reg_rounded, size: 18), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2563EB), minimumSize: const Size.fromHeight(42)), label: const FittedBox(fit: BoxFit.scaleDown, child: Text('سجّله مستأجر'))))],
             ]),
             const SizedBox(height: 6),
             Row(children: [
@@ -1149,6 +1151,7 @@ class _CtArcState extends State<CtArcPage> {
                 CtArc.upsert(S, Ct.ct(S)); CtArc.open(S, e); await Store.I.save(log: '📁 فتح عقد ${e['tn']}');
                 if (context.mounted) { Navigator.pop(context); toast(context, '📄 فتحت عقد ${e['tn']} — عدّل وابعته زي ما انت عايز'); }
               }, child: Text(isCur ? '↩ ارجع له' : '📄 افتح العقد'))),
+              if (!kHakim && rg == null) ...[const SizedBox(width: 8), OutlinedButton(onPressed: () async { ct['cxl'] = !cxl; e['at'] = DateTime.now().millisecondsSinceEpoch; if (isCur) Ct.ct(S)['cxl'] = !cxl; await Store.I.save(log: '${cxl ? '↩ رجّعت' : '🚫 لغيت'} عقد ${e['tn']}'); if (mounted) setState(() {}); }, child: Text(cxl ? 'رجّعه' : 'ملغي'))],
               const SizedBox(width: 8),
               IconButton(tooltip: 'امسح', icon: const Icon(Icons.delete_outline, color: kRed), onPressed: () async {
                 if (!await confirmDlg(context, 'تمسح عقد «${e['tn']}» من المحفوظ؟', ok: '🗑 امسح')) return;

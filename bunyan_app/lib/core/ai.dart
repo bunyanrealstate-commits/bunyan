@@ -51,6 +51,17 @@ class Ai {
     return '';
   }
   static bool get on => key().isNotEmpty;
+  /// 🔑 مفتاح جديد من جوه البرنامج: بنجرّبه الأول، ولو شغال يتحفظ. بيرجّع رسالة الغلط أو null
+  static Future<String?> setKey(String v) async {
+    final k = v.trim(); if (k.length < 20 || k.contains(' ')) return 'ده مش مفتاح كامل. انسخه تاني من صفحة جوجل';
+    try {
+      final r = await http.get(Uri.parse('https://generativelanguage.googleapis.com/v1beta/models?key=$k')).timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) return 'جوجل رفض المفتاح (${r.statusCode}). انسخه تاني أو اعمل واحد جديد';
+    } catch (_) { return 'مفيش نت دلوقتي. جرّب تاني'; }
+    Map<String, dynamic> g = {}; final o = Store.I.cfg['g'];
+    if (o is Map) { g = Map<String, dynamic>.from(o); } else if (o is String) { try { final j = jsonDecode(o); if (j is Map) g = Map<String, dynamic>.from(j); } catch (_) {} }
+    g['key'] = k; Store.I.cfg['g'] = o is String ? jsonEncode(g) : g; await Store.I.keepCfg(); return null;
+  }
 
   static String _r(num v) => v.round().toString();
 
@@ -114,7 +125,7 @@ class Ai {
   }
 
   static Future<String> ask(String q, List<Map<String, String>> hist, String ws) async {
-    final k = key(); if (k.isEmpty) return '⚠️ مفتاح Gemini المجاني مش موجود على الجهاز ده. قول لـ Claude ينقله لبنيان الجديد.';
+    final k = key(); if (k.isEmpty) return '⚠️ مفتاح Gemini المجاني مش موجود على الجهاز ده. افتح «المساعد الشخصي» ودوس «حط المفتاح».';
     final sys = 'إنت مساعد بنيان Furnished لأسامه (تأجير استديوهات مفروشة في الإمارات، العملة درهم). جاوب بالعامية المصرية باختصار وبوضوح، ومن الأرقام دي بس — متخترعش أرقام. لو المعلومة مش موجودة قول كده.\n\n${context(ws)}';
     final contents = [for (final h in hist.take(10)) {'role': h['r'] == 'u' ? 'user' : 'model', 'parts': [{'text': h['t']}]}, {'role': 'user', 'parts': [{'text': q}]}];
     final body = jsonEncode({'systemInstruction': {'parts': [{'text': sys}]}, 'contents': contents, 'generationConfig': {'temperature': 0.3}});
@@ -139,7 +150,7 @@ class Ai {
     final e = errs.join(' ');
     final String msg;
     if (e.contains('400') || e.contains('403')) {
-      msg = 'مفتاح Gemini فيه مشكلة (يمكن اتلغى أو اتقفل). قول لـ Claude يشوفه.';
+      msg = 'مفتاح Gemini فيه مشكلة (يمكن اتلغى أو اتقفل). افتح «المساعد الشخصي» ودوس 🔑 وحط مفتاح جديد مجاني.';
     } else if (errs.isNotEmpty && errs.every((x) => x.endsWith('429'))) {
       msg = 'الحد المجاني بتاع جوجل خلص دلوقتي. استنى دقيقة وجرّب، ولو فضل كده يبقى خلص لحد بكرة.';
     } else if (e.contains('503') || e.contains('500')) {

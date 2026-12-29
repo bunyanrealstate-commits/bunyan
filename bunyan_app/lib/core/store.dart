@@ -57,6 +57,17 @@ class Store extends ChangeNotifier {
   }
   Future<void> saveCfg() => _saveCfg();
   void notify() => notifyListeners();
+  Future<void> keepCfg() async { await _saveCfg(); notifyListeners(); }
+  /// تاريخ انتهاء مفتاح المزامنة (GitHub بيبعته مع كل رد لو المفتاح ليه نهاية)
+  void _exp(http.Response r) { if (r.statusCode == 401) { cfg['bad'] = 1; return; } if (r.statusCode == 200) { cfg.remove('bad'); cfg['okAt'] = DateTime.now().millisecondsSinceEpoch; final e = r.headers['github-authentication-token-expiration']; if (e != null && e.length >= 10) { cfg['texp'] = e.substring(0, 10); } else { cfg.remove('texp'); } } }
+  /// ⚠️ حاجة هتوقف المزامنة؟ البرنامج بيقولك بنفسه قبلها
+  List<String> health([DateTime? now]) {
+    if (!linked) return []; final t = now ?? DateTime.now(); final o = <String>[];
+    if (cfg['bad'] == 1) o.add('مفتاح المزامنة وقف. البرنامج شغال على الموبايل عادي، بس التعديلات مش بتترفع لحد ما المفتاح يتجدد');
+    final d = DateTime.tryParse(str(cfg['texp'])); if (d != null && cfg['bad'] != 1) { final n = d.difference(t).inDays; if (n <= 30) o.add('مفتاح المزامنة هيخلص يوم ${d.day}/${d.month}/${d.year}، جدّده قبلها عشان الرفع مايقفش'); }
+    final k = n0(cfg['okAt']); if (cfg['dirty'] == true && k > 0 && t.millisecondsSinceEpoch - k > 2 * 86400000 && cfg['bad'] != 1) o.add('بقالك أكتر من يومين تعديلاتك مش مرفوعة. افتح النت ودوس مزامنة');
+    return o;
+  }
   Future<void> _saveCfg() async => _p.setString('bny_sync', jsonOut(cfg));
 
   /// أي تعديل: نحفظ ونعلّم إن فيه حاجة لازم تترفع
@@ -179,6 +190,7 @@ class Store extends ChangeNotifier {
     syncing = true; notifyListeners();
     try {
       final r = await http.get(_u(get: true), headers: _h());
+      _exp(r);
       if (r.statusCode == 404) { cfg['sha'] = ''; return await _push(); }
       if (r.statusCode == 401 || r.statusCode == 403) return syncMsg = '✗ المفتاح مش شغال (${r.statusCode})';
       if (r.statusCode != 200) return syncMsg = '✗ ${r.statusCode}';
@@ -231,6 +243,7 @@ class Store extends ChangeNotifier {
     syncing = true; notifyListeners();
     try {
       final r = await http.get(_u(get: true), headers: _h());
+      _exp(r);
       if (r.statusCode == 404) return syncMsg = '⏳ أسامه لسه مابعتش الأرقام';
       if (r.statusCode == 401 || r.statusCode == 403) return syncMsg = '✗ الكود مش شغال — اطلب كود جديد من أسامه';
       if (r.statusCode != 200) return syncMsg = '✗ ${r.statusCode}';

@@ -186,14 +186,35 @@ class _AiState extends State<AiPage> {
     if (ctx.mounted) toast(ctx, l.isEmpty ? '✅ اتحفظ — التحليل هيتعمل لما النت/جوجل يبقوا تمام (دوس «حلّل الرد تاني»)' : '✅ اتعلم من رد Gemini');
   }
 
+  /// 🔑 تغيير مفتاح المساعد من غير حد يساعدك
+  Future<void> _keyDlg() async {
+    final t = TextEditingController(); String? er; var wait = false;
+    await showDialog<void>(context: context, builder: (ctx) => Directionality(textDirection: Tr.dir, child: StatefulBuilder(builder: (ctx, ss) => AlertDialog(
+      title: const Text('🔑 مفتاح المساعد (مجاني)'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(Ai.on ? 'فيه مفتاح محفوظ. غيّره بس لو المساعد قالك إن المفتاح فيه مشكلة.' : 'مرة واحدة بس.', style: const TextStyle(height: 1.6)),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(onPressed: () => Native.openUrl('https://aistudio.google.com/apikey'), icon: const Icon(Icons.open_in_new), label: const Text('1. افتح صفحة جوجل واعمل مفتاح')),
+        const SizedBox(height: 10),
+        TextField(controller: t, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: '2. الصق المفتاح هنا', errorText: er, errorMaxLines: 3, border: const OutlineInputBorder())),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')), FilledButton(onPressed: wait ? null : () async {
+        ss(() { wait = true; er = null; }); final e = await Ai.setKey(t.text); if (!ctx.mounted) return;
+        if (e != null) { ss(() { wait = false; er = e; }); return; }
+        Navigator.pop(ctx); if (mounted) { setState(() {}); toast(context, '✅ المفتاح شغال واتحفظ'); }
+      }, child: Text(wait ? 'بجرّبه…' : '3. احفظ'))],
+    ))));
+  }
+
   @override
   Widget build(BuildContext context) => Directionality(textDirection: Tr.dir, child: Scaffold(
         appBar: AppBar(title: const Row(mainAxisSize: MainAxisSize.min, children: [AiBot(size: 34), SizedBox(width: 8), Text('المساعد الشخصي')]), actions: [
+          IconButton(tooltip: 'مفتاح المساعد', onPressed: _keyDlg, icon: const Icon(Icons.key_outlined)),
           IconButton(tooltip: 'اللي اتعلمه', onPressed: _memPage, icon: Badge(isLabelVisible: Agent.mem.isNotEmpty || Agent.gex.isNotEmpty, label: Text('${Agent.mem.length + Agent.gex.length}'), child: const Icon(Icons.psychology_outlined))),
           if (h.isNotEmpty) IconButton(tooltip: 'محادثة جديدة', onPressed: busy ? null : A.clear, icon: const Icon(Icons.refresh)),
         ]),
         body: Column(children: [
-          if (!Ai.on) const Card(color: Color(0xFFFFF7E6), child: Padding(padding: EdgeInsets.all(12), child: Text('مفتاح Gemini المجاني مش موجود على الجهاز ده. قول لـ Claude ينقله لبنيان الجديد.'))),
+          if (!Ai.on) Card(color: const Color(0xFFFFF7E6), child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [const Expanded(child: Text('مفتاح Gemini المجاني مش موجود على الجهاز ده.')), FilledButton(onPressed: _keyDlg, child: const Text('حط المفتاح'))]))),
           Expanded(child: ListView(controller: sc, padding: const EdgeInsets.all(12), children: [
             if (h.isEmpty) ...[
               Container(

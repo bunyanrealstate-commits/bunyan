@@ -1,6 +1,8 @@
 /// 🛡 المراقب — فحص سلامة البيانات (نفس فكرة monrules: كل قاعدة check + fix) على البيانات نفسها
 import 'js.dart';
 import 'engine.dart';
+import 'build.dart';
+import 'contract.dart';
 
 class MonRule {
   final String id, area, t; final List<String> Function(Obj S) check; final String Function(Obj S)? fix;
@@ -21,6 +23,7 @@ class Mon {
       (S) { for (final u in objs(S['units'])) { for (final L in objs(u['leases'])) { final rc = Engine.rcv(L); for (final f in ['rav', 'rat']) { final m = obj(L[f]); if (m != null) m.removeWhere((k, _) => !rc.contains(int.tryParse(k) ?? -1)); } } } return 'اتنضفت المبالغ اليتيمة'; }),
     MonRule('dupid', 'الاستديوهات', 'استديوهين بنفس الرقم الداخلي', (S) { final seen = <dynamic>{}; final o = <String>[]; for (final u in objs(S['units'])) { if (!seen.add(u['id'])) o.add(str(u['name'])); } return o; }, null),
     MonRule('gpneg', 'المجموعات', 'فلوس الشراكة طالعة بالسالب', (S) { final o = <String>[]; final gp = obj(S['gp']) ?? {}; for (final g in objs(S['groups'])) { final t = lst(gp[g['id']]).fold<double>(0, (s, x) => s + n0(obj(x)?['a'])); if (t < -0.5) o.add('${str(g['name'])}: ${t.round()}'); } return o; }, null),
+    MonRule('ctunreg', 'العقود', 'عقد محفوظ بدأ ولسه مش متسجّل مستأجر. من «عقد العميل» ← «العقود المحفوظة»: سجّله أو علّمه ملغي', (S) => kHakim ? [] : Ct.unreg(S, iso(today())), null),
     MonRule('nodate', 'الدفعات', 'دفعة شركة من غير تاريخ', (S) => [for (final u in objs(S['units'])) for (final i in objs(u['inst'])) if (!truthy(i['d'])) '${str(u['name'])} — ${str(i['a'])}'], null),
   ];
 

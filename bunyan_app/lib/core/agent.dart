@@ -218,7 +218,7 @@ ${Moves.brief(S)}''';
   /// سؤال/طلب → رد + حاجات مستنية موافقتك
   static Future<AgentOut> run(String q, List<Map<String, String>> hist, String ws) async {
     final k = Ai.key();
-    if (k.isEmpty) return AgentOut('⚠️ مفتاح Gemini المجاني مش موجود على الجهاز ده. قول لـ Claude ينقله لبنيان الجديد.', [], []);
+    if (k.isEmpty) return AgentOut('⚠️ مفتاح Gemini المجاني مش موجود على الجهاز ده. افتح «المساعد الشخصي» ودوس «حط المفتاح».', [], []);
     final light = Gem.greeting(_nz(q)); // «هلا» مش محتاجة كل أرقام البرنامج
     final contents = <Map<String, dynamic>>[for (final h in hist.where((h) => (h['t'] ?? '').isNotEmpty).toList().reversed.take(light ? 4 : 20).toList().reversed) {'role': h['r'] == 'u' ? 'user' : 'model', 'parts': [{'text': h['t']}]}, {'role': 'user', 'parts': [{'text': q}]}];
     final ms = await Ai.models(); // ⚡ Flash الأول (أسرع بكتير من Pro)
