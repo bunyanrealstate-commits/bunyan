@@ -240,15 +240,25 @@ class _UnitDetailState extends State<UnitDetail> {
     ]));
   }
 
+  /// كلمة «المكسب» مابتظهرش غير لما الفرش يرجع كله فعلاً من الإيجار اللي اتقبض (أسامه، 29 ديسمبر 2026)
   Widget _furn(Obj? L, Engine e) {
-    final fu = n0(u['furn']) * e.sh(u); final p = e.projU(u); final left = p == null ? fu : p['left'] as double, pr = p == null ? 0.0 : p['p'] as double, back = fu - left;
-    var right = ''; if (L != null) { final m = UList.monthly(Store.I.S, u, L); final k = UList.partners(Store.I.S, u); right = m > 0 ? '${Tr.t('بيفضل')} ${money(m)} ${Tr.t('كل شهر')}${k > 1 ? ' • ${money(m / k)} ${Tr.t('لكل واحد')}' : ''}' : '${Tr.t('ناقص')} ${money(-m)} ${Tr.t('كل شهر')}'; }
-    final gain = p != null && left <= .5 && pr >= 0; final loss = pr < 0; final c = loss ? _cR : gain ? _cG : _cB; if (fu <= 0 && p == null) return const SizedBox.shrink();
+    final x = e.rcvPUnits().where((q) => (q['u'] as Map)['id'] == u['id']).firstOrNull; final p = e.projU(u); if (x == null) return const SizedBox.shrink();
+    final fu = x['fu'] as double, left = x['left'] as double, now = x['p'] as double, back = fu - left; if (fu <= 0 && p == null) return const SizedBox.shrink();
+    final loss = now < -.5, wait = !loss && left > .5; final c = loss ? _cR : wait ? _cO : _cG; final pr = p == null ? 0.0 : p['p'] as double;
+    final m = L == null ? 0.0 : UList.monthly(Store.I.S, u, L); final k = UList.partners(Store.I.S, u); final each = k > 1 && m > 0 ? ' • ${money(m / k)} ${Tr.t('لكل واحد')}' : '';
+    final done = wait ? UList.furnDone(e, u, left) : null;
+    final notes = [
+      if (L != null) m <= 0 ? '${Tr.t('ناقص')} ${money(-m)} ${Tr.t('كل شهر')}' : '${Tr.t(left > .5 ? 'كل شهر بيروح للفرش' : 'مكسب كل شهر')}: ${money(m)}$each',
+      if (wait) done != null ? '${Tr.t('المكسب هيبدأ مع إيجار')} ${_dt(done)}' : p == null ? Tr.t('بيبدأ يرجع من أول إيجار') : '${Tr.t('بعد العقود المتسجلة هيفضل من الفرش')} ${money(p['left'] as double)}',
+      if (p != null && pr > .5) '${Tr.t('المكسب المتوقع لآخر العقود المتسجلة')}: ${money(pr)}',
+      if (pr < -.5) '${Tr.t('العقود المتسجلة ناقصة عن تكلفة الاستديو')} ${money(-pr)}',
+    ];
     return Padding(padding: const EdgeInsets.only(top: 12), child: Surf(r: 16, color: Color.lerp(Colors.white, c, .06), border: c.withOpacity(.22), pad: const EdgeInsets.fromLTRB(14, 11, 14, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [Icon(gain ? Icons.trending_up_rounded : Icons.chair_outlined, color: c, size: 20), const SizedBox(width: 7), Text(Tr.t(gain ? 'المكسب' : 'رجوع الفرش'), style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 14)), const SizedBox(width: 8), Expanded(child: Text(right, textAlign: TextAlign.end, style: const TextStyle(color: kMuted, fontSize: 12.5)))]),
+      Row(children: [Icon(wait ? Icons.chair_outlined : loss ? Icons.trending_down_rounded : Icons.trending_up_rounded, color: c, size: 20), const SizedBox(width: 7), Expanded(child: Text(Tr.t(loss ? 'خسارة لحد النهارده' : wait ? 'الفرش لسه بيرجع' : 'المكسب لحد النهارده'), style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 14))), if (!wait) Text(money(now), style: TextStyle(color: deep(c), fontWeight: FontWeight.w800, fontSize: 18))]),
       if (fu > 0) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: ClipRRect(borderRadius: BorderRadius.circular(9), child: LinearProgressIndicator(minHeight: 10, value: (back / fu).clamp(0, 1).toDouble(), color: c, backgroundColor: const Color(0xFFE2E8F0)))),
-      if (fu > 0) Row(children: [Expanded(child: Text(gain ? Tr.t('الفرش هيرجع كله') : back > .5 ? '${Tr.t('العقود المتسجلة هترجّع')} ${money(back)}' : Tr.t('لسه ما رجعش حاجة'), style: const TextStyle(fontSize: 13))), Text('${Tr.t('من')} ${money(fu)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700))]),
-      Padding(padding: const EdgeInsets.only(top: 3), child: Text(loss ? '${Tr.t('العقود المتسجلة ناقصة عن تكلفة الاستديو')} ${money(-pr)}' : gain ? '${Tr.t('المتوقع من العقود المتسجلة')}: ${money(pr)}' : p == null ? Tr.t('بيبدأ يرجع من أول إيجار') : '${Tr.t('فاضل')} ${money(left)} ${Tr.t('قبل ما المكسب يبدأ')}', style: TextStyle(fontSize: 13, color: deep(c), fontWeight: FontWeight.w600))),
+      if (fu > 0) Row(children: [Expanded(child: Text(left <= .5 ? '${Tr.t('الفرش رجع كله')} (${money(fu)})' : back > .5 ? '${Tr.t('رجع')} ${money(back)} ${Tr.t('من')} ${money(fu)}' : '${Tr.t('لسه ما رجعش حاجة')} ${Tr.t('من')} ${money(fu)}', style: const TextStyle(fontSize: 13))), if (left > .5) Text('${Tr.t('فاضل')} ${money(left)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: deep(c)))]),
+      if (notes.isNotEmpty) const SizedBox(height: 6),
+      for (final t in notes) Text(t, style: const TextStyle(fontSize: 13, color: kMuted, height: 1.6)),
     ])));
   }
 

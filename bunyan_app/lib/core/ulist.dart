@@ -70,6 +70,16 @@ class UList {
   static double monthly(Obj S, Obj u, Obj L) { final rc = Engine.rcv(L); DateTime? d; for (var i = 0; i < Engine.months(L); i++) { if (!rc.contains(i)) { d = Engine.payD(L, i); break; } } return n0(L['rent']) - comp(S, u, d) - n0(L['icost']); }
   static int partners(Obj S, Obj u) { final g = objs(S['groups']).where((x) => x['id'] == u['g']).firstOrNull; return g == null ? 1 : math.max(1, n0(g['n']).toInt()); }
 
+  /// أول إيجار جاي الفرش بيكمل عنده (من العقود المتسجلة). null = العقود المتسجلة مش كفاية
+  static DateTime? furnDone(Engine e, Obj u, double left) {
+    final f = e.sh(u); var need = left;
+    for (final x in events(u)) {
+      if (x.k != 'rent') continue; final L = x.L!;
+      need -= (x.a - (e.compAt(u, x.d) + n0(L['icost'])) * Engine.lf(L, x.i)) * f; if (need <= .5) return x.d;
+    }
+    return null;
+  }
+
   /// الاستديو الفاضي: (أقل إيجار يغطي الشركة، أقل إيجار يرجّع الفرش كمان لحد آخر العقد)
   static (int, int)? minRent(Obj S, Obj u) {
     final ce = addM(pd(u['start']), n0(u['cm'])); final s = pd(u['start']).isAfter(today()) ? pd(u['start']) : today(); if (!ce.isAfter(s)) return null;

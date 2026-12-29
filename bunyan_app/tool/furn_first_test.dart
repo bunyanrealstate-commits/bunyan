@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import '../lib/core/js.dart';
 import '../lib/core/engine.dart';
+import '../lib/core/ulist.dart';
 
 void eq(String w, num a, num b) { if ((a - b).abs() > .5) { print('❌ $w: $a بدل $b'); exit(1); } print('✓ $w = ${a.round()}'); }
 Map<String, dynamic> book(int m, double rent, List rcv, {double ex = 0}) => jsonDecode(jsonEncode({
@@ -20,11 +21,15 @@ void main(List<String> a) {
   p = pj(book(3, 1500, [0])); eq('إيجار أقل من الشركة = خسارة', p['p'] as double, -1500);
   final all = book(5, 3500, [0, 1, 2, 3, 4]); fixedToday = DateTime(2027, 6, 2, 12);
   eq('كل العقد اتقبض: النهارده = المتوقع', Engine(all, WS: 'all').rcvP()['profit']!, pj(all)['p'] as double);
+  fixedToday = DateTime(2027, 1, 15, 12);
+  { final e = Engine(book(6, 3500, [0]), WS: 'all'); final u = e.SU().first; final left = e.rcvPUnits().first['left'] as double; eq('فاضل بعد أول إيجار', left, 4500);
+    final d = UList.furnDone(e, u, left); if (d == null || iso(d) != '2027-04-01') { print('❌ الفرش يكمل: $d'); exit(1); } print('✓ الفرش يكمل ${iso(d)}'); }
+  { final e = Engine(book(2, 3500, [0]), WS: 'all'); if (UList.furnDone(e, e.SU().first, 4500) != null) { print('❌ عقد مش كفاية'); exit(1); } }
   if (a.isNotEmpty) {
     final S = jsonDecode(File(a[0]).readAsStringSync()) as Map<String, dynamic>; fixedToday = null;
     for (final ws in ['all', ...objs(S['groups']).map((g) => str(g['id']))]) {
       final e = Engine(S, WS: ws); print('== $ws كاش ${e.cashNow().round()} مكسب ${e.rcvP()['profit']!.round()} حقوق ${e.fpos()['eq']!.round()} متوقع ${(e.annW()['p'] as double).round()}');
-      if (ws == 'all') for (final u in e.SU()) { final q = e.projU(u); if (q != null) print('   ${u['name']}: ${(q['p'] as double).round()} فاضل ${q.containsKey('left') ? (q['left'] as double).round() : '-'}'); }
+      if (ws == 'all') for (final u in e.SU()) { final q = e.projU(u); final x = e.rcvPUnits().firstWhere((r) => (r['u'] as Map)['id'] == u['id']); final dn = UList.furnDone(e, u, x['left'] as double); print('   [النهارده] مكسب ${(x['p'] as double).round()} فاضل ${(x['left'] as double).round()} يكمل ${dn == null ? '-' : iso(dn)}'); if (q != null) print('   ${u['name']}: ${(q['p'] as double).round()} فاضل ${q.containsKey('left') ? (q['left'] as double).round() : '-'}'); }
     }
   }
 }
