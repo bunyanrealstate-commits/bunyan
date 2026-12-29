@@ -40,7 +40,7 @@ class _RemindersPageState extends State<RemindersPage> {
             subtitle: Text('${iso(d)} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')} • ${Rem.rpl[r['rp']] ?? ''}${str(r['n']).isEmpty ? '' : '\n${str(r['n'])}'}'),
             isThreeLine: str(r['n']).isNotEmpty,
             onTap: () => _edit(r),
-            onLongPress: () async { if (await confirmDlg(context, 'مسح التذكير «${str(r['t'])}»؟', ok: Tr.t('مسح'))) { L.remove(r); await _save('🗑 مسحت تذكير: ${str(r['t'])}'); } },
+            onLongPress: () async { if (await confirmDlg(context, 'مسح التذكير «${str(r['t'])}»؟', ok: Tr.t('مسح'))) { rmRow(L, r); await _save('🗑 مسحت تذكير: ${str(r['t'])}'); } },
           ));
         }),
         if (rs.any((r) => r['rp'] == 'once' && Rem.nextAt(r) <= now)) TextButton(onPressed: () async { L.removeWhere((r) => r is Map && Rem.mine(r.cast<String, dynamic>()) && r['rp'] == 'once' && Rem.nextAt(r.cast<String, dynamic>()) <= DateTime.now().millisecondsSinceEpoch); await _save(Tr.t('🧹 مسحت التذكيرات اللي فاتت')); }, child: Text(Tr.t('🧹 امسح اللي فات'))),

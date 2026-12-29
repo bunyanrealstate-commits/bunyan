@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bunyan/core/contract.dart';
 import 'package:bunyan/core/ct_pdf.dart';
+import 'package:bunyan/core/js.dart';
 
 /// 📄 شكل العقد (29 ديسمبر 2026): صفحة واحدة في كل نوع ولغة، ومفيش ولا خانة بتضيع من الورقة
 int pages(List<int> b) => RegExp(r'/Type\s*/Page(?![s\w])').allMatches(latin1.decode(b)).length;
@@ -35,6 +36,12 @@ void main() {
     }
     final O = sample(); Ct.depDef(O, '2026-12-30'); expect(Ct.finalHtml(O).contains('بقيمة'), false);
     final R = sample(); Ct.ct(R)['reg'] = {'x': 1}; Ct.depDef(R, '2026-12-01'); expect(Ct.finalHtml(R).contains('بقيمة'), false);
+    // 📞 رقمك مع المؤجر، ورقم الصيانة تحت بعد التوقيعات
+    for (final l in ['ar', 'en', 'bi']) {
+      final N = sample(); Ct.ct(N)['cl'] = l; Ct.ct(N)['lang'] = l == 'ar' ? 'ar' : 'en'; Ct.F(N)['lph'] = '0501111111'; Ct.F(N)['mph'] = '0502222222'; Ct.depDef(N, '2026-12-01'); expect(str(Ct.F(N)['ll']).split(' ').length, 3);
+      File('build/look_num_$l.pdf').writeAsBytesSync(await CtPdf.build(Ct.finalHtml(N))); final q = {for (final x in CtPdf.hits) x.k: x};
+      expect((q['lph']!.t - q['lid']!.t).abs() < .01, true); expect(q['mph']!.t, greaterThan(.88));
+    }
     // خانات فاضية
     final Z = sample(); for (final k in Ct.F(Z).keys.toList()) { if (k != 'rm') Ct.F(Z)[k] = ''; }
     final b = await CtPdf.build(Ct.finalHtml(Z)); expect(pages(b), 1); File('build/look_empty.pdf').writeAsBytesSync(b);

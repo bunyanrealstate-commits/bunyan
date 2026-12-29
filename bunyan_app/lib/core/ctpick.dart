@@ -28,8 +28,8 @@ class CtPick {
 
   static void setLL(Obj S, Map p) {
     final c = Ct.ct(S), f = Ct.F(S); final other = _d(f['lid']) != _d(p['lid']);
-    f['ll'] = name(S, p); f['lid'] = str(p['lid']);
-    final alt = (c['alt'] is Map<String, dynamic>) ? c['alt'] as Map<String, dynamic> : (c['alt'] = <String, dynamic>{}); alt['ll'] = {'ar': str(p['ar']), 'en': str(p['en'])};
+    f['ll'] = Ct.tri(name(S, p)); f['lid'] = str(p['lid']);
+    final alt = (c['alt'] is Map<String, dynamic>) ? c['alt'] as Map<String, dynamic> : (c['alt'] = <String, dynamic>{}); alt['ll'] = {'ar': Ct.tri(p['ar']), 'en': Ct.tri(p['en'])};
     if (c['clr'] is Map) { (c['clr'] as Map)..remove('ll')..remove('lid'); }
     if (other) { // توقيع المؤجر التاني مايفضلش على العقد: يتحط توقيع اللي اخترته لو محفوظ من عقد قبل كده
       final ids = {for (final s in objs(S['sigs'])) str(s['id'])}; var sg = '';

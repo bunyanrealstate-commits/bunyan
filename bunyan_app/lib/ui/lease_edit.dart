@@ -153,9 +153,8 @@ class _LeaseEditState extends State<LeaseEdit> {
           DropdownButtonFormField<String>(value: f.pm0, decoration: InputDecoration(labelText: Tr.t('طريقة دفع الدفعة الأولى'), border: OutlineInputBorder()),
             items: [DropdownMenuItem(value: 'cash', child: Text(Tr.t('نقداً'))), DropdownMenuItem(value: 'bank', child: Text(Tr.t('تحويل بنكي'))), DropdownMenuItem(value: 'chq', child: Text(Tr.t('شيك')))],
             onChanged: (v) => setState(() { f.pm0 = v ?? 'cash'; _renum(true); })),
-          if (!edit) CheckboxListTile(value: f.old, onChanged: (v) => setState(() { f.old = v ?? false; if (f.old) f.firstPaid = false; }),
+          if (!edit) CheckboxListTile(value: f.old, onChanged: (v) => setState(() { f.old = v ?? false; f.firstPaid = !f.old; _renum(true); }),
             title: Text(Tr.t('🗂️ عقد قديم شغال من قبل كده')), subtitle: Text(Tr.t('الشهور اللي ميعادها فات بتتعلّم إنها اتقبضت قبل كده: بتتحسب في الربح ومش بتزوّد الرصيد. والتأمين كمان مش بيزوّد الرصيد')), controlAffinity: ListTileControlAffinity.leading, contentPadding: EdgeInsets.zero),
-          if (!f.old) CheckboxListTile(value: f.firstPaid, onChanged: (v) => setState(() { f.firstPaid = v ?? false; _renum(true); }), title: Text(Tr.t('تم استلام الدفعة الأولى الآن (مطلوب: إيجار شهر على الأقل)')), controlAffinity: ListTileControlAffinity.leading, contentPadding: EdgeInsets.zero),
         ],
         _h(Tr.t('الشيكات')),
         CheckboxListTile(value: f.chqOn, onChanged: (v) => setState(() { f.chqOn = v ?? false; _renum(true); }), title: Text(edit ? Tr.t('إعادة كتابة الشيكات من الجدول (يمسح شيكاتي الحالية)') : Tr.t('شيك لكل دفعة قادمة (ضمان — للعلم فقط ولا يغيّر الحسابات)')), controlAffinity: ListTileControlAffinity.leading, contentPadding: EdgeInsets.zero),
@@ -192,7 +191,7 @@ class _LeaseEditState extends State<LeaseEdit> {
     final u = Act.unit(str(widget.u['id'])) ?? widget.u;
     final L = LeaseSave.save(Store.I.S, u, widget.k, f, uid: Act.uid, now: Act.now());
     await Store.I.save(log: edit ? '✏️ عدّلت عقد ${str(L['tenant'])} — ${str(u['name'])}' : '📄 عقد جديد: ${str(L['tenant'])} — ${str(u['name'])}');
-    if (mounted) { toast(context, edit ? Tr.t('تم تعديل العقد') : Tr.t('تم حفظ العقد وجدول الدفعات')); Navigator.pop<dynamic>(context, str(L['id'])); }
+    if (mounted) { toast(context, edit ? Tr.t('تم تعديل العقد') : f.old ? Tr.t('تم حفظ العقد وجدول الدفعات') : 'اتحفظ العقد، وأول دفعة (${money(L['rav'] is Map ? (L['rav'] as Map).values.fold<double>(0, (s, x) => s + n0(x)) : 0)}) دخلت الرصيد'); Navigator.pop<dynamic>(context, str(L['id'])); }
   }
 
   Widget _row(int i) {

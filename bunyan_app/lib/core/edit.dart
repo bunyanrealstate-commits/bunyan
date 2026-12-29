@@ -36,7 +36,7 @@ class Edit {
       if (op == 'delete') {
         if (par is! List || !(ps.length == 2 && ps[0] != 'units')) return 'المسح هنا مش مسموح — امسح من صفحته';
         final x = _child(par, key); if (x == null) return 'ملقيتش الحاجة اللي هتتمسح';
-        par.remove(x); lines.add('🗑 مسح من ${sections[ps[0]]}: ${str(x['w'] ?? x['t'] ?? x['n'])} ${x['a'] == null ? '' : str(x['a'])} ${str(x['d'])}'.trim()); continue;
+        if (x is Map) { rmRow(par, x); } else { par.remove(x); } lines.add('🗑 مسح من ${sections[ps[0]]}: ${str(x['w'] ?? x['t'] ?? x['n'])} ${x['a'] == null ? '' : str(x['a'])} ${str(x['d'])}'.trim()); continue;
       }
       if (op != 'set') return 'نوع التعديل مش معروف: $op';
       if (par is! Map) return 'حدد الخانة اللي هتتغير: ${ps.join('/')}';

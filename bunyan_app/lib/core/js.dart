@@ -24,6 +24,11 @@ String str(dynamic v) => v == null ? '' : (v is String ? v : (v is num ? numStr(
 Obj? obj(dynamic v) => v is Map ? v.cast<String, dynamic>() : null;
 List<dynamic> lst(dynamic v) => v is List ? v : const [];
 List<Obj> objs(dynamic v) => lst(v).whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
+/// مسح صف من ليستة: objs() بترجع غلاف جديد، فـ remove(a) العادية مابتلاقيش الصف وبتسيبه
+bool rmRow(dynamic list, Map a) {
+  if (list is! List) return false; if (list.remove(a)) return true;
+  final k = jsonEncode(a); final i = list.indexWhere((x) => x is Map && jsonEncode(x) == k); if (i < 0) return false; list.removeAt(i); return true;
+}
 /// x[i] على object أو array (rav/rat/ov مفاتيحهم نصوص "0")
 dynamic idx(dynamic m, int i) {
   if (m is Map) return m['$i'];
