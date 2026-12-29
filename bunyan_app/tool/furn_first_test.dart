@@ -25,11 +25,13 @@ void main(List<String> a) {
   { final e = Engine(book(6, 3500, [0]), WS: 'all'); final u = e.SU().first; final left = e.rcvPUnits().first['left'] as double; eq('فاضل بعد أول إيجار', left, 4500);
     final d = UList.furnDone(e, u, left); if (d == null || iso(d) != '2027-04-01') { print('❌ الفرش يكمل: $d'); exit(1); } print('✓ الفرش يكمل ${iso(d)}'); }
   { final e = Engine(book(2, 3500, [0]), WS: 'all'); if (UList.furnDone(e, e.SU().first, 4500) != null) { print('❌ عقد مش كفاية'); exit(1); } }
+  { final u = book(3, 3500, [0])['units'][0] as Map<String, dynamic>; u['inst'] = [{'d': '2027-01-01', 'a': 10000, 'p': true}, {'d': '2027-06-01', 'a': 20000, 'p': false}];
+    final c = UList.coCard(u), t = UList.tnCard(u, 0); eq('عقد الشركة: في الشهر', c.month, 2000); eq('باقي عليك', c.left, 20000); eq('عقد العميل: إجمالي', t.total, 10500); eq('باقي ليك', t.left, 7000); }
   if (a.isNotEmpty) {
     final S = jsonDecode(File(a[0]).readAsStringSync()) as Map<String, dynamic>; fixedToday = null;
     for (final ws in ['all', ...objs(S['groups']).map((g) => str(g['id']))]) {
       final e = Engine(S, WS: ws); print('== $ws كاش ${e.cashNow().round()} مكسب ${e.rcvP()['profit']!.round()} حقوق ${e.fpos()['eq']!.round()} متوقع ${(e.annW()['p'] as double).round()}');
-      if (ws == 'all') for (final u in e.SU()) { final q = e.projU(u); final x = e.rcvPUnits().firstWhere((r) => (r['u'] as Map)['id'] == u['id']); final dn = UList.furnDone(e, u, x['left'] as double); print('   [النهارده] مكسب ${(x['p'] as double).round()} فاضل ${(x['left'] as double).round()} يكمل ${dn == null ? '-' : iso(dn)}'); if (q != null) print('   ${u['name']}: ${(q['p'] as double).round()} فاضل ${q.containsKey('left') ? (q['left'] as double).round() : '-'}'); }
+      if (ws == 'all') for (final u in e.SU()) { final q = e.projU(u); { final c = UList.coCard(u); print('   🏢 ${iso(c.from)}→${iso(c.to)} ${c.cm}ش ${c.total} ${c.month.round()}/ش دفع ${c.paid} (${c.paidN}/${c.all}) باقي ${c.left}'); for (final k in UList.active(u)) { final t = UList.tnCard(u, k); print('   👤 ${t.months.toStringAsFixed(2)}ش ${t.total} قبض ${t.paid} (${t.paidN}/${t.all}) باقي ${t.left}'); } } final x = e.rcvPUnits().firstWhere((r) => (r['u'] as Map)['id'] == u['id']); final dn = UList.furnDone(e, u, x['left'] as double); print('   [النهارده] مكسب ${(x['p'] as double).round()} فاضل ${(x['left'] as double).round()} يكمل ${dn == null ? '-' : iso(dn)}'); if (q != null) print('   ${u['name']}: ${(q['p'] as double).round()} فاضل ${q.containsKey('left') ? (q['left'] as double).round() : '-'}'); }
     }
   }
 }

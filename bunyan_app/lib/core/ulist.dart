@@ -70,6 +70,22 @@ class UList {
   static double monthly(Obj S, Obj u, Obj L) { final rc = Engine.rcv(L); DateTime? d; for (var i = 0; i < Engine.months(L); i++) { if (!rc.contains(i)) { d = Engine.payD(L, i); break; } } return n0(L['rent']) - comp(S, u, d) - n0(L['icost']); }
   static int partners(Obj S, Obj u) { final g = objs(S['groups']).where((x) => x['id'] == u['g']).firstOrNull; return g == null ? 1 : math.max(1, n0(g['n']).toInt()); }
 
+  /// عقد الشركة الحالي (لو اتجدد = آخر تجديد) بأرقامه ودفعاته الباقية
+  static ({DateTime from, DateTime to, double cm, double total, double month, int paidN, int all, double paid, double left, List<UEv> rest}) coCard(Obj u) {
+    final rh = objs(u['renHist']), h = rh.isEmpty ? null : rh.last, ins = objs(u['inst']);
+    final from = pd(h == null ? u['start'] : h['start']), cm = n0(h == null ? u['cm'] : h['cm']); final cur = [for (final x in ins) if (h == null || n0(x['rn']) == rh.length) x];
+    final total = h != null ? n0(h['total']) : truthy(u['total']) ? n(u['total']) : Engine.isumOf(u); final pd0 = cur.where((x) => truthy(x['p'])).toList(); final paid = pd0.fold(0.0, (s, x) => s + n0(x['a']));
+    final rest = [for (var i = 0; i < ins.length; i++) if (!truthy(ins[i]['p'])) UEv('co', pd(ins[i]['d']), n0(ins[i]['a']), -1, i, null)]..sort((a, b) => a.d.compareTo(b.d));
+    final e = addM(from, cm); return (from: from, to: DateTime(e.year, e.month, e.day - 1), cm: cm, total: total, month: cm == 0 ? 0 : total / cm, paidN: pd0.length, all: cur.length, paid: paid, left: rest.fold(0.0, (s, x) => s + x.a), rest: rest);
+  }
+
+  /// عقد العميل بأرقامه وإيجاراته الباقية
+  static ({double months, double total, int paidN, int all, double paid, double left, List<UEv> rest}) tnCard(Obj u, int k) {
+    final L = objs(u['leases'])[k], rc = Engine.rcv(L); final m = Engine.months(L); var paid = 0.0, pn = 0; final rest = <UEv>[];
+    for (var i = 0; i < m; i++) { paid += Engine.ppA(L, i); if (rc.contains(i)) { paid += Engine.rv(L, i); pn++; } else { rest.add(UEv('rent', Engine.payD(L, i), Engine.la(L, i), k, i, L)); } }
+    final left = rest.fold(0.0, (s, x) => s + x.a); return (months: Engine.mBtw(pd(L['start']), Engine.lend(L)), total: paid + left, paidN: pn, all: m, paid: paid, left: left, rest: rest);
+  }
+
   /// أول إيجار جاي الفرش بيكمل عنده (من العقود المتسجلة). null = العقود المتسجلة مش كفاية
   static DateTime? furnDone(Engine e, Obj u, double left) {
     final f = e.sh(u); var need = left;
