@@ -38,5 +38,8 @@ void main() {
     // خانات فاضية
     final Z = sample(); for (final k in Ct.F(Z).keys.toList()) { if (k != 'rm') Ct.F(Z)[k] = ''; }
     final b = await CtPdf.build(Ct.finalHtml(Z)); expect(pages(b), 1); File('build/look_empty.pdf').writeAsBytesSync(b);
+    // 📞 رقمك مع بيانات المؤجر، ورقم الصيانة آخر الورقة خالص
+    for (final l in ['ar', 'en', 'bi']) { final P = sample(); Ct.ct(P)['cl'] = l; Ct.F(P)['lph'] = '0501111111'; Ct.F(P)['mph'] = '0502222222'; final x = await CtPdf.build(Ct.finalHtml(P)); expect(pages(x), 1); final q = {for (final y in CtPdf.hits) y.k: y}; expect((q['lph']!.t - q['lid']!.t).abs() < .004, true, reason: 'lph $l'); expect(CtPdf.hits.every((y) => y.k == 'mph' || y.t < q['mph']!.t), true); expect(q['mph']!.t, greaterThan(.88)); File('build/look_ph_$l.pdf').writeAsBytesSync(x); }
+    expect(CtPdf.phone('0501112222'), '050 111 2222'); expect(CtPdf.phone('+971501112222'), '+971501112222');
   });
 }

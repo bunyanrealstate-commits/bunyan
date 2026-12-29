@@ -24,6 +24,11 @@ void main(List<String> a) {
   CtPick.setSub(S, str(s[1]['t']), s[1]); t('الموضوع مربوط بالاستديو', Ct.unitOf(S, Ct.ct(S))?['id'] == 'u' && obj(Ct.ct(S)['alt'])!['sub'] != null);
   CtPick.setSub(S, '${s[1]['t']} - 1st floor', s[1]); t('تعديل النص بيفضل', Ct.F(S)['sub'].toString().endsWith('1st floor') && obj(Ct.ct(S)['alt'])!['sub'] == null);
   Ct.newContract(S); final f = Ct.F(S); t('عقد جديد: المؤجر والموضوع فاضيين', f['ll'] == '' && f['lid'] == '' && f['sub'] == '' && Ct.ct(S)['sig'] == '' && Ct.cl(S) == 'bi');
+  // ✂️ الاسم الطويل ثلاثي وبلغة العقد، واللي مكتوب بالإيد أو متوقّع مايتغيرش
+  t('اسم ثلاثي عربي', CtPick.short('عبدالله احمد عبدالله احمد التجربى') == 'عبد الله أحمد التجربي' || CtPick.short('عبدالله احمد عبدالله احمد التجربى') == 'عبدالله أحمد التجربي'); t('4 كلمات زي ما هو', CtPick.short('مؤجر احمد محمد التجربة') == 'مؤجر احمد محمد التجربة'); t('اسم ثلاثي إنجليزي', CtPick.short('Test Ahmed Test Ahmed Family') == 'Test Ahmed Family');
+  Obj fx(String ll, [Map<String, dynamic> x = const {}]) => {'llp': [{'id': 'z', 'lid': '784-0000-0000000-1', 'ar': 'تجربة احمد تجربة احمد العيلة', 'en': 'Test Ahmed Test Ahmed Family'}], 'ct': <String, dynamic>{'cl': 'ar', 'lang': 'ar', ...x, 'f': <String, dynamic>{'ll': ll, 'lid': '784-0000-0000000-1', 'tn': 'مستأجر'}}};
+  { final S = fx('Test Ahmed Test Ahmed Family'); t('العقد العربي اسمه عربي', CtPick.fixLL(S) && Ct.F(S)['ll'] == 'تجربة أحمد العيلة'); t('مرة واحدة', !CtPick.fixLL(S)); }
+  t('المكتوب بالإيد مايتغيرش', !CtPick.fixLL(fx('اسم بإيدي'))); t('المتوقّع مايتغيرش', !CtPick.fixLL(fx('Test Ahmed Test Ahmed Family', {'tsig': 'x'})));
   for (final p in a) {
     final D = jsonDecode(File(p).readAsStringSync()) as Obj; print('مؤجرين: ${[for (final x in CtPick.landlords(D)) '${x['ar']} | ${x['en']}']}');
     for (final x in CtPick.subjects(D)) print('  ${x['free'] == true ? '🟠' : '  '} ${x['u']} → ${x['t']} | ${x['ar'] ?? ''}');

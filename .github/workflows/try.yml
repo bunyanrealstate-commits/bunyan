@@ -1,0 +1,21 @@
+name: Contract trial (no release)
+on: { push: { branches: [ct-try] } }
+permissions: { contents: write }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.24.5, cache: true }
+      - working-directory: bunyan_app
+        run: |
+          pip install -q fonttools brotli && python3 tool/fonts.py ../rental-tracker.html fonts
+          flutter create --org com.bunyan --project-name bunyan --platforms android,web . >/dev/null; flutter pub get >/dev/null
+          mkdir -p build /tmp/o
+          (flutter analyze --no-fatal-infos --no-fatal-warnings lib | grep -i "error" | head -20) > /tmp/o/an.txt 2>&1 || true
+          TZ=Asia/Dubai dart run tool/ctpick_test.dart > /tmp/o/pick.txt 2>&1 || true
+          flutter test test/ct_look_test.dart test/ct_tpl_test.dart test/ct_pdf_test.dart test/ct_page_test.dart test/ct_reg_test.dart > /tmp/o/t.txt 2>&1 || true
+          cp build/look_*.pdf /tmp/o/ || true
+          cd /tmp/o && git init -q -b ct-try-out && git config user.name gh && git config user.email gh@github.com && git add . && git commit -q -m trial
+          git push -q -f https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git ct-try-out

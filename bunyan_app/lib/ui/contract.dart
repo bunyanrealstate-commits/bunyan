@@ -62,6 +62,7 @@ class _CtState extends State<ContractPage> {
   void initState() { super.initState(); Updater.hold++; CtPdf.loader ??= rootBundle.load; if (!truthy(c['d'])) c['d'] = Ct.dmy(); _prep(); }
   /// أرقامك في العقد الجديد + الخانات الكاملة تتقفل على ملخصها
   void _prep() {
+    CtPick.fixLL(S);
     Ct.phDef(S, mine: kHakim ? '' : str(S['wab']).replaceFirst(RegExp(r'^971'), '0'));
     Ct.depDef(S, iso(DateTime.now()));
     _open.clear(); if (_ok('tn') != true) _open.add('tn'); if (str(f['mph']).trim().isEmpty || str(f['lph']).trim().isEmpty) _open.add('nums');

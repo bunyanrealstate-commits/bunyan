@@ -24,12 +24,26 @@ class CtPick {
 
   /// بيانات العقد مكتوبة عربي ولا إنجليزي؟ عقد اللغتين بيمشي على لغة اسم المستأجر، علشان كل الخانات تبقى بلغة واحدة
   static bool arabic(Obj S) { final l = Ct.cl(S); if (l != 'bi') return l == 'ar'; final f = Ct.F(S); for (final k in ['tn', 'nat']) { if (str(f[k]).trim().isNotEmpty) return ar(f[k]); } return !Ct.en(S); }
-  static String name(Obj S, Map p) { final q = arabic(S); final a = str(p[q ? 'ar' : 'en']); return a.isNotEmpty ? a : str(p[q ? 'en' : 'ar']); }
+  static String name(Obj S, Map p) { final q = arabic(S); final a = str(p[q ? 'ar' : 'en']); return short(a.isNotEmpty ? a : str(p[q ? 'en' : 'ar'])); }
+  /// ✂️ اسم المؤجر الطويل (5 كلمات أو أكتر) يتكتب ثلاثي: اسمه واسم أبوه والعيلة. رقم الهوية جنبه كامل
+  static String short(String n) {
+    final w = n.trim().split(RegExp(r'\s+')); if (w.length < 5) return n.trim();
+    final t = [w[0], w[1], w.last]; if (!ar(n)) return t.join(' ');
+    return t.map((x) => x == 'احمد' ? 'أحمد' : x.startsWith('ال') && x.endsWith('ى') ? '${x.substring(0, x.length - 1)}ي' : x.replaceFirst(RegExp('^عبدال'), 'عبد ال')).join(' ');
+  }
+  /// العقد المفتوح (لسه مااتوقعش ولا اتسجل): اسم المؤجر المحفوظ يبقى بلغة العقد وثلاثي. الاسم اللي كتبته بإيدك مايتغيرش
+  static bool fixLL(Obj S) {
+    final c = Ct.ct(S), f = Ct.F(S); final k = _d(f['lid']), cur = str(f['ll']).trim(); if (k.isEmpty || cur.isEmpty || truthy(c['tsig']) || c['reg'] != null) return false;
+    final p = landlords(S).where((x) => _d(x['lid']) == k).firstOrNull; if (p == null) return false;
+    if (![for (final l in ['ar', 'en']) ...[Ct.nz(str(p[l])), Ct.nz(short(str(p[l])))]].contains(Ct.nz(cur))) return false;
+    final n = name(S, p); if (n.isEmpty || n == cur) return false;
+    f['ll'] = n; final alt = (c['alt'] is Map<String, dynamic>) ? c['alt'] as Map<String, dynamic> : (c['alt'] = <String, dynamic>{}); alt['ll'] = {'ar': short(str(p['ar'])), 'en': short(str(p['en']))}; return true;
+  }
 
   static void setLL(Obj S, Map p) {
     final c = Ct.ct(S), f = Ct.F(S); final other = _d(f['lid']) != _d(p['lid']);
     f['ll'] = name(S, p); f['lid'] = str(p['lid']);
-    final alt = (c['alt'] is Map<String, dynamic>) ? c['alt'] as Map<String, dynamic> : (c['alt'] = <String, dynamic>{}); alt['ll'] = {'ar': str(p['ar']), 'en': str(p['en'])};
+    final alt = (c['alt'] is Map<String, dynamic>) ? c['alt'] as Map<String, dynamic> : (c['alt'] = <String, dynamic>{}); alt['ll'] = {'ar': short(str(p['ar'])), 'en': short(str(p['en']))};
     if (c['clr'] is Map) { (c['clr'] as Map)..remove('ll')..remove('lid'); }
     if (other) { // توقيع المؤجر التاني مايفضلش على العقد: يتحط توقيع اللي اخترته لو محفوظ من عقد قبل كده
       final ids = {for (final s in objs(S['sigs'])) str(s['id'])}; var sg = '';

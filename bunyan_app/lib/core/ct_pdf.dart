@@ -59,7 +59,7 @@ class CtPdf {
     'nat': ["Tenant's Nationality", 'جنسية المستأجر', 'Nationality', 'الجنسية'], 'ph': ['Tenant Mobile No.', 'رقم موبايل المستأجر', 'Mobile', 'رقم الموبايل'], 'sub': ['Tenancy Subject', 'موضوع الإيجار'], 'mo': ['Contract Period', 'مدة العقد'],
     'st': ['Start', 'Start Date', 'بداية العقد'], 'en': ['End', 'End Date', 'نهاية العقد'], 'tot': ['Total Rent', 'إجمالي الإيجار'], 'mr': ['Monthly Rent', 'الإيجار الشهري'], 'pc': ['Payments', 'الدفعات'], 'chq': ['Cheques', 'عدد الشيكات'], 'dep2': ['Security Deposit', 'التأمين'], 'lph': ['Contact No.', 'رقم التواصل'], 'mph': ['Maintenance No.', 'رقم الصيانة']};
   /// الأسامي المختصرة جوه قسم المؤجر والمستأجر (لو مغيّر الاسم بإيدك بيفضل اسمك)
-  static const _short = {'ll': ['Name', 'الاسم'], 'tn': ['Name', 'الاسم'], 'lid': ['ID No.', 'رقم الهوية'], 'tid': ['ID No.', 'رقم الهوية'], 'nat': ['Nationality', 'الجنسية'], 'ph': ['Mobile', 'رقم الموبايل'], 'st': ['Start Date', 'بداية العقد'], 'en': ['End Date', 'نهاية العقد']};
+  static const _short = {'ll': ['Name', 'الاسم'], 'tn': ['Name', 'الاسم'], 'lid': ['ID No.', 'رقم الهوية'], 'tid': ['ID No.', 'رقم الهوية'], 'nat': ['Nationality', 'الجنسية'], 'ph': ['Mobile', 'رقم الموبايل'], 'st': ['Start Date', 'بداية العقد'], 'en': ['End Date', 'نهاية العقد'], 'lph': ['Mobile', 'رقم الموبايل']};
 
   static List<_Fld> _fields(dom.Element root) {
     final out = <_Fld>[];
@@ -87,9 +87,11 @@ class CtPdf {
     if (en.isEmpty || ar.isEmpty) return t(en.isEmpty ? ar : en);
     return pw.FittedBox(fit: pw.BoxFit.scaleDown, child: pw.Row(mainAxisSize: pw.MainAxisSize.min, children: [t(en), pw.SizedBox(width: _x(7)), t(ar)]));
   }
+  /// 052 809 1984 — رقم الموبايل مقسوم علشان يتقري بسهولة
+  static String phone(String v) { final t = v.trim(); return RegExp(r'^05\d{8}$').hasMatch(t) ? '${t.substring(0, 3)} ${t.substring(3, 6)} ${t.substring(6)}' : t; }
   /// خانة: الاسم فوق والقيمة تحته على سطر واحد
   static pw.Widget _cell(_Fld f, bool rtl, {double size = 14.6, bool center = false, pw.Font? font, PdfColor color = ink, String? main, String sub = ''}) {
-    final al = center ? pw.Alignment.center : rtl ? pw.Alignment.centerRight : pw.Alignment.centerLeft; final v = main ?? f.v;
+    final al = center ? pw.Alignment.center : rtl ? pw.Alignment.centerRight : pw.Alignment.centerLeft; final v = main ?? (const ['lph', 'mph', 'ph'].contains(f.k) ? phone(f.v) : f.v);
     return pw.Column(crossAxisAlignment: center ? pw.CrossAxisAlignment.center : rtl ? pw.CrossAxisAlignment.end : pw.CrossAxisAlignment.start, mainAxisSize: pw.MainAxisSize.min, children: [
       _lab(f, center: center),
       _mk(f, pw.Container(width: double.infinity, height: _x(size * 1.55), alignment: al, child: v.isEmpty ? pw.SizedBox() : pw.FittedBox(fit: pw.BoxFit.scaleDown, alignment: al, child: _txt(v, size: size, font: font ?? _m, color: color)))),
@@ -102,9 +104,11 @@ class CtPdf {
   /// خانات جنب بعض بالتساوي وبينهم خط
   static pw.Widget _strip(bool rtl, List<pw.Widget> cs, double h) => pw.Row(children: _ord(rtl, [for (final (i, c) in cs.indexed) ...[if (i > 0) _vl(h), pw.Expanded(child: pw.Padding(padding: pw.EdgeInsets.symmetric(horizontal: _x(8)), child: c))]]));
 
-  static pw.Widget _party(String en, String ar, bool rtl, List<List<_Fld>> cols) => pw.Column(crossAxisAlignment: rtl ? pw.CrossAxisAlignment.end : pw.CrossAxisAlignment.start, children: [
+  static pw.Widget _party(String en, String ar, bool rtl, List<List<_Fld>> cols, [List<_Fld> last = const []]) => pw.Column(crossAxisAlignment: rtl ? pw.CrossAxisAlignment.end : pw.CrossAxisAlignment.start, children: [
         _title(en, ar, rtl), pw.SizedBox(height: _x(7)),
         pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: _ord(rtl, [for (final (i, c) in cols.indexed) ...[if (i > 0) pw.SizedBox(width: _x(16)), pw.Expanded(child: pw.Column(children: [for (final (j, f) in c.indexed) ...[if (j > 0) pw.SizedBox(height: _x(9)), _cell(f, rtl)]]))]])),
+        // رقم الهوية وجنبه رقم الموبايل (المؤجر)
+        if (last.isNotEmpty) ...[pw.SizedBox(height: _x(9)), pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: _ord(rtl, [for (final (i, f) in last.indexed) ...[if (i > 0) pw.SizedBox(width: _x(12)), pw.Expanded(flex: f.k == 'lid' ? 58 : 42, child: _cell(f, rtl))]]))],
       ]);
   static pw.Widget _title(String en, String ar, bool rtl, {double size = 20}) {
     if (en.isEmpty || ar.isEmpty) return _head(en.isEmpty ? ar : en, size: size);
@@ -170,11 +174,11 @@ class CtPdf {
         pw.SizedBox(height: _x(4)), pw.Center(child: pw.Container(width: _x(120), height: _x(2), color: gold))]);
     }
     // المؤجر | المستأجر
-    final l = pick(['ll', 'lid']), t1 = pick(['tn', 'tid']), t2 = pick(['nat', 'ph']);
-    if (l.isNotEmpty || t1.isNotEmpty || t2.isNotEmpty) {
+    final l = pick(['ll', 'lid']), lp = pick(['lph']), mt = pick(['mph']), t1 = pick(['tn', 'tid']), t2 = pick(['nat', 'ph']);
+    if (l.isNotEmpty || lp.isNotEmpty || t1.isNotEmpty || t2.isNotEmpty) {
       final wide = bi || l.any((f) => !_isAr(f.v) && f.v.length > 30);
       out.add([pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: _ord(rtl, [
-        pw.Expanded(flex: wide ? 48 : 42, child: _party(E('Landlord'), A('المؤجر'), rtl, [l])),
+        pw.Expanded(flex: wide ? 48 : 42, child: _party(E('Landlord'), A('المؤجر'), rtl, [l.where((f) => lp.isEmpty || f.k == 'll').toList()], [if (lp.isNotEmpty) ...l.where((f) => f.k != 'll'), ...lp])),
         pw.SizedBox(width: _x(18)), _vl(138), pw.SizedBox(width: _x(18)),
         pw.Expanded(flex: wide ? 52 : 58, child: _party(E('Tenant'), A('المستأجر'), rtl, [if (t1.isNotEmpty) t1, if (t2.isNotEmpty) t2])),
       ]))]);
@@ -209,6 +213,8 @@ class CtPdf {
     // البنود
     final tm = root.querySelector('table.tc2'); if (tm != null) out.add([pw.Align(alignment: rtl ? pw.Alignment.centerRight : pw.Alignment.centerLeft, child: _title(E('Contract Terms'), A('بنود العقد'), rtl)), pw.SizedBox(height: _x(5)), ..._terms(tm)]);
     final sg = root.querySelector('div.sg'); if (sg != null) out.add([_sigs(sg)]);
+    // 🔧 رقم الصيانة آخر الورقة خالص
+    if (mt.isNotEmpty) out.add([pw.Container(height: .75, color: line), pw.SizedBox(height: _x(6)), pw.Center(child: pw.Row(mainAxisSize: pw.MainAxisSize.min, children: _ord(rtl, [_lab(mt.first), pw.SizedBox(width: _x(10)), _mk(mt.first, _txt(phone(mt.first.v), size: 15, font: _m))])))]);
     return out;
   }
 
