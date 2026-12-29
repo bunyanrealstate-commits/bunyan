@@ -33,6 +33,10 @@ flutter:
   assets:
     - assets/logo.svg
     - assets/hq.json
+    - assets/fonts/ct-400.ttf
+    - assets/fonts/ct-600.ttf
+    - assets/fonts/ct-700.ttf
+    - assets/fonts/ct-head.ttf
   fonts:
     - family: Plex
       fonts:

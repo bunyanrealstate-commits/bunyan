@@ -101,8 +101,8 @@ class Ct {
     if (L == 'bi') {
       b.write('<h1>$tEn<small>$tAr</small></h1><table>');
       for (final r in rows) {
-        if (r[1] == '@dates') { b.write('<tr><td class="en" rowspan="2">${r[0]}</td><td class="en" style="width:13%">Start</td><td style="width:24%">${vs('st')}</td><td style="width:14%">بداية العقد</td><td class="ar" rowspan="2">${r[2]}</td></tr><tr><td class="en">End</td><td>${vs('en')}</td><td>نهاية العقد</td></tr>'); continue; }
-        b.write('<tr><td class="en">${esc(r[0])}</td><td colspan="3">${val(r[1])}</td><td class="ar">${esc(r[2])}</td></tr>');
+        if (r[1] == '@dates') { b.write('<tr><td class="en" rowspan="2">${r[0]}</td><td class="en" style="width:13%">Start</td><td style="width:24%" data-k="st">${vs('st')}</td><td style="width:14%">بداية العقد</td><td class="ar" rowspan="2">${r[2]}</td></tr><tr><td class="en">End</td><td data-k="en">${vs('en')}</td><td>نهاية العقد</td></tr>'); continue; }
+        b.write('<tr><td class="en">${esc(r[0])}</td><td colspan="3" data-k="${r[1]}">${val(r[1])}</td><td class="ar">${esc(r[2])}</td></tr>');
       }
       b.write('</table>${pay ? _ptbBi(S, f) : ''}<h2>Contract Terms &nbsp; بنود العقد</h2><table class="tc2">');
       for (var i = 0; i < termsEn.length; i++) { b.write('<tr><td class="te">${i + 1}. ${esc(termsEn[i])}</td><td class="ta">${i + 1}. ${esc(termsAr[i])}</td></tr>'); }
@@ -112,8 +112,8 @@ class Ct {
     final e = L == 'en';
     b.write('<h1>${e ? tEn : tAr}</h1><table class="kv">');
     for (final r in rows) {
-      if (r[1] == '@dates') { b.write('<tr><td class="k" rowspan="2">${e ? r[0] : r[2]}</td><td class="k2">${e ? 'Start Date' : 'بداية العقد'}</td><td>${vs('st')}</td></tr><tr><td class="k2">${e ? 'End Date' : 'نهاية العقد'}</td><td>${vs('en')}</td></tr>'); continue; }
-      b.write('<tr><td class="k">${esc(e ? r[0] : r[2])}</td><td colspan="2">${val(r[1])}</td></tr>');
+      if (r[1] == '@dates') { b.write('<tr><td class="k" rowspan="2">${e ? r[0] : r[2]}</td><td class="k2">${e ? 'Start Date' : 'بداية العقد'}</td><td data-k="st">${vs('st')}</td></tr><tr><td class="k2">${e ? 'End Date' : 'نهاية العقد'}</td><td data-k="en">${vs('en')}</td></tr>'); continue; }
+      b.write('<tr><td class="k">${esc(e ? r[0] : r[2])}</td><td colspan="2" data-k="${r[1]}">${val(r[1])}</td></tr>');
     }
     b.write('</table>');
     if (pay) b.write('<h2>${e ? 'Payments Schedule' : 'جدول الدفعات'}</h2><table class="ptb">${_ptb(S, f, e ? const {'pn': 'Payment No.', 'pa': 'Amount', 'pd': 'Due Date', 'pm': 'Payment Method'} : const {'pn': 'رقم الدفعة', 'pa': 'المبلغ', 'pd': 'تاريخ الاستحقاق', 'pm': 'طريقة الدفع'})}</table>');

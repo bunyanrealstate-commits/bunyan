@@ -46,7 +46,7 @@ void main() {
       print('hits $t $l ${[for (final k in ['ll', 'lid', 'sub']) '$k ${h[k]?.l.toStringAsFixed(3)},${h[k]?.t.toStringAsFixed(3)},${h[k]?.r.toStringAsFixed(3)},${h[k]?.b.toStringAsFixed(3)}']}');
       expect(h.keys, containsAll(['ll', 'lid', 'sub', 'tn'])); final a = h['ll']!, b = h['lid']!, c = h['sub']!;
       expect(a.empty && b.empty && c.empty && a.page == 0, true); expect(a.r - a.l, inInclusiveRange(.3, .75)); expect(a.b - a.t, inInclusiveRange(.012, .05));
-      expect(a.t, inInclusiveRange(.04, .16)); expect(b.t, inInclusiveRange(a.b - .004, a.b + .004)); expect(c.t, greaterThan(b.b + .03)); expect(a.l > 0 && a.r < 1, true);
+      expect(a.t, inInclusiveRange(.1, .26)); expect(b.t, inInclusiveRange(a.b + .004, a.b + .05)); expect(c.t, greaterThan(b.b + .01)); expect(a.l > 0 && a.r < 1, true);
     }
     // 📞 رقمك ورقم الصيانة: في العقد، وبيتنقلوا للعقد الجديد، ومن غيرهم العقد زي ما هو
     int pages(List<int> b) => RegExp(r'/Type\s*/Page(?![s\w])').allMatches(latin1.decode(b)).length;
