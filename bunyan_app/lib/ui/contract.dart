@@ -21,6 +21,7 @@ import '../core/updater.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../core/native.dart';
+import '../core/build.dart';
 import 'theme.dart';
 import 'dialogs.dart';
 import 'shell.dart';
@@ -157,28 +158,9 @@ class _CtState extends State<ContractPage> {
   Future<void> _pdf() async { try { await Printing.sharePdf(bytes: await _bytes(), filename: _fname); } catch (e) { if (mounted) toast(context, '⚠️ $e'); } }
   Future<void> _print() async { try { final b = await _bytes(); await Printing.layoutPdf(onLayout: (_) async => b, name: _fname); } catch (e) { if (mounted) toast(context, '⚠️ $e'); } }
 
-  String _phone() { var p = str(f['ph']).replaceAllMapped(RegExp('[٠-٩]'), (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!)}').replaceAll(RegExp(r'\D'), ''); if (p.startsWith('00')) p = p.substring(2); if (RegExp(r'^05\d{8}$').hasMatch(p)) p = '971${p.substring(1)}'; return p; }
-  /// 📤 ابعت العقد للعميل على واتساب: PDF بالتوقيع أو من غيره
-  Future<void> _send() async {
-    final ph = _phone(); final hasSig = Ct.landlordSig(S) != null || truthy(c['tsig']) || (obj(c['wsig'])?.values.any((x) => truthy(x)) ?? false);
-    final s = await showDialog<String>(context: context, builder: (ctx) => Directionality(textDirection: Tr.dir, child: AlertDialog(
-      title: const Text('📤 ابعت العقد للعميل'),
-      content: Text(ph.isNotEmpty ? 'هيتبعت PDF على واتساب +$ph' : '⚠️ مفيش رقم موبايل في العقد — هتختار العميل من واتساب'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-        OutlinedButton(onPressed: () => Navigator.pop(ctx, '0'), child: const Text('📄 PDF من غير توقيع')),
-        FilledButton(onPressed: hasSig ? () => Navigator.pop(ctx, '1') : null, child: Text(hasSig ? '✍️ PDF بالتوقيع' : '✍️ (مفيش توقيع)')),
-      ],
-    )));
-    if (s == null) return;
-    final msg = 'مرحبا ${str(f['tn'])} 👋\nعقد إيجار ${str(f['sub'])}\nمن ${str(f['st'])} إلى ${str(f['en'])}\nالإيجار الشهري: ${str(f['rent'])} درهم${truthy(f['mo']) ? ' • ${f['mo']} شهر' : ''}\nهبعتلك نسخة العقد PDF هنا.';
-    try {
-      final b = await _bytes(sig: s == '1');
-      if (ph.isNotEmpty) await Native.openUrl('https://wa.me/$ph?text=${Uri.encodeComponent(msg)}');
-      await Printing.sharePdf(bytes: b, filename: _fname, subject: msg);
-      if (mounted) toast(context, '📄 ابعتله ملف العقد في شات الواتساب');
-    } catch (e) { if (mounted) toast(context, '⚠️ $e'); }
-  }
+  Future<void> _send() async { _flush(); CtArc.upsert(S, c); await ctSend(context, S); }
+  /// اللي لسه بيتكتب في الخانات يتحفظ قبل الإرسال أو التسجيل
+  void _flush() { FocusManager.instance.primaryFocus?.unfocus(); _deb?.cancel(); for (final e in tc.entries) { if (e.value.text != str(f[e.key])) f[e.key] = e.value.text; } }
 
   /* ───────── تعبئة ───────── */
   Future<void> _fill() async {
@@ -186,7 +168,10 @@ class _CtState extends State<ContractPage> {
     if (ls.isEmpty) { toast(context, Tr.t('مفيش عقود مستأجرين')); return; }
     final p = await pickDlg(context, Tr.t('تعبئة من عقد مستأجر'), [for (var i = 0; i < ls.length; i++) ['$i', '${str((ls[i]['u'] as Obj)['name'])} — ${str((ls[i]['L'] as Obj)['tenant']).isEmpty ? 'مستأجر' : str((ls[i]['L'] as Obj)['tenant'])}']], '0');
     if (p == null) return;
-    final x = ls[int.parse(p)]; Ct.fill(S, x['u'] as Obj, x['L'] as Obj); c['subU'] = str((x['u'] as Obj)['name']);
+    final x = ls[int.parse(p)];
+    // عقد عميل تاني مفتوح؟ يفضل محفوظ زي ما هو، ونبدأ عقد جديد (كان بيتكتب فوقه)
+    if (CtArc.worth(c) && Ct.nz(str(f['tn'])) != Ct.nz(str((x['L'] as Obj)['tenant']))) { CtArc.upsert(S, c); Ct.detach(S); tc.clear(); }
+    Ct.fill(S, x['u'] as Obj, x['L'] as Obj); c['subU'] = str((x['u'] as Obj)['name']);
     _sync(); await _save('📝 عقد العميل: ${str((x['L'] as Obj)['tenant'])}');
   }
 
@@ -239,6 +224,12 @@ class _CtState extends State<ContractPage> {
   }
 
   Future<void> _readId(bool landlord) async {
+    // العقد المفتوح لعميل ليه هوية خلاص → نسأل، عشان مايتكتبش فوق عقده
+    if (!landlord && str(f['tn']).trim().isNotEmpty && str(f['tid']).trim().isNotEmpty) {
+      final w = await pickDlg(context, 'العقد المفتوح باسم ${str(f['tn'])}. الهوية دي لمين؟', [['new', '🆕 عميل جديد (عقد جديد، والقديم محفوظ)'], ['same', 'نفس العميل']], 'new');
+      if (w == null || !mounted) return;
+      if (w == 'new') { CtArc.upsert(S, c); Ct.newContract(S); tc.clear(); await _save('📝 عقد جديد'); if (!mounted) return; }
+    }
     final x = await _pick(); if (x == null || !mounted) return;
     // 🪪 الصورة نفسها بتتحفظ مع العقد (تقدر ترجعلها بعدين من «العقود المحفوظة»)
     try { final b = await x.readAsBytes(); final im = (c['img'] is Map<String, dynamic>) ? c['img'] as Map<String, dynamic> : (c['img'] = <String, dynamic>{}); im[landlord ? 'll' : 'tn'] = await CtArc.putImg('${CtArc.aid(c)}_${landlord ? 'll' : 'tn'}', b); } catch (_) {}
@@ -504,15 +495,15 @@ class _CtState extends State<ContractPage> {
 
   /* ───────── سجّله عقد مستأجر ───────── */
   Future<void> _toLease() async {
-    if (!truthy(f['tn']) && !truthy(f['rent'])) { toast(context, 'املا بيانات العقد الأول'); return; }
-    final us = objs(S['units']); if (us.isEmpty) { toast(context, 'مفيش استديوهات'); return; }
-    String nz(String t) => t.replaceAll(RegExp('[أإآ]'), 'ا').replaceAll('ة', 'ه').replaceAll('ى', 'ي').replaceAll(RegExp(r'\s+'), ' ').trim();
-    var g = us.where((u) => u['name'] == c['subU']).firstOrNull; g ??= us.where((u) => nz(str(f['sub'])).contains(nz(str(u['name'])))).lastOrNull;
-    final gs = objs(S['groups']);
-    final id = await pickDlg(context, '🏠 العقد ده لأنهي استديو؟', [for (final u in us) [str(u['id']), '${str(u['name'])}${gs.where((x) => x['id'] == u['g']).firstOrNull == null ? '' : ' — ${str(gs.firstWhere((x) => x['id'] == u['g'])['name'])}'}']], str((g ?? us.first)['id']));
-    if (id == null || !mounted) return;
-    final u = us.firstWhere((x) => str(x['id']) == id);
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => LeaseEdit(u, null, pre: {'tenant': str(f['tn']), 'phone': str(f['ph']), 'start': str(f['st']), 'rent': n0(f['rent']) > 0 ? n0(f['rent']) : (n0(f['tot']) > 0 && n0(f['mo']) > 0 ? n0(f['tot']) / n0(f['mo']) : 0), 'day': str(f['due']), 'cmo': n0(f['mo']), 'tid': str(f['tid']), 'nat': str(f['nat'])})));
+    _flush(); await _save(); if (!mounted) return;
+    final cc = c; if (await ctRegister(context, S, cc)) { if (c['aid'] == cc['aid']) c['reg'] = cc['reg']; await _save(); }
+    if (mounted) setState(() {});
+  }
+  /// 💾 حفظ بإيدك (هو بيتحفظ لوحده كمان)
+  Future<void> _keep() async {
+    _flush();
+    if (!CtArc.worth(c)) { toast(context, 'اكتب اسم المستأجر الأول عشان العقد يتحفظ باسمه'); return; }
+    await _save(); if (mounted) toast(context, '✅ عقد ${str(f['tn'])} محفوظ في «العقود المحفوظة»');
   }
 
   /* ───────── الشكل ───────── */
@@ -866,7 +857,17 @@ class _CtState extends State<ContractPage> {
         Expanded(child: OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'ترجّع نص العقد الأصلي؟ أي تعديل كتبته بإيدك على ورقة العقد هيتمسح (البيانات اللي في الفورم مش هتتمسح).', ok: '↺ رجّعه')) return; c['html'] = ''; await _save(); }, style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)), child: const Text('↺ النموذج الأصلي'))),
       ]),
       const SizedBox(height: 10),
-      OutlinedButton(onPressed: _toLease, style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)), child: const Text('🏠 سجّله عقد مستأجر في الاستديوهات')),
+      Builder(builder: (_) {
+        final rg = Ct.regOf(S, c);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          OutlinedButton.icon(onPressed: _keep, icon: const Icon(Icons.save_outlined, color: Color(0xFF0F766E)), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)), label: const Text('احفظ العقد')),
+          if (!kHakim) ...[
+            const SizedBox(height: 10),
+            if (rg == null) FilledButton.icon(onPressed: _toLease, icon: const Icon(Icons.how_to_reg_rounded), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: const Color(0xFF2563EB), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))), label: const Text('سجّله مستأجر في الاستديوهات', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)))
+            else ctRegBadge(rg),
+          ],
+        ]);
+      }),
     ]);
     if (widget.inTab) return body;
     return Directionality(textDirection: Tr.dir, child: Scaffold(backgroundColor: const Color(0xFFF1F4F9), appBar: AppBar(title: Text(Tr.t('📝 عقد العميل'))), body: body));
@@ -1044,6 +1045,54 @@ Future<void> showIdImg(BuildContext context, Uint8List b, String label) => Navig
       body: InteractiveViewer(maxScale: 6, child: Center(child: Image.memory(b))),
     ))));
 
+/* ═════════ إرسال وتسجيل أي عقد (المفتوح أو المحفوظ) ═════════ */
+/// 📤 ابعت العقد للعميل على واتساب: PDF بالتوقيع أو من غيره. [S] فيها ct و sigs بس
+Future<void> ctSend(BuildContext context, Obj S) async {
+  CtPdf.loader ??= rootBundle.load;
+  final c = Ct.ct(S), f = Ct.F(S); final ph = Ct.phone(f);
+  final hasSig = Ct.landlordSig(S) != null || truthy(c['tsig']) || (obj(c['wsig'])?.values.any((x) => truthy(x)) ?? false);
+  final s = await showDialog<String>(context: context, builder: (ctx) => Directionality(textDirection: Tr.dir, child: AlertDialog(
+    title: const Text('📤 ابعت العقد للعميل'),
+    content: Text(ph.isNotEmpty ? 'هيتبعت PDF على واتساب +$ph' : '⚠️ مفيش رقم موبايل في العقد — هتختار العميل من واتساب'),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+      OutlinedButton(onPressed: () => Navigator.pop(ctx, '0'), child: const Text('📄 PDF من غير توقيع')),
+      FilledButton(onPressed: hasSig ? () => Navigator.pop(ctx, '1') : null, child: Text(hasSig ? '✍️ PDF بالتوقيع' : '✍️ (مفيش توقيع)')),
+    ],
+  )));
+  if (s == null) return;
+  final msg = 'مرحبا ${str(f['tn'])} 👋\nعقد إيجار ${str(f['sub'])}\nمن ${str(f['st'])} إلى ${str(f['en'])}\nالإيجار الشهري: ${str(f['rent'])} درهم${truthy(f['mo']) ? ' • ${f['mo']} شهر' : ''}\nهبعتلك نسخة العقد PDF هنا.';
+  final nm = str(f['tn']).trim().replaceAll(RegExp(r'\s+'), '-');
+  try {
+    final b = Uint8List.fromList(await CtPdf.build(Ct.finalHtml(S, withSig: s == '1')));
+    if (ph.isNotEmpty) await Native.openUrl('https://wa.me/$ph?text=${Uri.encodeComponent(msg)}');
+    await Printing.sharePdf(bytes: b, filename: 'contract-${nm.isEmpty ? 'contract' : nm}.pdf', subject: msg);
+    if (context.mounted) toast(context, '📄 ابعتله ملف العقد في شات الواتساب');
+  } catch (e) { if (context.mounted) toast(context, '⚠️ $e'); }
+}
+
+/// 🏠 سجّل العقد مستأجر: تختار الاستديو، تراجع البيانات، وتحفظ. بيرجّع true لو اتسجّل (والربط بيتكتب في c['reg'])
+Future<bool> ctRegister(BuildContext context, Obj S, Map c) async {
+  final f = obj(c['f']) ?? {};
+  if (!truthy(f['tn']) && !truthy(f['rent'])) { toast(context, 'املا بيانات العقد الأول'); return false; }
+  final us = objs(S['units']); if (us.isEmpty) { toast(context, 'مفيش استديوهات'); return false; }
+  var g = us.where((u) => u['name'] == c['subU']).firstOrNull; g ??= us.where((u) => str(u['name']).trim().isNotEmpty && Ct.nz(str(f['sub'])).contains(Ct.nz(str(u['name'])))).lastOrNull;
+  final gs = objs(S['groups']);
+  // لو مش عارف الاستديو مايختارش واحد من عنده — انت اللي تختار
+  final id = await pickDlg(context, '🏠 عقد ${str(f['tn'])} لأنهي استديو؟', [for (final u in us) [str(u['id']), '${str(u['name'])}${gs.where((x) => x['id'] == u['g']).firstOrNull == null ? '' : ' — ${str(gs.firstWhere((x) => x['id'] == u['g'])['name'])}'}']], g == null ? '' : str(g['id']));
+  if (id == null || !context.mounted) return false;
+  final u = us.where((x) => str(x['id']) == id).firstOrNull; if (u == null) { toast(context, 'اختار الاستديو الأول'); return false; }
+  final lid = await Navigator.of(context).push<dynamic>(MaterialPageRoute<dynamic>(builder: (_) => LeaseEdit(u, null, pre: Ct.leasePre(c))));
+  if (lid is! String || lid.isEmpty) return false;
+  c['reg'] = {'u': id, 'l': lid}; return true;
+}
+
+/// ✅ متسجّل مستأجر في استديو كذا
+Widget ctRegBadge(Map<String, Obj> rg) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9), decoration: BoxDecoration(color: const Color(0xFFE8F6EF), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFBFE3CF))),
+      child: Text('✅ متسجّل مستأجر في ${str(rg['u']!['name'])}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF17643F))),
+    );
+
 /// 📁 العقود المحفوظة — كل عقد عملته (بياناته وصورة الهوية) تقدر تفتحه تاني
 class CtArcPage extends StatefulWidget {
   const CtArcPage({super.key});
@@ -1054,6 +1103,15 @@ class CtArcPage extends StatefulWidget {
 class _CtArcState extends State<CtArcPage> {
   String q = '';
   Obj get S => Store.I.S;
+  /// 🏠 سجّل العقد المحفوظ ده مستأجر من غير ما تفتحه
+  Future<void> _reg(Map e, bool isCur) async {
+    final id = str(e['id']); final src = isCur ? Ct.ct(S) : (obj(e['ct']) ?? <String, dynamic>{});
+    if (!await ctRegister(context, S, src)) return;
+    // المزامنة ممكن تكون بدّلت البيانات وانت في شاشة التسجيل → نجيب العقد من جديد
+    for (final x in CtArc.all(S)) { if (x is Map && x['id'] == id) { (x['ct'] as Map)['reg'] = src['reg']; x['at'] = DateTime.now().millisecondsSinceEpoch; } }
+    if (str(Ct.ct(S)['aid']) == id) Ct.ct(S)['reg'] = src['reg'];
+    await Store.I.save(); if (mounted) setState(() {});
+  }
   @override
   Widget build(BuildContext context) {
     final curId = str(obj(S['ct'])?['aid']);
@@ -1067,7 +1125,7 @@ class _CtArcState extends State<CtArcPage> {
         const SizedBox(height: 10),
         if (all.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('لسه مفيش عقود محفوظة.\nأي عقد بتعمله من دلوقتي بيتحفظ هنا لوحده مع صورة الهوية.', textAlign: TextAlign.center, style: TextStyle(color: kMuted, height: 1.7))),
         for (final e in L) Builder(builder: (_) {
-          final ct = obj(e['ct']) ?? {}; final ids = _CtState.idsOf(ct); final isCur = e['id'] == curId;
+          final ct = obj(e['ct']) ?? {}; final ids = _CtState.idsOf(ct); final isCur = e['id'] == curId; final rg = Ct.regOf(S, ct);
           return Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1080,8 +1138,14 @@ class _CtArcState extends State<CtArcPage> {
             ]),
             if (ids.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [for (final x in ids) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: IdThumb(x[1], x[0], h: 60))])),
             const SizedBox(height: 8),
+            if (!kHakim && rg != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: ctRegBadge(rg)),
             Row(children: [
-              Expanded(child: FilledButton(onPressed: isCur ? () => Navigator.pop(context) : () async {
+              Expanded(child: FilledButton.icon(onPressed: () => ctSend(context, {'ct': jsonDecode(jsonEncode(ct)), 'sigs': S['sigs']}), icon: const Icon(Icons.send_rounded, size: 18), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16A34A), minimumSize: const Size.fromHeight(42)), label: const Text('ابعته'))),
+              if (!kHakim && rg == null) ...[const SizedBox(width: 8), Expanded(child: FilledButton.icon(onPressed: () => _reg(e, isCur), icon: const Icon(Icons.how_to_reg_rounded, size: 18), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2563EB), minimumSize: const Size.fromHeight(42)), label: const FittedBox(fit: BoxFit.scaleDown, child: Text('سجّله مستأجر'))))],
+            ]),
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(child: OutlinedButton(onPressed: isCur ? () => Navigator.pop(context) : () async {
                 CtArc.upsert(S, Ct.ct(S)); CtArc.open(S, e); await Store.I.save(log: '📁 فتح عقد ${e['tn']}');
                 if (context.mounted) { Navigator.pop(context); toast(context, '📄 فتحت عقد ${e['tn']} — عدّل وابعته زي ما انت عايز'); }
               }, child: Text(isCur ? '↩ ارجع له' : '📄 افتح العقد'))),

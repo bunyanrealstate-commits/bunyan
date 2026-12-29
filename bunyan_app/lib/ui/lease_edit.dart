@@ -62,6 +62,7 @@ class _LeaseEditState extends State<LeaseEdit> {
         if (str(P['day']).isNotEmpty) f.day = str(P['day']);
         if (n0(P['cmo']) > 0) f.cmo = n0(P['cmo']);
         f..tid = str(P['tid'])..nat = str(P['nat']);
+        if (str(P['dk']).isNotEmpty) { f.dk = str(P['dk']); if (n0(P['da']) > 0) f.da = n0(P['da']); }
       }
       f.m0 = LeaseB.sugM(pd(f.start), LeaseB.payDay(f.start, f.day));
       if (R != null || P != null) _rebuild();
@@ -191,7 +192,7 @@ class _LeaseEditState extends State<LeaseEdit> {
     final u = Act.unit(str(widget.u['id'])) ?? widget.u;
     final L = LeaseSave.save(Store.I.S, u, widget.k, f, uid: Act.uid, now: Act.now());
     await Store.I.save(log: edit ? '✏️ عدّلت عقد ${str(L['tenant'])} — ${str(u['name'])}' : '📄 عقد جديد: ${str(L['tenant'])} — ${str(u['name'])}');
-    if (mounted) { toast(context, edit ? Tr.t('تم تعديل العقد') : Tr.t('تم حفظ العقد وجدول الدفعات')); Navigator.pop(context); }
+    if (mounted) { toast(context, edit ? Tr.t('تم تعديل العقد') : Tr.t('تم حفظ العقد وجدول الدفعات')); Navigator.pop<dynamic>(context, str(L['id'])); }
   }
 
   Widget _row(int i) {

@@ -90,6 +90,8 @@ void main() {
         }
         await shot(t, const UpdPage(inTab: true), '${skin}_14_upd');
         await shot(t, const ContractPage(inTab: true), '${skin}_15_contract');
+        Store.I.S['ctArc'] = [for (final x in [['a1', 'عميل تجريبي', 'استديو مفروش رقم 6'], ['a2', 'Test Tenant', 'Furnished studio 7']]) {'id': x[0], 'at': 1798500000000, 'tn': x[1], 'sub': x[2], 'ph': '0500000000', 'st': '2027-01-01', 'en': '2027-03-31', 'ct': {'f': {'tn': x[1], 'sub': x[2], 'st': '2027-01-01', 'en': '2027-03-31', 'rent': 3500, 'mo': 3}}}];
+        await shot(t, const CtArcPage(), '${skin}_15b_ctarc');
         await shot(t, const CarPage(), '${skin}_16_car');
         await shot(t, const RemindersPage(), '${skin}_17_reminders');
         await shot(t, const DailyPage(), '${skin}_18_daily');

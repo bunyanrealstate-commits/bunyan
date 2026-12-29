@@ -256,6 +256,46 @@ class Ct {
     return h.replaceRange(m.start, m.end, '${m[1]}$inner</div></div>');
   }
 
+  /* ───── 🏠 العقد ⇄ المستأجر ───── */
+  static String nz(String t) => t.toLowerCase().replaceAll(RegExp('[أإآ]'), 'ا').replaceAll('ة', 'ه').replaceAll('ى', 'ي').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  /// العقد ده متسجّل مستأجر؟ يا بالربط (reg) يا بنفس الاسم وفترة متداخلة (العقود اللي اتسجلت قبل الربط)
+  static Map<String, Obj>? regOf(Obj S, Map c) {
+    final r = obj(c['reg']), f = obj(c['f']) ?? {}; final tn = nz(str(f['tn'])), st = str(f['st']), en = str(f['en']);
+    Map<String, Obj>? m;
+    for (final u in objs(S['units'])) for (final L in objs(u['leases'])) {
+      if (r != null && str(r['l']).isNotEmpty && str(L['id']) == str(r['l'])) return {'u': u, 'L': L};
+      if (tn.isEmpty || st.isEmpty || nz(str(L['tenant'])) != tn) continue;
+      final ls = str(L['start']), le = str(L['end']);
+      if ((en.isEmpty ? ls == st : ls.compareTo(en) <= 0) && (le.isEmpty || st.compareTo(le) < 0)) m ??= {'u': u, 'L': L};
+    }
+    return m;
+  }
+
+  static String digits(String v) => v.replaceAllMapped(RegExp('[٠-٩]'), (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!)}').replaceAll('٫', '.');
+  /// موبايل المستأجر بكود الدولة (05… ← 9715…)
+  static String phone(Map f) { var p = digits(str(f['ph'])).replaceAll(RegExp(r'\D'), ''); if (p.startsWith('00')) p = p.substring(2); if (RegExp(r'^05\d{8}$').hasMatch(p)) p = '971${p.substring(1)}'; return p; }
+
+  /// بيانات العقد جاهزة لشاشة «عقد مستأجر جديد»
+  static Map<String, dynamic> leasePre(Map c) {
+    final f = obj(c['f']) ?? {};
+    // «3,600» بفاصلة أو أرقام عربي = 3600 (كانت بتنزل صفر)
+    num nn(dynamic v) => num.tryParse(digits(str(v)).replaceAll(RegExp(r'[^\d.]'), '')) ?? 0;
+    final rent = nn(f['rent']), tot = nn(f['tot']), mo = nn(f['mo']), dep = nn(f['dep']); final b = c['tpl'] == 'b';
+    final dk = b && dep > 0 ? (f['depT'] == 'cash' ? 'cash' : 'chq') : (truthy(f['cqd']) ? 'chq' : '');
+    return {'tenant': str(f['tn']), 'phone': phone(f), 'start': str(f['st']), 'rent': rent > 0 ? rent : (tot > 0 && mo > 0 ? tot / mo : 0), 'day': str(f['due']), 'cmo': mo, 'tid': str(f['tid']), 'nat': str(f['nat']), 'dk': dk, 'da': b && dep > 0 ? dep : 0};
+  }
+
+  /// عميل تاني على نفس الشكل: عقد جديد لوحده (اللي قبله بيفضل محفوظ زي ما هو)
+  static void detach(Obj S) {
+    final c = ct(S), f = F(S);
+    for (final k in ['aid', 'reg', 'img', 'ids', 'tsig', 'wsig', 'f_a', 'f_b']) { c.remove(k); }
+    for (final k in ['tn', 'tid', 'nat', 'ph']) { f[k] = ''; }
+    final a = c['alt']; if (a is Map) { a.remove('tn'); a.remove('nat'); }
+    for (final k in ['ed_a', 'ed_b']) { final E = c[k]; if (E is Map && E['ov'] is Map) E.remove('ov'); }
+    c['html'] = ''; c['d'] = dmy();
+  }
+
   /// ➕ عقد جديد: بيمسح بيانات العميل ويسيب المؤجر والتوقيع والشكل
   static void newContract(Obj S) {
     final c = ct(S), f = F(S);
@@ -267,7 +307,7 @@ class Ct {
   static List<dynamic> tpls(Obj S) { final a = S['ctTpls']; if (a is List) return a; final l = <dynamic>[]; S['ctTpls'] = l; return l; }
   /// [blank] = نموذج من غير بيانات العميل والإيجار (الشكل والبنود واللغة بس)
   static void saveTpl(Obj S, String name, {bool blank = false}) {
-    final c = jsonDecode(jsonEncode(ct(S))) as Map<String, dynamic>..remove('html')..remove('aid')..remove('img')..remove('ids')..remove('tsig')..remove('wsig');
+    final c = jsonDecode(jsonEncode(ct(S))) as Map<String, dynamic>..remove('html')..remove('aid')..remove('reg')..remove('img')..remove('ids')..remove('tsig')..remove('wsig');
     if (blank) { c['f'] = <String, dynamic>{}; for (final k in ['f_a', 'f_b', 'clr', 'paysMan', 'dueMan']) { c.remove(k); } }
     tpls(S).insert(0, {'id': DateTime.now().microsecondsSinceEpoch.toRadixString(36), 'n': name.trim().isEmpty ? 'نموذج' : name.trim(), 'at': DateTime.now().millisecondsSinceEpoch, 'blank': blank, 'ct': c});
   }

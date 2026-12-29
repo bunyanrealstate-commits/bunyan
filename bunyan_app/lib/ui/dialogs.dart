@@ -15,9 +15,9 @@ Future<String?> pickDlg(BuildContext c, String title, List<List<String>> opts, S
       var v = def;
       return Directionality(textDirection: Tr.dir, child: StatefulBuilder(builder: (ctx, set) => AlertDialog(
             title: Text(title, style: const TextStyle(fontSize: 16)),
-            content: Column(mainAxisSize: MainAxisSize.min, children: [
+            content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
               for (final o in opts) RadioListTile<String>(value: o[0], groupValue: v, onChanged: (x) => set(() => v = x ?? ''), title: Text(o[1], style: const TextStyle(fontSize: 14))),
-            ]),
+            ])),
             actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(Tr.t('إلغاء'))), FilledButton(onPressed: () => Navigator.pop(c, v), child: Text(Tr.t('تأكيد')))],
           )));
     });
