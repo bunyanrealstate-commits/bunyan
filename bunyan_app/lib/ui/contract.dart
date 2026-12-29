@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import '../core/sigimg.dart';
 import 'package:printing/printing.dart';
+import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'i18n.dart';
 import '../core/store.dart';
 import '../core/engine.dart';
@@ -27,6 +28,8 @@ import 'dialogs.dart';
 import 'shell.dart';
 import 'lease_edit.dart';
 import 'dups.dart';
+import 'ct_pick.dart';
+import '../core/ctpick.dart';
 import '../core/dups.dart';
 
 /// 📝 عقد العميل — نفس تبويب «عقد العميل» في بنيان القديم:
@@ -92,6 +95,15 @@ class _CtState extends State<ContractPage> {
     if (k == 'en' && str(f['st']).isNotEmpty && str(f['en']).isNotEmpty) { final sp = Ct.spanMonths(str(f['st']), str(f['en'])); if (sp > 0 && n0(f['mo']).round() != sp) f['mo'] = '$sp'; }
     // العقد الفاضي: الدفعات تتوزع لوحدها على المدة (إلا لو عدّلت دفعة بإيدك)
     if (Ct.rm(S) == 'p' && ['tot', 'pn', 'st', 'en', 'mo', 'rent'].contains(k) && c['paysMan'] != true && (n0(f['tot']) > 0 || n0(f['rent']) > 0)) Ct.autoPays(S);
+    _sync(); await _save();
+  }
+
+  /// 👆 دوسة على خانة المؤجر أو موضوع الإيجار (في الورقة أو في الخانات) ⇒ اختار من المحفوظين
+  Future<void> _pickF(String k) async {
+    FocusManager.instance.primaryFocus?.unfocus(); _deb?.cancel(); _editing = null;
+    for (final e in tc.entries) { if (e.value.text != str(f[e.key])) f[e.key] = e.value.text; }
+    if (k == 'sub') { final r = await pickSubject(context, str(f['sub'])); if (r == null || !mounted) return; CtPick.setSub(S, r.$1, r.$2); }
+    else { final p = await pickLandlord(context); if (p == null || !mounted) return; CtPick.setLL(S, p); }
     _sync(); await _save();
   }
 
@@ -271,6 +283,7 @@ class _CtState extends State<ContractPage> {
   /// لغة العقد: عربي / English / الاتنين — البيانات بتتكتب بالعربي في العقد العربي وبالإنجليزي في الباقي
   Future<void> _lang(String l) async {
     c['cl'] = l; final dl = l == 'ar' ? 'ar' : 'en'; c['lang'] = dl; final alt = obj(c['alt']) ?? {};
+    { final a = obj(alt['sub']); final x = str(a?[dl]); if (x.isNotEmpty && [str(a?['ar']), str(a?['en'])].contains(str(f['sub']))) f['sub'] = x; }
     for (final k in ['tn', 'll', 'nat']) { final a = obj(alt[k]); final x = str(a?[dl]); if (x.isNotEmpty) f[k] = x; }
     _sync(); await _save();
     if (mounted) toast(context, l == 'ar' ? 'العقد بالعربي' : l == 'en' ? 'Contract in English' : 'العقد عربي + English');
@@ -619,7 +632,7 @@ class _CtState extends State<ContractPage> {
         if (k == 'st') Align(alignment: AlignmentDirectional.centerStart, child: TextButton(style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6), tapTargetSize: MaterialTapTargetSize.shrinkWrap), onPressed: () { c['d'] = Ct.dmy(); _set('st', iso(DateTime.now())); toast(context, '📅 تاريخ العقد: ${c['d']}'); }, child: const Text('📅 العقد بتاريخ النهارده'))),
       ]));
     }
-    final t = _c(k); final ltr = num || k == 'ph' || k == 'tid' || k == 'lid' || k == 'cq';
+    final t = _c(k); final ltr = num || k == 'ph' || k == 'tid' || k == 'lid' || k == 'cq'; final pk = k == 'll' || k == 'lid' || k == 'sub';
     final w = Padding(padding: const EdgeInsets.only(bottom: 8), child: Focus(
       skipTraversal: true,
       onFocusChange: (on) {
@@ -628,10 +641,11 @@ class _CtState extends State<ContractPage> {
       },
       child: TextField(
       controller: t, textInputAction: TextInputAction.next, textDirection: ltr ? TextDirection.ltr : null, textAlign: ltr ? TextAlign.right : TextAlign.start,
-      onTap: () { if (t.selection.isCollapsed && t.selection.baseOffset == 0 && t.text.isNotEmpty) t.selection = TextSelection.collapsed(offset: t.text.length); }, keyboardType: num ? const TextInputType.numberWithOptions(decimal: true) : (k == 'ph' ? TextInputType.phone : TextInputType.text),
+      readOnly: pk && t.text.isEmpty && _editing != k, // فاضية: الدوسة بتفتح الاختيارات
+      onTap: () { if (pk && t.text.isEmpty) { _pickF(k); return; } if (t.selection.isCollapsed && t.selection.baseOffset == 0 && t.text.isNotEmpty) t.selection = TextSelection.collapsed(offset: t.text.length); }, keyboardType: num ? const TextInputType.numberWithOptions(decimal: true) : (k == 'ph' ? TextInputType.phone : TextInputType.text),
       style: const TextStyle(fontSize: 14),
       decoration: InputDecoration(labelText: lb, hintText: hint, border: const OutlineInputBorder(), isDense: true, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          suffixIcon: t.text.isEmpty ? null : ExcludeFocus(child: IconButton(tooltip: 'امسح', visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18, color: kMuted), onPressed: () { _deb?.cancel(); t.clear(); _set(k, ''); })),
+          suffixIcon: pk ? ExcludeFocus(child: IconButton(tooltip: 'اختار', visualDensity: VisualDensity.compact, icon: const Icon(Icons.arrow_drop_down_circle_outlined, size: 21, color: kAc), onPressed: () => _pickF(k))) : t.text.isEmpty ? null : ExcludeFocus(child: IconButton(tooltip: 'امسح', visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18, color: kMuted), onPressed: () { _deb?.cancel(); t.clear(); _set(k, ''); })),
           suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 20)),
       // بيتحفظ وانت بتكتب/بتمسح (من غير ما تحتاج تدوس برّه)
       onChanged: (x) { final had = x.isNotEmpty; _deb?.cancel(); _deb = Timer(const Duration(milliseconds: 700), () => _set(k, t.text)); if (had != (str(f[k]).isNotEmpty)) setState(() {}); },
@@ -828,7 +842,7 @@ class _CtState extends State<ContractPage> {
       _step(5, 'العقد والإرسال', const Color(0xFF16A34A)),
       FilledButton.icon(onPressed: _write, icon: const Icon(Icons.edit_note), label: const Text('اكتب وعدّل في العقد', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: const Color(0xFF7C3AED), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)))),
       const SizedBox(height: 10),
-      CtPaper(key: ValueKey('paper$v'), build: () => _bytes(), onEdit: _write),
+      CtPaper(key: ValueKey('paper$v'), build: () => _bytes(), onEdit: _write, onPick: _pickF),
       const SizedBox(height: 12),
       // ───── 4) ناقص / راجع ─────
       Container(
@@ -852,7 +866,7 @@ class _CtState extends State<ContractPage> {
       ]),
       const SizedBox(height: 10),
       Row(children: [
-        Expanded(child: OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'تبدأ عقد جديد؟ بيانات العميل هتتمسح (المؤجر والتوقيع هيفضلوا).', ok: '➕ عقد جديد')) return; CtArc.upsert(S, c); Ct.newContract(S); tc.clear(); await _save('📝 عقد جديد'); if (mounted) toast(context, '📁 العقد اللي فات اتحفظ في «العقود المحفوظة»'); }, style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)), child: const Text('➕ عقد جديد'))),
+        Expanded(child: OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'تبدأ عقد جديد؟ كل الخانات هتبقى فاضية، والمؤجر والاستديو بتختارهم من المحفوظين. العقد ده محفوظ.', ok: '➕ عقد جديد')) return; CtArc.upsert(S, c); Ct.newContract(S); tc.clear(); await _save('📝 عقد جديد'); if (mounted) toast(context, '📁 العقد اللي فات اتحفظ في «العقود المحفوظة»'); }, style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)), child: const Text('➕ عقد جديد'))),
         const SizedBox(width: 10),
         Expanded(child: OutlinedButton(onPressed: () async { if (!await confirmDlg(context, 'ترجّع نص العقد الأصلي؟ أي تعديل كتبته بإيدك على ورقة العقد هيتمسح (البيانات اللي في الفورم مش هتتمسح).', ok: '↺ رجّعه')) return; c['html'] = ''; await _save(); }, style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(42)), child: const Text('↺ النموذج الأصلي'))),
       ]),
@@ -941,15 +955,15 @@ class _Ink extends CustomPainter {
 class CtPaper extends StatefulWidget {
   final Future<Uint8List> Function() build;
   final bool full;
-  final VoidCallback? onEdit;
-  const CtPaper({super.key, required this.build, this.full = false, this.onEdit});
+  final VoidCallback? onEdit; final void Function(String k)? onPick;
+  const CtPaper({super.key, required this.build, this.full = false, this.onEdit, this.onPick});
   @override
   State<CtPaper> createState() => _CtPaperState();
 }
 
 class _CtPaperState extends State<CtPaper> {
   final tc = TransformationController();
-  List<Uint8List>? pages; String? err; double z = 1; Uint8List? pdf;
+  List<Uint8List>? pages; List<CtHit> hits = const []; String? err; double z = 1; Uint8List? pdf;
   TapDownDetails? _dt;
   final Map<int, Offset> _ptr = {};
 
@@ -957,9 +971,9 @@ class _CtPaperState extends State<CtPaper> {
   void initState() { super.initState(); _load(); if (widget.full) z = 1.0001; }
   Future<void> _load() async {
     try {
-      pdf = await widget.build(); final out = <Uint8List>[];
+      pdf = await widget.build(); final hs = CtPdf.hits; final out = <Uint8List>[];
       await for (final p in Printing.raster(pdf!, dpi: 200)) { out.add(await p.toPng()); }
-      if (mounted) setState(() => pages = out);
+      if (mounted) setState(() { pages = out; hits = hs; });
     } catch (e) { if (mounted) setState(() => err = '$e'); }
   }
 
@@ -972,8 +986,16 @@ class _CtPaperState extends State<CtPaper> {
     setState(() => z = nz);
   }
 
+  /// المؤجر وموضوع الإيجار: دوس على الخانة نفسها تختار. الفاضي مكتوب عليه «دوس واختار» (على الشاشة بس، مش في الـPDF)
+  Widget _tapPage(int page, double w, Widget img) {
+    if (widget.onPick == null) return img;
+    final h = w * PdfPageFormat.a4.height / PdfPageFormat.a4.width;
+    return Stack(children: [img, for (final x in hits) if (x.page == page && const ['ll', 'lid', 'sub'].contains(x.k)) Positioned(left: x.l * w, top: x.t * h, width: (x.r - x.l) * w, height: (x.b - x.t) * h, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => widget.onPick!(x.k),
+      child: !x.empty ? null : Container(alignment: Alignment.center, color: const Color(0x260F766E), child: FittedBox(child: Text(x.k == 'sub' ? 'دوس واختار الاستديو' : 'دوس واختار المؤجر', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Color(0xFF0F766E)))))))]);
+  }
+
   Widget _pagesCol(double w) => SizedBox(width: w, child: Column(children: [
-        for (final p in pages!) Container(margin: const EdgeInsets.only(bottom: 6), decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 6)]), child: Image.memory(p, width: w, fit: BoxFit.fitWidth, filterQuality: FilterQuality.high, gaplessPlayback: true)),
+        for (final (pi, p) in pages!.indexed) Container(margin: const EdgeInsets.only(bottom: 6), decoration: const BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 6)]), child: _tapPage(pi, w, Image.memory(p, width: w, fit: BoxFit.fitWidth, filterQuality: FilterQuality.high, gaplessPlayback: true))),
       ]));
 
   @override
@@ -1244,9 +1266,16 @@ class _CtWriteState extends State<CtWritePage> {
   }
 
   InputDecoration _dec([String? h]) => InputDecoration(isDense: true, hintText: h, contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8), border: const OutlineInputBorder(borderSide: BorderSide(color: kBd)), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: kBd.withOpacity(.7))), filled: true, fillColor: const Color(0xFFFFFDF5));
-  Widget _tf(TextEditingController c, {bool ltr = false, bool bold = false, int max = 4, String? h, double fs = 13.5}) => TextField(
-        controller: c, minLines: 1, maxLines: max, textDirection: ltr ? TextDirection.ltr : TextDirection.rtl, textAlign: TextAlign.start,
-        style: TextStyle(fontSize: fs, fontWeight: bold ? FontWeight.w800 : FontWeight.w500, color: kInk), decoration: _dec(h));
+  Widget _tf(TextEditingController c, {bool ltr = false, bool bold = false, int max = 4, String? h, double fs = 13.5, VoidCallback? pick}) => TextField(
+        controller: c, readOnly: pick != null && c.text.isEmpty, onTap: pick == null ? null : () { if (c.text.isEmpty) pick(); }, minLines: 1, maxLines: max, textDirection: ltr ? TextDirection.ltr : TextDirection.rtl, textAlign: TextAlign.start,
+        style: TextStyle(fontSize: fs, fontWeight: bold ? FontWeight.w800 : FontWeight.w500, color: kInk), decoration: pick == null ? _dec(h) : _dec(h).copyWith(suffixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 20), suffixIcon: IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.arrow_drop_down_circle_outlined, size: 20, color: kAc), onPressed: pick)));
+  TextEditingController? _rc(String k) { for (final r in rows) { final x = r.v[k]; if (x != null) return x; } return null; }
+  Future<void> _pickW(String k) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (k == 'sub') { final r = await pickSubject(context, _rc('sub')?.text ?? ''); if (r == null || !mounted) return; CtPick.setSub(S, r.$1, r.$2); _rc('sub')?.text = str(f['sub']); }
+    else { final p = await pickLandlord(context); if (p == null || !mounted) return; CtPick.setLL(S, p); _rc('ll')?.text = str(f['ll']); _rc('lid')?.text = str(f['lid']); }
+    dirty = true; setState(() {});
+  }
 
   Widget _cellLabel(_WRow r) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (ar) _tf(r.ar, bold: true, max: 2, h: 'اسم الصف'),
@@ -1257,7 +1286,7 @@ class _CtWriteState extends State<CtWritePage> {
   Widget _cellVal(_WRow r) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final e in r.v.entries) Padding(padding: const EdgeInsets.only(bottom: 4), child: Row(children: [
           if (r.k == '@dates') SizedBox(width: 54, child: Text(e.key == 'st' ? 'البداية' : 'النهاية', style: const TextStyle(fontSize: 11.5, color: kMuted, fontWeight: FontWeight.w700))),
-          Expanded(child: _tf(e.value, ltr: ['lid', 'tid', 'ph'].contains(e.key), h: 'اكتب هنا')),
+          Expanded(child: _tf(e.value, ltr: ['lid', 'tid', 'ph'].contains(e.key), h: const ['ll', 'lid', 'sub'].contains(e.key) ? 'دوس واختار' : 'اكتب هنا', pick: const ['ll', 'lid', 'sub'].contains(e.key) ? () => _pickW(e.key) : null)),
         ])),
         for (final e in r.v.entries) if (e.key == 'ph' || e.key == 'tid') DupHint(e.value, () => Dup.live(S, e.key, e.value.text, name: _cv('tn'), tid: _cv('tid'))),
       ]);

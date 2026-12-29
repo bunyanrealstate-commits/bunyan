@@ -6,7 +6,27 @@ import 'package:html/parser.dart' as hp;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+/// مكان خانة في ورقة العقد (نِسَب من الصفحة) — علشان تدوس عليها في الشاشة
+class CtHit { final String k; final int page; final double l, t, r, b; final bool empty; const CtHit(this.k, this.page, this.l, this.t, this.r, this.b, this.empty); }
+
+class _Mark extends pw.SingleChildWidget {
+  final String k; final bool empty; final List<CtHit> out;
+  _Mark(this.k, this.empty, this.out, pw.Widget child) : super(child: child);
+  @override
+  void paint(pw.Context context) {
+    super.paint(context); paintChild(context);
+    try {
+      final m = context.canvas.getTransform().storage, x = box!; final pg = context.page.pageFormat;
+      final x0 = m[0] * x.left + m[4] * x.bottom + m[12], y0 = m[1] * x.left + m[5] * x.bottom + m[13], x1 = m[0] * x.right + m[4] * x.top + m[12], y1 = m[1] * x.right + m[5] * x.top + m[13];
+      out.add(CtHit(k, context.pageNumber - 1, x0 / pg.width, 1 - y1 / pg.height, x1 / pg.width, 1 - y0 / pg.height, empty));
+    } catch (_) {}
+  }
+}
+
 class CtPdf {
+  /// خانات آخر عقد اترسم
+  static List<CtHit> hits = [];
+  static List<CtHit> _cur = [];
   static final _ar = RegExp('[؀-ۿ]');
   static pw.Font? _f, _b;
   /// الخطوط بتتبعت من برّه (rootBundle في التطبيق، ملف في الاختبار)
@@ -25,11 +45,13 @@ class CtPdf {
   static pw.Widget _c(dom.Element? td) {
     final s = td == null ? '' : _t(td); final cls = td?.classes ?? const <String>{};
     final h = cls.contains('en') || cls.contains('ar');
-    return pw.Container(
+    final k = td?.querySelector('[data-f]')?.attributes['data-f'] ?? '';
+    final w = pw.Container(
       color: h ? shade : null,
       padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 2.6),
       child: _txt(s, bold: h, size: h ? 8.6 : 9.4, align: cls.contains('ar') ? pw.TextAlign.right : (cls.contains('en') ? pw.TextAlign.left : pw.TextAlign.center)),
     );
+    return k.isEmpty ? w : _Mark(k, s.isEmpty, _cur, w);
   }
   static pw.Widget _row(List<dom.Element> tds, List<double> w) => pw.Table(
         border: pw.TableBorder.all(color: line, width: .6),
@@ -138,6 +160,7 @@ class CtPdf {
 
   static Future<Uint8List> build(String html) async {
     await _fonts();
+    final my = _cur = <CtHit>[];
     final doc = hp.parseFragment(html); final root = doc.querySelector('.fr') ?? doc.children.firstOrNull;
     final ws = <pw.Widget>[];
     for (final e in (root?.children ?? <dom.Element>[])) {
@@ -162,6 +185,6 @@ class CtPdf {
     }
     final pdf = pw.Document();
     pdf.addPage(pw.MultiPage(pageFormat: PdfPageFormat.a4, margin: const pw.EdgeInsets.symmetric(horizontal: 24, vertical: 20), build: (_) => ws));
-    return pdf.save();
+    final b = await pdf.save(); hits = my; return b;
   }
 }

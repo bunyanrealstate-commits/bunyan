@@ -38,6 +38,16 @@ void main() {
       Ct.switchTpl(S, 'b'); Ct.ct(S)['cl'] = l; Ct.ct(S)['lang'] = l == 'ar' ? 'ar' : 'en'; Ct.F(S)['rm'] = 'p'; Ct.F(S)['pn'] = '3'; Ct.autoPays(S);
       File('build/ct_$l.pdf').writeAsBytesSync(await CtPdf.build(Ct.finalHtml(S)));
     }
+    // 👆 أماكن خانة المؤجر وموضوع الإيجار على الورقة (بتتداس في الشاشة): كل شكل ولغة
+    for (final t in ['a', 'b']) for (final l in ['ar', 'en', 'bi']) {
+      Ct.switchTpl(S, t); Ct.ct(S)['cl'] = l; Ct.ct(S)['lang'] = l == 'ar' ? 'ar' : 'en'; Ct.F(S)..['ll'] = ''..['lid'] = ''..['sub'] = ''; Ct.ct(S)['html'] = '';
+      await CtPdf.build(Ct.finalHtml(S)); final h = {for (final x in CtPdf.hits) x.k: x};
+      // ignore: avoid_print
+      print('hits $t $l ${[for (final k in ['ll', 'lid', 'sub']) '$k ${h[k]?.l.toStringAsFixed(3)},${h[k]?.t.toStringAsFixed(3)},${h[k]?.r.toStringAsFixed(3)},${h[k]?.b.toStringAsFixed(3)}']}');
+      expect(h.keys, containsAll(['ll', 'lid', 'sub', 'tn'])); final a = h['ll']!, b = h['lid']!, c = h['sub']!;
+      expect(a.empty && b.empty && c.empty && a.page == 0, true); expect(a.r - a.l, inInclusiveRange(.3, .75)); expect(a.b - a.t, inInclusiveRange(.012, .05));
+      expect(a.t, inInclusiveRange(.04, .16)); expect(b.t, inInclusiveRange(a.b - .004, a.b + .004)); expect(c.t, greaterThan(b.b + .03)); expect(a.l > 0 && a.r < 1, true);
+    }
     Ct.newContract(S); expect(str(Ct.F(S)['tn']), '');
     // 40000 على 6 دفعات من 31/10/2026 لـ 30/10/2027 = كل شهرين
     final f = Ct.F(S); f..['st'] = '2026-10-31'..['en'] = '2027-10-30'..['tot'] = '40000'..['pn'] = '6';

@@ -9,7 +9,7 @@ class Ct {
   static const lb = {'ll': 'اسم المؤجر', 'lid': 'رقم هوية المؤجر', 'tn': 'اسم المستأجر', 'tid': 'رقم هوية المستأجر', 'nat': 'جنسية المستأجر', 'ph': 'موبايل المستأجر (واتساب)', 'sub': 'موضوع الإيجار (الاستديو والعنوان)', 'st': 'بداية العقد', 'en': 'نهاية العقد', 'due': 'يوم دفع الإيجار من كل شهر', 'rent': 'الإيجار الشهري (درهم)', 'mo': 'مدة العقد (شهور)', 'chq': 'الشيكات (زي ما هتتكتب في العقد)', 'cx': 'غرامة الإلغاء المبكر', 'tot': 'إجمالي الإيجار'};
 
   static Map<String, dynamic> ct(Obj S) { final c = S['ct']; if (c is Map<String, dynamic>) return c; final m = <String, dynamic>{}; S['ct'] = m; return m; }
-  static Map<String, dynamic> F(Obj S) { final c = ct(S); final f = c['f']; if (f is Map<String, dynamic>) return f; final m = <String, dynamic>{'ll': 'عبد الحكيم أحمد عبد الحكيم أحمد الرفاعي', 'lid': '', 'nat': '', 'tn': '', 'tid': '', 'ph': '', 'sub': '', 'st': '', 'en': '', 'due': '', 'rent': '', 'mo': '', 'chq': '', 'cx': ''}; c['f'] = m; return m; }
+  static Map<String, dynamic> F(Obj S) { final c = ct(S); final f = c['f']; if (f is Map<String, dynamic>) return f; final m = <String, dynamic>{'ll': '', 'lid': '', 'nat': '', 'tn': '', 'tid': '', 'ph': '', 'sub': '', 'st': '', 'en': '', 'due': '', 'rent': '', 'mo': '', 'chq': '', 'cx': ''}; c['f'] = m; return m; }
 
   static String dm(String v) { final p = v.split('-'); return p.length == 3 ? '${p[2]}/${p[1]}/${p[0]}' : v; }
   static String nf(dynamic v) { final x = double.tryParse('$v') ?? 0; if (x == 0) return v == null ? '' : '$v'; final r = x == x.roundToDouble() ? x.toInt().toString() : x.toString(); final p = r.split('.'); return p[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',') + (p.length > 1 ? '.${p[1]}' : ''); }
@@ -317,11 +317,11 @@ class Ct {
     c['html'] = ''; c['d'] = dmy();
   }
 
-  /// ➕ عقد جديد: بيمسح بيانات العميل ويسيب المؤجر والتوقيع والشكل
+  /// ➕ عقد جديد: كله فاضي، والمؤجر والاستديو بتختارهم من المحفوظين (الشكل واللغة بيفضلوا)
   static void newContract(Obj S) {
-    final c = ct(S), f = F(S);
-    S['ct'] = {'sig': c['sig'] ?? '', 'lang': c['lang'] ?? 'ar', 'tpl': c['tpl'] ?? 'a', 'lay': c['lay'], 'd': dmy(),
-      'f': {'ll': f['ll'] ?? '', 'lid': f['lid'] ?? '', 'nat': '', 'tn': '', 'tid': '', 'ph': '', 'sub': f['sub'] ?? '', 'st': '', 'en': '', 'due': '', 'rent': '', 'mo': '', 'chq': '', 'cx': ''}, 'html': ''};
+    final c = ct(S);
+    S['ct'] = {'sig': '', if (c['cl'] != null) 'cl': c['cl'], 'lang': c['lang'] ?? 'ar', 'tpl': c['tpl'] ?? 'a', 'lay': c['lay'], 'd': dmy(),
+      'f': {'ll': '', 'lid': '', 'nat': '', 'tn': '', 'tid': '', 'ph': '', 'sub': '', 'st': '', 'en': '', 'due': '', 'rent': '', 'mo': '', 'chq': '', 'cx': ''}, 'html': ''};
   }
 
   /* ───── 📑 نماذج العقود: تحفظ نسخة من العقد باسم وترجعلها في أي وقت ───── */
