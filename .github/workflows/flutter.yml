@@ -83,7 +83,7 @@ jobs:
         run: dart run tool/gem_test.dart && TZ=Asia/Dubai dart run tool/moves_test.dart && TZ=Asia/Dubai dart run tool/ulist_test.dart && TZ=Asia/Dubai dart run tool/dup_test.dart && TZ=Asia/Dubai dart run tool/ctpick_test.dart && TZ=Asia/Dubai dart run tool/furn_first_test.dart
       - name: Test (كل الصفحات + عقد PDF)
         working-directory: bunyan_app
-        run: mkdir -p build && (flutter test test/ct_pdf_test.dart test/ct_tpl_test.dart test/ct_look_test.dart test/ct_page_test.dart test/pages_test.dart test/sig_test.dart test/hakim_groups_test.dart test/quick_open_test.dart test/hold_test.dart test/old_lease_test.dart test/upd_tap_test.dart test/fast_save_test.dart test/ct_reg_test.dart > /tmp/test.log 2>&1 && echo OK > /tmp/test.ok || true); grep -A40 "❌" /tmp/test.log | grep -v "✅" | cut -c1-400 | head -150; tail -5 /tmp/test.log; test -f /tmp/test.ok
+        run: mkdir -p build && (flutter test test/ct_pdf_test.dart test/ct_tpl_test.dart test/ct_look_test.dart test/ct_page_test.dart test/pages_test.dart test/sig_test.dart test/hakim_groups_test.dart test/quick_open_test.dart test/hold_test.dart test/old_lease_test.dart test/upd_tap_test.dart test/fast_save_test.dart test/ct_reg_test.dart test/more_dup_test.dart > /tmp/test.log 2>&1 && echo OK > /tmp/test.ok || true); grep -A40 "❌" /tmp/test.log | grep -v "✅" | cut -c1-400 | head -150; tail -5 /tmp/test.log; test -f /tmp/test.ok
       - name: Build APK
         working-directory: bunyan_app
         run: flutter build apk --release --build-number=${{ github.run_number }} 2>&1 | tee /tmp/build.log; test ${PIPESTATUS[0]} -eq 0
