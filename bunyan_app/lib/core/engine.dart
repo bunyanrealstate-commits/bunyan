@@ -422,6 +422,22 @@ class Engine {
     return ev;
   }
 
+  /// استديو بيتدفع للشركة كل شهر (مش 3 أو 4 دفعات في السنة)
+  static bool monthlyCo(Obj u) {
+    final d = [for (final i in objs(u['inst'])) if (str(i['d']).isNotEmpty) pd(i['d'])]..sort();
+    return d.length > 1 && d.last.difference(d.first).inDays / (d.length - 1) < 45;
+  }
+  /// دفعة الشركة المتوقعة لاستديو جديد: دايماً «دفعات» زي باقي الاستديوهات (أسامة 29/12/2026: الحذيفي شهري، بس الجديد مايتحسبش شهري).
+  /// متوسط دفعات المجموعة، ولو كلها شهري ناخد متوسط استديوهات الدفعات في كل المجموعات.
+  double newInst() {
+    double? avg(Iterable<Obj> us) {
+      var t = 0.0, c = 0;
+      for (final u in us) { final ins = objs(u['inst']); if (ins.isEmpty || monthlyCo(u)) continue; t += (truthy(u['total']) ? n(u['total']) : isumOf(u)) / ins.length; c++; }
+      return c > 0 ? t / c : null;
+    }
+    return avg(SU()) ?? avg(objs(S['units'])) ?? 6250.0;
+  }
+
   /// «تقدر تحط في استديوهات» (طلب أسامة، ديسمبر 2026): بنبص على الـ 5 شهور الجاية بس،
   /// وبنحسب إن الفلوس اللي هتتحط في استديو جديد هترجع إيجار كل شهر (متوسط إيجار الاستديوهات الحالية)
   /// من أول شهر. الرقم = أقل رصيد هيوصله في الـ 3 شهور + إيجارات الاستديو الجديد لحد اليوم ده − الاحتياطي،
@@ -433,9 +449,7 @@ class Engine {
     final r = cnt > 0 ? sum / cnt : 3200.0;
     int rentsBy(DateTime d) { var k = 0; while (k < 12 && !addM(t, k).isAfter(d)) { k++; } return k; }
     // الاستديو الجديد ليه دفعات شركة كل 3 شهور (متوسط دفعة الاستديوهات الحالية) — الأولى جوه المبلغ نفسه
-    var isum = 0.0, icnt = 0;
-    for (final u in SU()) { final ins = objs(u['inst']); if (ins.isEmpty) continue; final tot = truthy(u['total']) ? n(u['total']) : isumOf(u); isum += tot / ins.length; icnt++; }
-    final ni = icnt > 0 ? isum / icnt : 6250.0;
+    final ni = newInst();
     double instBy(DateTime d) { var k = 0; for (var m = 3; m < 24; m += 3) { if (!addM(t, m).isAfter(d)) k++; } return ni * k; }
     var b = cash; var minV = cash + r; var minD = t; var baseMin = cash; var baseMinD = t;
     for (final e in cashEv()) {
@@ -455,12 +469,9 @@ class Engine {
     var sum = 0.0, cnt = 0;
     for (final u in SU()) { for (final L in objs(u['leases'])) { if (!pd(L['start']).isAfter(t) && lend(L).isAfter(t)) { final r = n0(L['rent']) + n0(L['inet']); if (r > 0) { sum += r; cnt++; } } } }
     final r = cnt > 0 ? sum / cnt : 3200.0;
-    var isum = 0.0, icnt = 0, fsum = 0.0, fcnt = 0;
-    for (final u in SU()) {
-      final ins = objs(u['inst']); if (ins.isNotEmpty) { final tot = truthy(u['total']) ? n(u['total']) : isumOf(u); isum += tot / ins.length; icnt++; }
-      if (n0(u['furn']) > 0) { fsum += n0(u['furn']); fcnt++; }
-    }
-    final ni = icnt > 0 ? isum / icnt : 6250.0; final fu = fcnt > 0 ? fsum / fcnt : 6750.0; final cost = ni + fu;
+    var fsum = 0.0, fcnt = 0;
+    for (final u in SU()) { if (n0(u['furn']) > 0) { fsum += n0(u['furn']); fcnt++; } }
+    final ni = newInst(); final fu = fcnt > 0 ? fsum / fcnt : 6750.0; final cost = ni + fu;
     int rentsBy(DateTime d) { var k = 0; while (k < 12 && !addM(t, k).isAfter(d)) { k++; } return k; }
     double instBy(DateTime d) { var k = 0; for (var m = 3; m < 24; m += 3) { if (!addM(t, m).isAfter(d)) k++; } return ni * k; }
     final out = <Map<String, dynamic>>[];
