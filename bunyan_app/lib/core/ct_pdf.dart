@@ -201,6 +201,7 @@ class CtPdf {
           var v = f.v, s = ''; final i = f.k == 'mr' ? v.indexOf(' – ') : f.k == 'chq' ? v.indexOf(' + ') : -1;
           if (i > 0) { s = f.k == 'chq' ? v.substring(i + 1).trim() : v.substring(i + 3).trim(); v = v.substring(0, i).trim(); }
           else if (f.k == 'tot' && v.isNotEmpty && mo.isNotEmpty) { s = _isAr(mo) ? 'عن $mo' : 'For $mo'; }
+          if (f.k == 'mr' && RegExp(r'^(يوم|آخر يوم)').hasMatch(s)) s = 'الدفع $s';
           return _cell(f, rtl, size: 21, center: true, font: _b, color: navy, main: v, sub: s.isEmpty ? ' ' : s);
         }(),
       ], 74))]);
