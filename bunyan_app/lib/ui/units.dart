@@ -218,7 +218,7 @@ class _UnitDetailState extends State<UnitDetail> {
       lines.add(cs.isAfter(today()) ? '${Tr.t('عقد الشركة بيبدأ')} ${_dt(cs)}' : '${Tr.t('عقد الشركة لحد')} ${_dt(ce)}');
     } else {
       final e = Engine.lend(L), d = _depOf(L), nd = UList.days(e);
-      lines.add('${money(n0(L['rent']))} ${Tr.t('في الشهر')} • ${coming ? '${Tr.t('من')} ${_dt(pd(L['start']))}' : '${Tr.t('لحد')} ${_dt(e)}'}');
+      lines.add('${money(n0(L['rent']))} ${Tr.t('في الشهر')} • ${coming ? '${Tr.t('من')} ${_dt(pd(L['start']))}' : '${Tr.t('لحد')} ${_fd(e)}'}');
       lines.add(['${Tr.t('فاضل')} ${_dys(nd)}', if (d != null && !truthy(d['r'])) '${Tr.t('تأمين')} ${Tr.t(str(d['mode']) == 'chq' ? 'شيك' : 'كاش')} ${money(n0(d['a']))}'].join(' • '));
     }
     final ph = empty ? '' : waPhone(L['phone']);
@@ -244,20 +244,17 @@ class _UnitDetailState extends State<UnitDetail> {
   }
 
   /* ───── 📄 عقد الشركة وعقد العميل، بالباقي من دفعاتهم وتواريخها (أسامه، 29 ديسمبر 2026) ───── */
-  final _open = <String>{};
   static String _fd(DateTime d) => '${d.day} ${_mo(d)} ${d.year}';
   static String _pn(int n) => Tr.en ? '$n payment${n == 1 ? '' : 's'}' : n == 1 ? 'دفعة واحدة' : n == 2 ? 'دفعتين' : n <= 10 ? '$n دفعات' : '$n دفعة';
   static String _mm(double m) { final r = m.round(); if ((m - r).abs() > .07) return '${m.toStringAsFixed(1)} ${Tr.t('شهر')}'; return Tr.en ? '$r month${r == 1 ? '' : 's'}' : r == 1 ? 'شهر' : r == 2 ? 'شهرين' : r <= 10 ? '$r شهور' : '$r شهر'; }
-  Widget _ctCard({required String key, required IconData ic, required String title, required Color c, required List<(String, String, Color?)> rows, required String restT, required List<UEv> rest, required List<Obj> docs, VoidCallback? onTap}) {
-    final all = _open.contains(key) || rest.length <= 4; final show = all ? rest : rest.take(4).toList();
+  Widget _ctCard({required IconData ic, required String title, required Color c, required List<(String, String, Color?)> rows, required String restT, required List<UEv> rest, required List<Obj> docs, VoidCallback? onTap}) {
     Widget r(String a, String b, Color? k) => Container(padding: const EdgeInsets.symmetric(vertical: 5), decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFEEF1F5)))), child: Row(children: [Text(a, style: const TextStyle(fontSize: 13, color: kMuted)), const SizedBox(width: 10), Expanded(child: Text(b, textAlign: TextAlign.end, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: k ?? kInk)))]));
     return Padding(padding: const EdgeInsets.only(top: 12), child: Surf(r: 16, pad: const EdgeInsets.fromLTRB(14, 11, 14, 11), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       InkWell(onTap: onTap, child: Padding(padding: const EdgeInsets.only(bottom: 7), child: Row(children: [Icon(ic, color: c, size: 20), const SizedBox(width: 7), Expanded(child: Text(title, style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 14.5)))]))),
       for (final (a, b, k) in rows) r(a, b, k),
       if (rest.isNotEmpty) Container(margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.fromLTRB(11, 8, 11, 4), decoration: BoxDecoration(color: Color.lerp(Colors.white, c, .06), borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(restT, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c)), const SizedBox(height: 3),
-        for (final x in show) InkWell(onTap: () => _tap(x), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [Expanded(child: Text('${_fd(x.d)}${UList.days(x.d) < 0 ? ' • ${Tr.t('متأخر')}' : ''}', style: TextStyle(fontSize: 13.5, color: UList.days(x.d) < 0 ? _cR : kInk))), ptxt(money(x.a), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))]))),
-        if (rest.length > 4) TextButton(onPressed: () => setState(() => all ? _open.remove(key) : _open.add(key)), child: Text(all ? Tr.t('إخفاء') : '${Tr.t('كل الباقي')} (${rest.length})', style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 13))),
+        for (final x in rest) InkWell(onTap: () => _tap(x), child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [Expanded(child: Text('${_fd(x.d)}${UList.days(x.d) < 0 ? ' • ${Tr.t('متأخر')}' : ''}', style: TextStyle(fontSize: 13.5, color: UList.days(x.d) < 0 ? _cR : kInk))), ptxt(money(x.a), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))]))),
       ])),
       if (docs.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 9), child: _btn(Tr.t('صورة العقد'), c, () => _photos(title, docs), solid: false)),
     ])));
@@ -265,7 +262,7 @@ class _UnitDetailState extends State<UnitDetail> {
 
   Widget _coCard() {
     final x = UList.coCard(u); final o = truthy(u['onb']) && objs(u['renHist']).isEmpty; // شغال من قبل البرنامج: المتسجل مش أول العقد
-    return _ctCard(key: 'co', ic: Icons.business_rounded, title: Tr.t('عقدك مع الشركة'), c: _cO, onTap: _compSheet, docs: objs(u['docs']), rest: x.rest, restT: '${Tr.t('باقي عليك')} ${_pn(x.rest.length)}: ${money(x.left)}', rows: [
+    return _ctCard(ic: Icons.business_rounded, title: Tr.t('عقدك مع الشركة'), c: _cO, onTap: _compSheet, docs: objs(u['docs']), rest: x.rest, restT: '${Tr.t('باقي عليك')} ${_pn(x.rest.length)}: ${money(x.left)}', rows: [
       (Tr.t('الشركة'), _co, null), (Tr.t(o ? 'المدة المتسجلة' : 'المدة'), _mm(x.cm), null), (Tr.t(o ? 'متسجل من' : 'من'), _fd(x.from), null), (Tr.t('لحد'), _fd(x.to), null),
       (Tr.t(o ? 'إجمالي المدة المتسجلة' : 'إجمالي العقد'), money(x.total), null), (Tr.t('في الشهر'), money(x.month), null), (Tr.t('دفعت'), '${money(x.paid)} (${x.paidN} ${Tr.t('من')} ${x.all})', _cG),
     ]);
@@ -273,7 +270,7 @@ class _UnitDetailState extends State<UnitDetail> {
 
   Widget _tnCard(int k) {
     final L = objs(u['leases'])[k], x = UList.tnCard(u, k), d = _depOf(L);
-    return _ctCard(key: str(L['id']), ic: Icons.person_outline_rounded, title: Tr.t('عقد العميل'), c: _cG, onTap: () => _tenantSheet(str(L['id'])), docs: [for (final q in objs(L['docs'])) if (str(q['k']) == 'ct') q], rest: x.rest, restT: '${Tr.t('باقي ليك')} ${_pn(x.rest.length)}: ${money(x.left)}', rows: [
+    return _ctCard(ic: Icons.person_outline_rounded, title: Tr.t('عقد العميل'), c: _cG, onTap: () => _tenantSheet(str(L['id'])), docs: [for (final q in objs(L['docs'])) if (str(q['k']) == 'ct') q], rest: x.rest, restT: '${Tr.t('باقي ليك')} ${_pn(x.rest.length)}: ${money(x.left)}', rows: [
       (Tr.t('العميل'), _nm(L), null), (Tr.t('المدة'), _mm(x.months), null), (Tr.t('من'), _fd(pd(L['start'])), null), (Tr.t('لحد'), _fd(Engine.lend(L)), null),
       (Tr.t('الإيجار في الشهر'), money(n0(L['rent'])), null), (Tr.t('إجمالي العقد'), money(x.total), null), (Tr.t('قبضت'), '${money(x.paid)} (${x.paidN} ${Tr.t('من')} ${x.all})', _cG),
       if (d != null && !truthy(d['r'])) (Tr.t('التأمين'), '${Tr.t(str(d['mode']) == 'chq' ? 'شيك' : 'كاش')} ${money(n0(d['a']))}', null),

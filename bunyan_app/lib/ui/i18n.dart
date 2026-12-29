@@ -514,7 +514,6 @@ class Tr {
   'الإيجار في الشهر': 'Monthly rent',
   'باقي عليك': 'You still owe',
   'باقي ليك': 'Still due to you',
-  'كل الباقي': 'Show all',
   'إخفاء': 'Hide',
   'صورة العقد': 'Contract photo',
   'الصورة ما اتفتحتش. اتأكد من النت وجرب تاني.': 'Could not open the photo. Check your connection and try again.',
