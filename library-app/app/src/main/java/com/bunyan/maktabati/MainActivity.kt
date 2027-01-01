@@ -189,6 +189,8 @@ fun App(incoming: MutableState<Intent?>) {
         // 🔔 طلب أسامه: إشعار القراية كل يوم 9:30 بالليل (مرة واحدة)
         if (!Lib.cfg.optBoolean("rem2130")) { Lib.cfg.put("eve", true).put("eveT", "21:30").put("rem2130", true); Lib.save(); try { Notify.schedule(ctx) } catch (_: Exception) {}; toast("🔔 إشعار القراية بقى كل يوم 9:30 بالليل") }
         if (!Lib.cfg.optBoolean("addBukhari")) { val n = Ready.addAll(Ready.bukhari); Lib.cfg.put("addBukhari", true); Lib.save(); if (n > 0) toast("📗 اتضاف $n كتاب للإمام البخاري في «عايز أقراه»") }
+        // 💼 طلب أسامه: كتب التسويق والتجارة (مرة واحدة) — اللي له ملف مباشر بينزل لوحده
+        if (!Lib.cfg.optBoolean("addBiz")) { val l = Ready.addBiz(); Lib.cfg.put("addBiz", true); Lib.save(); l.filter { !Dl.webOnly(it) }.forEach { Dl.fetch(ctx, it, silent = true) } }
     }
     // تحديث التطبيق لوحده + ربط تلقائي لو كود الربط متنسخ (زرار بنيان بينسخه)
     var hiddenAt by remember { mutableLongStateOf(0L) }
@@ -251,7 +253,7 @@ fun addFromUri(ctx: android.content.Context, uri: Uri): JSONObject? = try {
     var name = "كتاب"
     ctx.contentResolver.query(uri, null, null, null, null)?.use { c -> val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME); if (i >= 0 && c.moveToFirst()) name = c.getString(i) }
     val title = name.removeSuffix(".pdf").removeSuffix(".PDF").replace('_', ' ')
-    val b = Lib.book(Lib.books.firstOrNull { it.optString("t") == title && !Lib.have(it) }?.optString("id") ?: "") ?: Lib.addLocal(title, "") {}
+    val b = Lib.book(Lib.books.firstOrNull { (it.optString("t") == title || (it.optString("wf").isNotEmpty() && title.startsWith(it.optString("wf")))) && !Lib.have(it) }?.optString("id") ?: "") ?: Lib.addLocal(title, "") {}
     ctx.contentResolver.openInputStream(uri)!!.use { inp -> File(Lib.dir, "books/${b.optString("id")}.pdf").outputStream().use { inp.copyTo(it) } }
     cover(b); Lib.save(); b
 } catch (e: Exception) { Toast.makeText(ctx, "⚠️ مقدرتش أفتح الملف", Toast.LENGTH_SHORT).show(); null }
@@ -261,7 +263,7 @@ suspend fun addFromUriBg(ctx: android.content.Context, uri: Uri): JSONObject? {
     var name = "كتاب"
     try { ctx.contentResolver.query(uri, null, null, null, null)?.use { c -> val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME); if (i >= 0 && c.moveToFirst()) name = c.getString(i) } } catch (_: Exception) {}
     val title = name.removeSuffix(".pdf").removeSuffix(".PDF").replace('_', ' ')
-    val b = Lib.book(Lib.books.firstOrNull { it.optString("t") == title && !Lib.have(it) }?.optString("id") ?: "") ?: Lib.addLocal(title, "") {}
+    val b = Lib.book(Lib.books.firstOrNull { (it.optString("t") == title || (it.optString("wf").isNotEmpty() && title.startsWith(it.optString("wf")))) && !Lib.have(it) }?.optString("id") ?: "") ?: Lib.addLocal(title, "") {}
     val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         try { File(Lib.dir, "books").mkdirs(); ctx.contentResolver.openInputStream(uri)!!.use { inp -> File(Lib.dir, "books/${b.optString("id")}.pdf").outputStream().use { inp.copyTo(it) } }; cover(b); "" } catch (e: Exception) { e.message ?: "خطأ" }
     }

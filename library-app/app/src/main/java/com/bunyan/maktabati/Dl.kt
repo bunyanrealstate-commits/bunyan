@@ -27,9 +27,20 @@ object Dl {
     var done by mutableStateOf<String?>(null)        // آخر كتاب خلص تحميله
     var quiet = HashSet<String>()                    // تحميل في السكوت (الكتاب الجاي على الواي فاي)
 
+    fun webOnly(b: JSONObject) = b.optString("web").isNotEmpty() && b.optString("ia").isEmpty()
+
     fun fetch(ctx: Context, b: JSONObject, silent: Boolean = false) {
         val id = b.optString("id")
         if (prog.containsKey(id) || Lib.have(b)) { if (Lib.have(b)) done = id; return }
+        // كتاب موقعه بيطلب تسجيل دخول: نفتح صفحته، وبعد ما ينزل يتضاف بـ«📄 من موبايلي»
+        if (webOnly(b)) {
+            if (silent) return
+            try {
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(b.optString("web"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                Toast.makeText(ctx.applicationContext, "سجّل دخول ونزّل PDF، وبعدها ارجع هنا ودوس «📄 من موبايلي» واختاره", Toast.LENGTH_LONG).show()
+            } catch (_: Exception) { Toast.makeText(ctx.applicationContext, "⚠️ مقدرتش أفتح صفحة الكتاب", Toast.LENGTH_LONG).show() }
+            return
+        }
         prog[id] = 0f
         if (silent) quiet.add(id) else quiet.remove(id)
         val app = ctx.applicationContext
@@ -73,8 +84,8 @@ object Dl {
     fun prefetchNext(ctx: Context) {
         if (!Lib.cfg.optBoolean("prefetch", true) || !unmetered(ctx) || prog.isNotEmpty()) return
         val now = Lib.books.filter { it.optString("sh") == "now" }
-        val next = (Lib.queue.mapNotNull { Lib.book(it) } + Lib.books).firstOrNull { it.optString("sh", "want") == "want" && !Lib.have(it) }
-        val first = now.firstOrNull { !Lib.have(it) } ?: next ?: return
+        val next = (Lib.queue.mapNotNull { Lib.book(it) } + Lib.books).firstOrNull { it.optString("sh", "want") == "want" && !Lib.have(it) && !webOnly(it) }
+        val first = now.firstOrNull { !Lib.have(it) && !webOnly(it) } ?: next ?: return
         fetch(ctx, first, silent = true)
     }
 }

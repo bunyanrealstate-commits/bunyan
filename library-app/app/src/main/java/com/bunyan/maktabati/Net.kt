@@ -127,7 +127,8 @@ object Net {
         if (!tmp.renameTo(to)) { tmp.copyTo(to, true); tmp.delete() }
     }
 
-    fun iaUrl(id: String, f: String) = "https://archive.org/download/" + URLEncoder.encode(id, "UTF-8") + "/" + f.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+    /** لو الملف لينك مباشر كامل بيتنزّل من مكانه، غير كده من أرشيف الإنترنت */
+    fun iaUrl(id: String, f: String) = if (f.startsWith("https://")) f else "https://archive.org/download/" + URLEncoder.encode(id, "UTF-8") + "/" + f.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
 
     /* ───── Gemini (المفتاح المجاني من حساب بنيان) ───── */
     suspend fun gemini(prompt: String, img: Bitmap? = null): String? = ask(prompt, if (img == null) emptyList() else listOf(img))

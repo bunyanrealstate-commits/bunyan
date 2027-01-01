@@ -31,6 +31,21 @@ object Ready {
         "🤝 فهم الناس" to { JSONArray(PEOPLE_LIST).let { a -> (0 until a.length()).map { a.getJSONObject(it) } } },
     )
 
+    /** 💼 تسويق وتجارة: ia/iaff = ملف مباشر، web = صفحة الكتاب (بتطلب تسجيل دخول)، wf = بداية اسم الملف اللي بينزل منها */
+    val biz: List<JSONObject> = listOf(
+        b("التسويق: مقدمة قصيرة جدًّا", "كينيث لو مونييه-فيتزهيو", "تسويق", "أساسيات التسويق في كتاب صغير").put("web", "https://www.safahat.org/books/51749353/").put("wf", "51749353"),
+        b("أخلاقيات التاجر المسلم", "عاصم نبيل بدر غالب", "تجارة", "ضوابط البيع والشراء في الشرع — بحث قصير").put("ia", "alukah").put("iaff", JSONArray().put("https://www.alukah.net/Books/Files/Book_10803/BookFile/tageer.pdf")).put("iav", 1),
+        b("إغواء العقل الباطن", "روبرت هيث", "تسويق", "إزاي الإعلانات بتأثر في الناس").put("web", "https://www.safahat.org/books/27926268/").put("wf", "27926268"),
+        b("أسرار التعلق بالعلامات التجارية", "تيم هالوران", "تسويق", "ليه الناس بتتمسك بماركة معينة").put("web", "https://www.safahat.org/books/80696186/").put("wf", "80696186"),
+        b("المحاسبة لغير المحاسبين", "عبدالله بن عبدالملك الصبان", "محاسبة", "دورة تدريبية في أساسيات المحاسبة").put("ia", "training-00016").put("iaff", JSONArray().put("Training-00016.pdf")).put("iav", 1),
+    )
+    fun addBiz(): List<JSONObject> {
+        val have = Lib.books.map { it.optString("t").trim() }.toHashSet()
+        return biz.asReversed().filter { have.add(it.optString("t")) }.map { r ->
+            Lib.addLocal(r.optString("t"), r.optString("a")) { n -> for (k in listOf("ia", "iaff", "iav", "web", "wf")) if (r.has(k)) n.put(k, r.get(k)) }
+        }
+    }
+
     /** يضيف كل كتب القايمة لـ«عايز أقراه» (اللي مش عندك بس) */
     fun addAll(list: List<JSONObject>): Int {
         val have = Lib.books.map { it.optString("t").trim() }.toHashSet()
