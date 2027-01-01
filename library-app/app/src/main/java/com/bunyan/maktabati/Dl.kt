@@ -37,7 +37,8 @@ object Dl {
             if (silent) return
             try {
                 ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(b.optString("web"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                Toast.makeText(ctx.applicationContext, "سجّل دخول ونزّل PDF، وبعدها ارجع هنا ودوس «📄 من موبايلي» واختاره", Toast.LENGTH_LONG).show()
+                Lib.cfg.put("webWait", id); Lib.save()
+                Toast.makeText(ctx.applicationContext, "نزّل الـPDF من الصفحة (لو طلب تسجيل دخول سجّل)، وبعدها ارجع هنا ودوس «📄 من موبايلي» واختاره", Toast.LENGTH_LONG).show()
             } catch (_: Exception) { Toast.makeText(ctx.applicationContext, "⚠️ مقدرتش أفتح صفحة الكتاب", Toast.LENGTH_LONG).show() }
             return
         }

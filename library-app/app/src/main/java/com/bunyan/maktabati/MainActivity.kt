@@ -194,6 +194,7 @@ fun App(incoming: MutableState<Intent?>) {
         // 💼 طلب أسامه: كتب التسويق والتجارة (مرة واحدة) — اللي له ملف مباشر بينزل لوحده
         if (!Lib.cfg.optBoolean("addBiz")) { val l = Ready.addBiz(); Lib.cfg.put("addBiz", true); Lib.save(); l.filter { !Dl.webOnly(it) }.forEach { Dl.fetch(ctx, it, silent = true) } }
         if (!Lib.cfg.optBoolean("addBiz2")) { val l = Ready.addBiz(Ready.biz2); Lib.cfg.put("addBiz2", true); Lib.save(); l.filter { !Dl.webOnly(it) }.forEach { Dl.fetch(ctx, it, silent = true) } }
+        if (!Lib.cfg.optBoolean("addBiz3")) { val l = Ready.addBiz(Ready.biz3); l.forEach { it.put("grp", "الإدارة") }; Lib.cfg.put("addBiz3", true); Lib.save(); l.filter { !Dl.webOnly(it) && it.optInt("big") == 0 }.forEach { Dl.fetch(ctx, it, silent = true) } }
         if (!Lib.cfg.optBoolean("grpBiz")) { val ts = (Ready.biz + Ready.biz2).map { it.optString("t") }; Lib.books.filter { it.optString("t") in ts && it.optString("grp").isEmpty() }.forEach { it.put("grp", "الإدارة") }; Lib.cfg.put("grpBiz", true); Lib.save() }
     }
     // تحديث التطبيق لوحده + ربط تلقائي لو كود الربط متنسخ (زرار بنيان بينسخه)
@@ -253,11 +254,16 @@ fun App(incoming: MutableState<Intent?>) {
     }
 }
 
+/** الملف ده بتاع الكتاب ده؟ بالاسم، أو ببداية اسم الملف (wf)، أو بكلمة (wk) لو لسه فاتح صفحته */
+private fun fileFits(b: JSONObject, title: String): Boolean = b.optString("t") == title ||
+    (b.optString("wf").isNotEmpty() && title.startsWith(b.optString("wf"))) ||
+    (b.optString("wk").isNotEmpty() && Lib.cfg.optString("webWait") == b.optString("id") && title.contains(b.optString("wk"), ignoreCase = true))
+
 fun addFromUri(ctx: android.content.Context, uri: Uri): JSONObject? = try {
     var name = "كتاب"
     ctx.contentResolver.query(uri, null, null, null, null)?.use { c -> val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME); if (i >= 0 && c.moveToFirst()) name = c.getString(i) }
     val title = name.removeSuffix(".pdf").removeSuffix(".PDF").replace('_', ' ')
-    val b = Lib.book(Lib.books.firstOrNull { (it.optString("t") == title || (it.optString("wf").isNotEmpty() && title.startsWith(it.optString("wf")))) && !Lib.have(it) }?.optString("id") ?: "") ?: Lib.addLocal(title, "") {}
+    val b = Lib.book(Lib.books.firstOrNull { fileFits(it, title) && !Lib.have(it) }?.optString("id") ?: "") ?: Lib.addLocal(title, "") {}
     ctx.contentResolver.openInputStream(uri)!!.use { inp -> File(Lib.dir, "books/${b.optString("id")}.pdf").outputStream().use { inp.copyTo(it) } }
     cover(b); Lib.save(); b
 } catch (e: Exception) { Toast.makeText(ctx, "⚠️ مقدرتش أفتح الملف", Toast.LENGTH_SHORT).show(); null }
@@ -267,7 +273,7 @@ suspend fun addFromUriBg(ctx: android.content.Context, uri: Uri): JSONObject? {
     var name = "كتاب"
     try { ctx.contentResolver.query(uri, null, null, null, null)?.use { c -> val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME); if (i >= 0 && c.moveToFirst()) name = c.getString(i) } } catch (_: Exception) {}
     val title = name.removeSuffix(".pdf").removeSuffix(".PDF").replace('_', ' ')
-    val b = Lib.book(Lib.books.firstOrNull { (it.optString("t") == title || (it.optString("wf").isNotEmpty() && title.startsWith(it.optString("wf")))) && !Lib.have(it) }?.optString("id") ?: "") ?: Lib.addLocal(title, "") {}
+    val b = Lib.book(Lib.books.firstOrNull { fileFits(it, title) && !Lib.have(it) }?.optString("id") ?: "") ?: Lib.addLocal(title, "") {}
     val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         try { File(Lib.dir, "books").mkdirs(); ctx.contentResolver.openInputStream(uri)!!.use { inp -> File(Lib.dir, "books/${b.optString("id")}.pdf").outputStream().use { inp.copyTo(it) } }; cover(b); "" } catch (e: Exception) { e.message ?: "خطأ" }
     }

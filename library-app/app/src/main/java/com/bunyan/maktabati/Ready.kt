@@ -47,10 +47,24 @@ object Ready {
         b("القيادة: مقدمة قصيرة جدًّا", "كيث جرينت", "إدارة", "يعني إيه قيادة وإزاي تتعلمها").put("web", "https://www.safahat.org/books/74757291/").put("wf", "74757291"),
         b("العقل والقلب والشجاعة", "ديفيد دوتليتش وآخرون", "إدارة", "3 صفات للمدير الناجح").put("web", "https://www.safahat.org/books/74969797/").put("wf", "74969797"),
     )
+    /** 💼 دفعة تالتة: مال وأعمال وتسويق — عربي وإنجليزي (lg=en بيتفتح مترجم، wk = كلمة في اسم الملف، big = كبير مينزلش لوحده) */
+    private fun ostx(t: String, slug: String, wk: String, cat: String, why: String) = b(t, "OpenStax", cat, why).put("web", "https://openstax.org/details/books/$slug").put("wk", wk).put("lg", "en")
+    val biz3: List<JSONObject> = listOf(
+        b("The Art of Money Getting (فن جمع المال)", "P. T. Barnum", "مال", "قواعد قصيرة في كسب المال وحفظه").put("ia", "p-t-barnum_the-art-of-money-getting").put("iaff", JSONArray().put("p-t-barnum_the-art-of-money-getting.pdf")).put("iav", 1).put("lg", "en"),
+        b("Scientific Advertising (الإعلان العلمي)", "Claude C. Hopkins", "تسويق", "أساس الإعلانات اللي بتبيع").put("ia", "scientific-advertising").put("lg", "en"),
+        b("التجارة والأسواق: نصائح وأحكام", "د. أمين بن عبدالله الشقاوي", "تجارة", "نصايح وأحكام التجارة والسوق").put("ia", "alukah").put("iaff", JSONArray().put("https://www.alukah.net/Books/Files/Book_4672/BookFile/nasaeh.pdf")).put("iav", 1),
+        b("خطأ في السعر", "سارة ماكسويل", "مال", "إزاي تسعّر صح والزبون يحس إن السعر عادل").put("web", "https://www.safahat.org/books/36463024/").put("wf", "36463024"),
+        b("ريادة الأعمال: مقدمة قصيرة جدًّا", "بول ويستهيد ومايك رايت", "أعمال", "صاحب المشروع بيفكر وبيتعلم إزاي").put("web", "https://www.safahat.org/books/93141694/").put("wf", "93141694"),
+        b("Introduction to Business (مقدمة في الأعمال)", "OpenStax", "أعمال", "مرجع كبير في كل أقسام الشغل").put("ia", "IntroductionToBusiness_201906").put("lg", "en").put("big", 1),
+        ostx("Principles of Marketing (مبادئ التسويق)", "principles-marketing", "marketing", "تسويق", "مرجع كامل في التسويق"),
+        ostx("Principles of Management (مبادئ الإدارة)", "principles-management", "management", "إدارة", "مرجع كامل في الإدارة"),
+        ostx("Principles of Finance (مبادئ المالية)", "principles-finance", "finance", "مال", "مرجع كامل في المالية"),
+        ostx("Entrepreneurship (ريادة الأعمال)", "entrepreneurship", "entrepreneurship", "أعمال", "تبدأ مشروع وتكبّره"),
+    )
     fun addBiz(l: List<JSONObject> = biz): List<JSONObject> {
         val have = Lib.books.map { it.optString("t").trim() }.toHashSet()
         return l.asReversed().filter { have.add(it.optString("t")) }.map { r ->
-            Lib.addLocal(r.optString("t"), r.optString("a")) { n -> for (k in listOf("ia", "iaff", "iav", "web", "wf")) if (r.has(k)) n.put(k, r.get(k)) }
+            Lib.addLocal(r.optString("t"), r.optString("a")) { n -> for (k in listOf("ia", "iaff", "iav", "web", "wf", "wk", "lg", "big")) if (r.has(k)) n.put(k, r.get(k)) }
         }
     }
 

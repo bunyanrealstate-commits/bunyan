@@ -95,7 +95,8 @@ fun ReaderScreen(b: JSONObject, onClose: (Int, Int, Int) -> Unit) {
     if (b.optInt("pg") != n) { b.put("pg", n); Lib.touch(b, "pg"); Lib.save() }
     val start = b.optInt("cur", 1).coerceIn(1, n)
     val list = rememberLazyListState(initialFirstVisibleItemIndex = start - 1)
-    var flip by remember { mutableStateOf(Lib.cfg.optString("mode") == "flip") }
+    var tr by remember { mutableStateOf(Trans.on(b)) }          // 🌐 الترجمة شغالة؟ (بتمشي صفحة صفحة)
+    var flip by remember { mutableStateOf(Lib.cfg.optString("mode") == "flip" || Trans.on(b)) }
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = start - 1) { n }
     var widthPx by remember { mutableIntStateOf(1080) }
     var bkVer by remember { mutableIntStateOf(0) }
@@ -204,6 +205,12 @@ fun ReaderScreen(b: JSONObject, onClose: (Int, Int, Int) -> Unit) {
         } else Toast.makeText(ctx, "🖍 اتعلّم", Toast.LENGTH_SHORT).show()
     }
 
+    fun toggleTr() {
+        tr = !tr; b.put("tr", tr); Lib.save()
+        if (listening) Speech.stop(ctx)
+        if (tr) { hlMode = false; if (!flip) { val c = cur; flip = true; zoom = 1f; panX = 0f; scope.launch { pager.scrollToPage(c - 1) } } }
+        Toast.makeText(ctx, if (tr) "🌐 الترجمة للعربي شغالة" else "📄 رجعنا للصفحة الأصلية", Toast.LENGTH_SHORT).show()
+    }
     var showTools by remember { mutableStateOf(false) }
     var aiMenu by remember { mutableStateOf(false) }
     var ai by remember { mutableStateOf<String?>(null) }
@@ -219,7 +226,8 @@ fun ReaderScreen(b: JSONObject, onClose: (Int, Int, Int) -> Unit) {
             }
             IconBtn(if (listening) "⏸" else "🎧", on = listening) { toggleListen() }
             Spacer(Modifier.width(6.dp))
-            IconBtn("🖍", on = hlMode) { hlMode = !hlMode; if (hlMode) { zoom = 1f; panX = 0f; Toast.makeText(ctx, "🖍 اسحب صباعك على الجملة علشان تعلّم عليها", Toast.LENGTH_SHORT).show() } }
+            if (Trans.isEn(b) || b.has("tr")) { IconBtn("🌐", on = tr) { toggleTr() }; Spacer(Modifier.width(6.dp)) }
+            if (!tr) IconBtn("🖍", on = hlMode) { hlMode = !hlMode; if (hlMode) { zoom = 1f; panX = 0f; Toast.makeText(ctx, "🖍 اسحب صباعك على الجملة علشان تعلّم عليها", Toast.LENGTH_SHORT).show() } }
             Spacer(Modifier.width(6.dp))
             IconBtn("💡") { aiMenu = true }
             Spacer(Modifier.width(6.dp))
@@ -230,7 +238,7 @@ fun ReaderScreen(b: JSONObject, onClose: (Int, Int, Int) -> Unit) {
             Text("⏱ فاضل ${left / 60}:${String.format(Locale.US, "%02d", left % 60)} وتقدر تقفل — اقرا على راحتك", Modifier.fillMaxWidth().background(Color(0xFF1F7A55)).padding(8.dp), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         if (flip) androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth().onSizeChanged { widthPx = it.width }, beyondViewportPageCount = 1, userScrollEnabled = !hlMode) { i ->
-            Box(Modifier.fillMaxSize().padding(vertical = 6.dp), Alignment.Center) { PageView(doc, i + 1, widthPx, night, fit = true, b = b, hlMode = hlMode, onHl = ::onHl) }
+            Box(Modifier.fillMaxSize().padding(vertical = 6.dp), Alignment.Center) { if (tr) TransPage(doc, b, i + 1, pager.currentPage == i, night) else PageView(doc, i + 1, widthPx, night, fit = true, b = b, hlMode = hlMode, onHl = ::onHl) }
         } else Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { widthPx = it.width }
             .pointerInput(hlMode) {
                 if (!hlMode) detectTransformGestures { _, pan, z, _ ->
@@ -266,9 +274,11 @@ fun ReaderScreen(b: JSONObject, onClose: (Int, Int, Int) -> Unit) {
                         }
                         bks.filter { it != cur }.forEach { p -> Chip("ص $p", false) { showTools = false; scope.launch { goTo(p, true) } } }
                     }
+                    Text("🌐 الترجمة", fontWeight = FontWeight.Bold)
+                    Chip(if (tr) "📄 رجّع الصفحة الأصلية" else "🌐 ترجم الكتاب للعربي", tr) { showTools = false; toggleTr() }
                     Text("📖 شكل القراية", fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Chip("↕️ اسكرول", !flip) { if (flip) { val c = cur; flip = false; Lib.cfg.put("mode", "scroll"); Lib.save(); scope.launch { list.scrollToItem(c - 1) } } }
+                        Chip("↕️ اسكرول", !flip) { if (flip) { val c = cur; flip = false; if (tr) { tr = false; b.put("tr", false) }; Lib.cfg.put("mode", "scroll"); Lib.save(); scope.launch { list.scrollToItem(c - 1) } } }
                         Chip("📖 صفحة صفحة", flip) { if (!flip) { val c = cur; flip = true; zoom = 1f; panX = 0f; Lib.cfg.put("mode", "flip"); Lib.save(); scope.launch { pager.scrollToPage(c - 1) } } }
                     }
                     Text("🎧 سرعة الصوت", fontWeight = FontWeight.Bold)

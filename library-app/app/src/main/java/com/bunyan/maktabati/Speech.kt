@@ -37,6 +37,8 @@ import java.util.Locale
 
 const val VOCAL_PROMPT = "دي صفحة من كتاب عربي هتتقري بصوت عالي بقارئ آلي. اكتب كلام الصفحة بالظبط بالترتيب الصح، واكتبه مشكول تشكيل كامل وصحيح نحويًا (كل حرف عليه حركته الصح، وخصوصًا أواخر الكلمات)، علشان القارئ ينطقه صح. متكتبش رقم الصفحة ولا العناوين المتكررة فوق ولا الحواشي، ومن غير أي شرح أو تعليق. الآيات اكتبها بتشكيلها الصح."
 
+const val VOCAL_TR_PROMPT = "دي صفحة من كتاب أجنبي. ترجمها للعربي الفصيح السهل ترجمة كاملة بالترتيب، واكتب الترجمة مشكولة تشكيل كامل وصحيح علشان قارئ آلي هيقراها بصوت عالي. متكتبش كلام إنجليزي ولا رقم الصفحة ولا الحواشي، ومن غير أي شرح. رجّع الترجمة بس."
+
 /** القراية بالصوت — شغالة كخدمة: بتكمّل والشاشة مقفولة، وليها أزرار في شاشة القفل والإشعارات */
 object Speech {
     var playing by mutableStateOf(false)
@@ -46,6 +48,7 @@ object Speech {
     var sleepAt by mutableLongStateOf(0L)
     var status by mutableStateOf("")
 
+    private fun key(b: JSONObject, p: Int) = b.optString("id") + (if (Trans.on(b)) "_ar" else "") + "_$p"
     fun natural() = Lib.cfg.optString("voice") == "gem"
 
     fun start(ctx: Context, b: JSONObject, p: Int) {
@@ -57,16 +60,16 @@ object Speech {
 
     /** نص الصفحة مشكول صح (بيتحفظ علشان المرة الجاية) */
     suspend fun vocal(doc: Doc, b: JSONObject, p: Int): String {
-        val f = File(Lib.dir, "tts/${b.optString("id")}_$p.txt")
+        val f = File(Lib.dir, "tts/${key(b, p)}.txt")
         if (f.exists()) return f.readText()
-        val t = Net.gemini(VOCAL_PROMPT, doc.render(p, 1500))?.replace(Regex("[*#_`>]"), " ")?.replace(Regex("\\s+"), " ")?.trim()
+        val t = Net.gemini(if (Trans.on(b)) VOCAL_TR_PROMPT else VOCAL_PROMPT, doc.render(p, 1500))?.replace(Regex("[*#_`>]"), " ")?.replace(Regex("\\s+"), " ")?.trim()
         if (!t.isNullOrEmpty() && t.length > 5) { f.writeText(t); return t }
         return ""
     }
 
     /** صوت طبيعي من Gemini (PCM 24kHz) — بيتحفظ لكل صفحة */
     suspend fun naturalAudio(b: JSONObject, p: Int, text: String): ByteArray? = withContext(Dispatchers.IO) {
-        val f = File(Lib.dir, "tts/${b.optString("id")}_$p.pcm")
+        val f = File(Lib.dir, "tts/${key(b, p)}.pcm")
         if (f.exists() && f.length() > 1000) return@withContext f.readBytes()
         val g = Lib.gem() ?: return@withContext null
         val voice = Lib.cfg.optString("voiceName", "Charon")
