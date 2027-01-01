@@ -37,5 +37,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.biometric:biometric:1.1.0")
+    // biometric بيجيب fragment قديم بيقفل التطبيق مع اختيار الملفات (Can only use lower 16 bits for requestCode)
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 }
