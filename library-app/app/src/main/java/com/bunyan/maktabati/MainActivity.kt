@@ -198,6 +198,7 @@ fun App(incoming: MutableState<Intent?>) {
         // الكتب الكبيرة بقى ليها ملف مباشر بدل صفحة (مرة واحدة)
         if (!Lib.cfg.optBoolean("fixBiz4")) { Ready.direct(); Lib.cfg.put("fixBiz4", true); Lib.save() }
         if (!Lib.cfg.optBoolean("grpBiz")) { val ts = (Ready.biz + Ready.biz2).map { it.optString("t") }; Lib.books.filter { it.optString("t") in ts && it.optString("grp").isEmpty() }.forEach { it.put("grp", "الإدارة") }; Lib.cfg.put("grpBiz", true); Lib.save() }
+        if (!Lib.cfg.optBoolean("ordBiz")) { Ready.order(); Lib.cfg.put("ordBiz", true); Lib.save() }
         Dl.pullBiz(ctx)
     }
     // تحديث التطبيق لوحده + ربط تلقائي لو كود الربط متنسخ (زرار بنيان بينسخه)
@@ -347,7 +348,7 @@ fun HomeScreen(dl: Map<String, Float>, onOpen: (JSONObject) -> Unit, onFetch: (J
             else -> l
         }
     }
-        .let { l -> if (grp.isNotEmpty()) l else if (shelf == "want") l.sortedBy { b -> Lib.queue.indexOf(b.optString("id")).let { if (it < 0) 9999 else it } } else l.sortedByDescending { it.optLong("rd", 0) } }
+        .let { l -> if (grp.isNotEmpty()) { if (sort == "new") l.sortedBy { it.optInt("ord").let { o -> if (o > 0) o else 999 } } else l } else if (shelf == "want") l.sortedBy { b -> Lib.queue.indexOf(b.optString("id")).let { if (it < 0) 9999 else it } } else l.sortedByDescending { it.optLong("rd", 0) } }
 
     Column(Modifier.fillMaxSize().background(Paper)) {
     val look = if (tab == "books") style else "grid"
@@ -485,7 +486,7 @@ fun HomeScreen(dl: Map<String, Float>, onOpen: (JSONObject) -> Unit, onFetch: (J
                         Chip(t, style == k) { style = k; Lib.cfg.put("look", k); Lib.save() } }
                 }
                 Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("new" to "🕒 الأحدث", "have" to "📥 المتنزّل الأول", "short" to "📏 الأقصر", "prog" to "📊 الأكتر تقدّم", "name" to "🔤 بالاسم").forEach { (k, t) ->
+                    listOf("new" to (if (grp.isNotEmpty()) "🔢 ترتيب القراية" else "🕒 الأحدث"), "have" to "📥 المتنزّل الأول", "short" to "📏 الأقصر", "prog" to "📊 الأكتر تقدّم", "name" to "🔤 بالاسم").forEach { (k, t) ->
                         Chip(t, sort == k) { sort = k; Lib.cfg.put("sort", k); Lib.save() } }
                 }
             }
@@ -496,6 +497,8 @@ fun HomeScreen(dl: Map<String, Float>, onOpen: (JSONObject) -> Unit, onFetch: (J
             val pg = b.optInt("pg"); val cu = b.optInt("cur")
             val prog = if (pg > 0 && cu > 0) (cu.toFloat() / pg).coerceIn(0f, 1f) else 0f
             @Composable fun Badges(bx: androidx.compose.foundation.layout.BoxScope) = with(bx) {
+                // 🔢 رقم الكتاب في ترتيب القراية (✅ لو خلص)
+                if (grp.isNotEmpty() && b.optInt("ord") > 0) Text(if (b.optString("sh") == "done") "✅" else "${b.optInt("ord")}", Modifier.align(Alignment.TopEnd).padding(4.dp).clip(CircleShape).background(Flame).padding(horizontal = 9.dp, vertical = 3.dp), fontSize = 14.sp, fontWeight = FontWeight.Black, color = Color.White)
                 if (!have && p == null) Text("⬇️", Modifier.align(Alignment.TopStart).padding(4.dp).clip(CircleShape).background(Color(0xCCFFFFFF)).padding(4.dp), fontSize = 12.sp)
                 if (p != null) CircularProgressIndicator(progress = { p }, Modifier.align(Alignment.Center).size(36.dp), color = Color.White, trackColor = Color(0x55FFFFFF))
             }

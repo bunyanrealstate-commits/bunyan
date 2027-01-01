@@ -61,6 +61,17 @@ object Ready {
         ostx("Principles of Finance (مبادئ المالية)", "principles-finance", "finance", "مال", "مرجع كامل في المالية"),
         ostx("Entrepreneurship (ريادة الأعمال)", "entrepreneurship", "entrepreneurship", "أعمال", "تبدأ مشروع وتكبّره"),
     )
+    /** 🔢 ترتيب القراية لقسم «الإدارة» (بداية اسم كل كتاب): الأسهل والأنفع الأول، والمراجع الكبيرة في الآخر */
+    private val ORDER = listOf("Scientific Advertising", "التسويق: مقدمة", "The Art of Money Getting", "متجر إلكتروني", "المحاسبة لغير",
+        "خطأ في السعر", "إغواء العقل", "الإدارة بالقيم", "العقل والقلب", "ريادة الأعمال: مقدمة", "أخلاقيات التاجر", "التجارة والأسواق",
+        "أسرار التعلق", "الجمهور:", "القيادة: مقدمة", "Introduction to Business", "Principles of Marketing", "Principles of Management",
+        "Principles of Finance", "Entrepreneurship")
+    fun order() {
+        val ids = ArrayList<String>()
+        ORDER.forEachIndexed { i, k -> Lib.books.firstOrNull { it.optString("grp") == "الإدارة" && it.optString("t").startsWith(k) }?.let { it.put("ord", i + 1); ids.add(it.optString("id")) } }
+        Lib.queue = ArrayList(ids + Lib.queue.filter { it !in ids })
+    }
+
     /** نسخ OpenStax الرسمية (رخصة مفتوحة) على أرشيف الإنترنت */
     private val DIRECT = mapOf(
         "Principles of Management" to ("PrinciplesofManagement" to "PrinciplesofManagement-OP_ulIS5L6.pdf"),
