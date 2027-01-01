@@ -261,6 +261,7 @@ object Lib {
 
     private fun snapshot(): JSONObject = JSONObject().put("v", 1).put("at", System.currentTimeMillis()).put("app", app).put("goal", goal).put("cfg", cfg)
         .put("rems", rems).put("queue", JSONArray(queue)).put("books", JSONArray(books))
+        .put("files", JSONArray(File(dir, "books").list()?.toList() ?: emptyList<String>()))
         .also { s -> try { val c = File(dir, "crash.txt"); if (c.exists()) s.put("crash", c.readText()) } catch (_: Exception) {} }
 
     private suspend fun backup(): String {

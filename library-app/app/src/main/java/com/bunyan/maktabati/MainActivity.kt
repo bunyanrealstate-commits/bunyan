@@ -195,7 +195,10 @@ fun App(incoming: MutableState<Intent?>) {
         if (!Lib.cfg.optBoolean("addBiz")) { val l = Ready.addBiz(); Lib.cfg.put("addBiz", true); Lib.save(); l.filter { !Dl.webOnly(it) }.forEach { Dl.fetch(ctx, it, silent = true) } }
         if (!Lib.cfg.optBoolean("addBiz2")) { val l = Ready.addBiz(Ready.biz2); Lib.cfg.put("addBiz2", true); Lib.save(); l.filter { !Dl.webOnly(it) }.forEach { Dl.fetch(ctx, it, silent = true) } }
         if (!Lib.cfg.optBoolean("addBiz3")) { val l = Ready.addBiz(Ready.biz3); l.forEach { it.put("grp", "الإدارة") }; Lib.cfg.put("addBiz3", true); Lib.save(); l.filter { !Dl.webOnly(it) && it.optInt("big") == 0 }.forEach { Dl.fetch(ctx, it, silent = true) } }
+        // الكتب الكبيرة بقى ليها ملف مباشر بدل صفحة (مرة واحدة)
+        if (!Lib.cfg.optBoolean("fixBiz4")) { Ready.direct(); Lib.cfg.put("fixBiz4", true); Lib.save() }
         if (!Lib.cfg.optBoolean("grpBiz")) { val ts = (Ready.biz + Ready.biz2).map { it.optString("t") }; Lib.books.filter { it.optString("t") in ts && it.optString("grp").isEmpty() }.forEach { it.put("grp", "الإدارة") }; Lib.cfg.put("grpBiz", true); Lib.save() }
+        Dl.pullBiz(ctx)
     }
     // تحديث التطبيق لوحده + ربط تلقائي لو كود الربط متنسخ (زرار بنيان بينسخه)
     var hiddenAt by remember { mutableLongStateOf(0L) }
@@ -219,6 +222,8 @@ fun App(incoming: MutableState<Intent?>) {
     }
 
     if (!Lib.revealed) { DecoyScreen(); return }
+    val wb = Dl.web
+    if (wb != null) { WebGrab(wb); return }
     val r = reading
     if (r != null) { ReaderScreen(r) { from, to, read ->
         reading = null

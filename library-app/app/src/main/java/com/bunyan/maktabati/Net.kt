@@ -13,14 +13,17 @@ import java.net.URL
 import java.net.URLEncoder
 
 object Net {
+    private const val UA = "Mozilla/5.0 (Linux; Android) Maktabati/1.0"
+    /** أندرويد بيمنع http العادي، فأي تحويل ليه بنخليه https */
+    private fun tls(u: String) = if (u.startsWith("http://")) "https://" + u.removePrefix("http://") else u
     private fun open(u: String): HttpURLConnection {
         var url = u; var n = 0
         while (true) {
             val c = URL(url).openConnection() as HttpURLConnection
             c.connectTimeout = 20000; c.readTimeout = 60000; c.instanceFollowRedirects = false
-            c.setRequestProperty("User-Agent", "Maktabati/1.0 (Android)")
+            c.setRequestProperty("User-Agent", UA)
             val code = c.responseCode
-            if (code in 300..399 && n < 6) { url = URL(URL(url), c.getHeaderField("Location")).toString(); c.disconnect(); n++; continue }
+            if (code in 300..399 && n < 6) { url = tls(URL(URL(url), c.getHeaderField("Location")).toString()); c.disconnect(); n++; continue }
             return c
         }
     }
@@ -75,9 +78,10 @@ object Net {
             while (true) {
                 val c = URL(url).openConnection() as HttpURLConnection
                 c.connectTimeout = 20000; c.readTimeout = 30000; c.instanceFollowRedirects = false
-                c.setRequestProperty("User-Agent", "Maktabati/1.0 (Android)"); c.setRequestProperty("Range", "bytes=0-0")
+                c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Range", "bytes=0-0")
                 val code = c.responseCode
-                if (code in 300..399 && n < 8) { url = URL(URL(url), c.getHeaderField("Location")).toString(); c.disconnect(); n++; continue }
+                if (code in 300..399 && n < 8) { url = tls(URL(URL(url), c.getHeaderField("Location")).toString()); c.disconnect(); n++; continue }
+                if (code in listOf(400, 403, 405, 416, 501)) { c.disconnect(); break }   // السيرفر مش بيقبل تقسيم: ننزّله عادي
                 if (code >= 400) { c.disconnect(); throw Exception("HTTP $code") }
                 val cr = c.getHeaderField("Content-Range")
                 if (code == 206 && cr != null) { ranges = true; total = cr.substringAfter("/").trim().toLongOrNull() ?: -1 } else total = c.contentLengthLong
@@ -100,7 +104,7 @@ object Net {
                                 try {
                                     val c = URL(url).openConnection() as HttpURLConnection
                                     c.connectTimeout = 20000; c.readTimeout = 45000
-                                    c.setRequestProperty("User-Agent", "Maktabati/1.0 (Android)"); c.setRequestProperty("Range", "bytes=$pos-$e")
+                                    c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Range", "bytes=$pos-$e")
                                     if (c.responseCode != 206) throw Exception("HTTP " + c.responseCode)
                                     java.io.RandomAccessFile(tmp, "rw").use { raf ->
                                         raf.seek(pos)

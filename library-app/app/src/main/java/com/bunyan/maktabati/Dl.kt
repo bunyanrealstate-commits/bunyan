@@ -27,19 +27,33 @@ object Dl {
     var done by mutableStateOf<String?>(null)        // آخر كتاب خلص تحميله
     var quiet = HashSet<String>()                    // تحميل في السكوت (الكتاب الجاي على الواي فاي)
 
+    var web by mutableStateOf<JSONObject?>(null)     // صفحة كتاب مفتوحة جوه التطبيق
+
+    /** كتب قسم «الإدارة» اللي ليها ملف مباشر: تنزل ورا بعض على الواي فاي، وتحاول تاني لو وقعت */
+    private var pulling = false
+    fun pullBiz(ctx: Context) {
+        if (pulling || !unmetered(ctx)) return
+        pulling = true
+        Lib.bg.launch {
+            try {
+                for (b in Lib.books.filter { it.optString("grp") == "الإدارة" && !webOnly(it) && it.optString("ia").isNotEmpty() && !Lib.have(it) && it.optInt("dtry") < 4 }) {
+                    val id = b.optString("id"); b.put("dtry", b.optInt("dtry") + 1)
+                    fetch(ctx, b, silent = true)
+                    while (prog.containsKey(id)) delay(700)
+                }
+            } finally { pulling = false }
+        }
+    }
+
     fun webOnly(b: JSONObject) = b.optString("web").isNotEmpty() && b.optString("ia").isEmpty()
 
     fun fetch(ctx: Context, b: JSONObject, silent: Boolean = false) {
         val id = b.optString("id")
         if (prog.containsKey(id) || Lib.have(b)) { if (Lib.have(b)) done = id; return }
-        // كتاب موقعه بيطلب تسجيل دخول: نفتح صفحته، وبعد ما ينزل يتضاف بـ«📄 من موبايلي»
+        // كتاب بينزل من صفحته: نفتحها جوه التطبيق (WebGrab)
         if (webOnly(b)) {
             if (silent) return
-            try {
-                ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(b.optString("web"))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                Lib.cfg.put("webWait", id); Lib.save()
-                Toast.makeText(ctx.applicationContext, "نزّل الـPDF من الصفحة (لو طلب تسجيل دخول سجّل)، وبعدها ارجع هنا ودوس «📄 من موبايلي» واختاره", Toast.LENGTH_LONG).show()
-            } catch (_: Exception) { Toast.makeText(ctx.applicationContext, "⚠️ مقدرتش أفتح صفحة الكتاب", Toast.LENGTH_LONG).show() }
+            Lib.pickAt = System.currentTimeMillis(); web = b
             return
         }
         prog[id] = 0f
@@ -68,9 +82,13 @@ object Dl {
                         }
                     }.awaitAll()
                 }
-                cover(b); Lib.save(); prog.remove(id); done = id
+                b.remove("derr"); cover(b); Lib.save(); prog.remove(id); done = id
                 if (silent) Notify.post(app, 9301, "📚 الكتاب الجاي جاهز", "«${b.optString("t")}» اتنزّل ومستنيك لما تخلّص اللي في إيدك", null)
-            } catch (e: Exception) { prog.remove(id); toast("⚠️ التحميل وقف — جرّب تاني (${e.message?.take(30)})") }
+            } catch (e: Exception) {
+                prog.remove(id); b.put("derr", e.javaClass.simpleName + ": " + (e.message ?: "").take(140)); Lib.save()
+                // لينك مباشر وقع: نجرّبه من صفحة جوه التطبيق
+                if (!silent && b.optJSONArray("iaff")?.optString(0)?.startsWith("https://") == true) { Lib.pickAt = System.currentTimeMillis(); web = b }
+                else toast("⚠️ التحميل وقف — جرّب تاني (${e.message?.take(30)})") }
             finally { quiet.remove(id) }
         }
     }

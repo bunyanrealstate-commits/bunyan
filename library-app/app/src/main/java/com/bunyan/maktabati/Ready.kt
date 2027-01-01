@@ -61,6 +61,16 @@ object Ready {
         ostx("Principles of Finance (مبادئ المالية)", "principles-finance", "finance", "مال", "مرجع كامل في المالية"),
         ostx("Entrepreneurship (ريادة الأعمال)", "entrepreneurship", "entrepreneurship", "أعمال", "تبدأ مشروع وتكبّره"),
     )
+    /** نسخ OpenStax الرسمية (رخصة مفتوحة) على أرشيف الإنترنت */
+    private val DIRECT = mapOf(
+        "Principles of Management" to ("PrinciplesofManagement" to "PrinciplesofManagement-OP_ulIS5L6.pdf"),
+        "Principles of Finance" to ("principles-of-finance-2nd-edition" to "Principles of Finance - 2nd Edition.pdf"),
+        "Entrepreneurship (" to ("openstax-entrepreneurship" to "Entrepreneurship-WEB_qNSArxT.pdf"))
+    fun direct() {
+        for (b in Lib.books) for ((k, v) in DIRECT) if (b.optString("t").startsWith(k) && b.optString("web").isNotEmpty()) {
+            b.put("ia", v.first).put("iaff", JSONArray().put(v.second)).put("iav", 1); b.remove("web"); b.remove("wk")
+        }
+    }
     fun addBiz(l: List<JSONObject> = biz): List<JSONObject> {
         val have = Lib.books.map { it.optString("t").trim() }.toHashSet()
         return l.asReversed().filter { have.add(it.optString("t")) }.map { r ->
