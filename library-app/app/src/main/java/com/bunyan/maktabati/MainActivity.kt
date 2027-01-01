@@ -189,8 +189,10 @@ fun App(incoming: MutableState<Intent?>) {
         // 🔔 طلب أسامه: إشعار القراية كل يوم 9:30 بالليل (مرة واحدة)
         if (!Lib.cfg.optBoolean("rem2130")) { Lib.cfg.put("eve", true).put("eveT", "21:30").put("rem2130", true); Lib.save(); try { Notify.schedule(ctx) } catch (_: Exception) {}; toast("🔔 إشعار القراية بقى كل يوم 9:30 بالليل") }
         if (!Lib.cfg.optBoolean("addBukhari")) { val n = Ready.addAll(Ready.bukhari); Lib.cfg.put("addBukhari", true); Lib.save(); if (n > 0) toast("📗 اتضاف $n كتاب للإمام البخاري في «عايز أقراه»") }
+        // 🗂 قسم «الإدارة» بيتعمل بعد إضافة الكتب تحت (مرة واحدة)
         // 💼 طلب أسامه: كتب التسويق والتجارة (مرة واحدة) — اللي له ملف مباشر بينزل لوحده
         if (!Lib.cfg.optBoolean("addBiz")) { val l = Ready.addBiz(); Lib.cfg.put("addBiz", true); Lib.save(); l.filter { !Dl.webOnly(it) }.forEach { Dl.fetch(ctx, it, silent = true) } }
+        if (!Lib.cfg.optBoolean("grpBiz")) { val ts = Ready.biz.map { it.optString("t") }; Lib.books.filter { it.optString("t") in ts && it.optString("grp").isEmpty() }.forEach { it.put("grp", "الإدارة") }; Lib.cfg.put("grpBiz", true); Lib.save() }
     }
     // تحديث التطبيق لوحده + ربط تلقائي لو كود الربط متنسخ (زرار بنيان بينسخه)
     var hiddenAt by remember { mutableLongStateOf(0L) }
@@ -312,6 +314,10 @@ fun HomeScreen(dl: Map<String, Float>, onOpen: (JSONObject) -> Unit, onFetch: (J
     var q by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf<JSONObject?>(null) }
     var goalDlg by remember { mutableStateOf(false) }
+    var grp by rememberSaveable { mutableStateOf("") }               // 🗂 القسم المفتوح (فاضي = كل الرفوف)
+    var grpFor by remember { mutableStateOf<JSONObject?>(null) }
+    val grps = Lib.groups()
+    if (grp.isNotEmpty() && grp !in grps) grp = ""
     var rate by remember { mutableStateOf<JSONObject?>(null) }
     var year by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf<JSONObject?>(null) }
@@ -319,7 +325,7 @@ fun HomeScreen(dl: Map<String, Float>, onOpen: (JSONObject) -> Unit, onFetch: (J
     val today = Lib.todayPages(); val goal = Lib.goal; val st = Lib.streak()
     var sort by remember { mutableStateOf(Lib.cfg.optString("sort", "new")) }
     var style by remember(Themes.id) { mutableStateOf(Lib.cfg.optString("look", "grid")) }
-    val list = Lib.books.filter { it.optString("sh", "want") == shelf && (q.isBlank() || it.optString("t").contains(q) || it.optString("a").contains(q)) }.let { l ->
+    val list = Lib.books.filter { (if (grp.isNotEmpty()) it.optString("grp") == grp else it.optString("sh", "want") == shelf) && (q.isBlank() || it.optString("t").contains(q) || it.optString("a").contains(q)) }.let { l ->
         when (sort) {
             "name" -> l.sortedBy { it.optString("t") }
             "prog" -> l.sortedByDescending { val pg = it.optInt("pg"); if (pg > 0) it.optInt("cur").toFloat() / pg else 0f }
@@ -328,7 +334,7 @@ fun HomeScreen(dl: Map<String, Float>, onOpen: (JSONObject) -> Unit, onFetch: (J
             else -> l
         }
     }
-        .let { l -> if (shelf == "want") l.sortedBy { b -> Lib.queue.indexOf(b.optString("id")).let { if (it < 0) 9999 else it } } else l.sortedByDescending { it.optLong("rd", 0) } }
+        .let { l -> if (grp.isNotEmpty()) l else if (shelf == "want") l.sortedBy { b -> Lib.queue.indexOf(b.optString("id")).let { if (it < 0) 9999 else it } } else l.sortedByDescending { it.optLong("rd", 0) } }
 
     Column(Modifier.fillMaxSize().background(Paper)) {
     val look = if (tab == "books") style else "grid"
@@ -452,10 +458,13 @@ fun HomeScreen(dl: Map<String, Float>, onOpen: (JSONObject) -> Unit, onFetch: (J
                 Row(Modifier.clip(RoundedCornerShape(14.dp)).background(Sand).padding(4.dp)) {
                     listOf("now" to "📖 بقراه", "want" to "📌 عايز", "done" to "✅ خلصته", "dnf" to "🚫 سبته").forEach { (k, t) ->
                         val n = Lib.books.count { it.optString("sh", "want") == k }
-                        Surface(onClick = { shelf = k }, shape = RoundedCornerShape(11.dp), color = if (shelf == k) Card else Color.Transparent, modifier = Modifier.weight(1f)) {
-                            Text("$t $n", Modifier.padding(vertical = 9.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (shelf == k) Ink else Muted)
+                        Surface(onClick = { shelf = k; grp = "" }, shape = RoundedCornerShape(11.dp), color = if (shelf == k && grp.isEmpty()) Card else Color.Transparent, modifier = Modifier.weight(1f)) {
+                            Text("$t $n", Modifier.padding(vertical = 9.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (shelf == k && grp.isEmpty()) Ink else Muted)
                         }
                     }
+                }
+                if (grps.isNotEmpty()) Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    grps.forEach { g -> Chip("🗂 $g ${Lib.books.count { it.optString("grp") == g }}", grp == g) { grp = if (grp == g) "" else g } }
                 }
                 OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(top = 8.dp), placeholder = { Text("🔎 دوّر في كتبك") }, singleLine = true, shape = RoundedCornerShape(14.dp))
                 Row(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -554,6 +563,21 @@ fun HomeScreen(dl: Map<String, Float>, onOpen: (JSONObject) -> Unit, onFetch: (J
     }
     WeeklyReport()
 
+    grpFor?.let { b ->
+        var nm by remember(b) { mutableStateOf("") }
+        fun put(g: String) { Lib.setGroup(b, g); grpFor = null; Toast.makeText(hctx, if (g.isBlank()) "اتشال من القسم" else "🗂 اتحط في «${g.trim()}»", Toast.LENGTH_SHORT).show() }
+        AlertDialog(onDismissRequest = { grpFor = null }, title = { Text("🗂 حطه في أنهي قسم؟", fontWeight = FontWeight.Bold) },
+            confirmButton = { TextButton({ put(nm) }, enabled = nm.isNotBlank()) { Text("اعمل القسم") } },
+            dismissButton = { TextButton({ grpFor = null }) { Text("قفل") } },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    grps.forEach { g -> Chip("🗂 $g", b.optString("grp") == g) { put(g) } }
+                    if (b.optString("grp").isNotEmpty()) TextButton({ put("") }) { Text("شيله من القسم") }
+                    OutlinedTextField(nm, { nm = it }, Modifier.fillMaxWidth(), placeholder = { Text("اسم قسم جديد") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                }
+            })
+    }
+
     menu?.let { b ->
         AlertDialog(onDismissRequest = { menu = null }, confirmButton = { TextButton({ menu = null }) { Text("قفل") } },
             title = { Text(b.optString("t"), fontWeight = FontWeight.Bold) },
@@ -564,6 +588,7 @@ fun HomeScreen(dl: Map<String, Float>, onOpen: (JSONObject) -> Unit, onFetch: (J
                     val nq = (b.optJSONArray("q")?.length() ?: 0) + (b.optJSONArray("sums")?.length() ?: 0)
                     OutlinedButton({ menu = null; onNotes(b) }, Modifier.fillMaxWidth()) { Text("💬 اقتباساتي وملخصاتي ($nq)") }
                     if (b.optString("sh") == "done") Row(verticalAlignment = Alignment.CenterVertically) { Text("تقييمك: ", color = Muted); Stars(b.optInt("r"), 26) { menu = null; rate = b } }
+                    OutlinedButton({ menu = null; grpFor = b }, Modifier.fillMaxWidth()) { Text(b.optString("grp").let { if (it.isEmpty()) "🗂 حطه في قسم" else "🗂 القسم: $it" }) }
                     if (Net.hasGem()) OutlinedButton({ menu = null; about = b }, Modifier.fillMaxWidth()) { Text("ℹ️ عن الكتاب") }
                     if (Net.hasGem()) OutlinedButton({ menu = null; recSeed = b; onRec() }, Modifier.fillMaxWidth()) { Text("👥 اللي حبّوه حبّوا كمان…") }
                     if (!Lib.have(b) && b.optString("ia").isNotEmpty()) OutlinedButton({ menu = null; onFetch(b) }, Modifier.fillMaxWidth()) { Text("⬇️ نزّله بس") }
