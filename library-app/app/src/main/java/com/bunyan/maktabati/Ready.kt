@@ -39,9 +39,17 @@ object Ready {
         b("أسرار التعلق بالعلامات التجارية", "تيم هالوران", "تسويق", "ليه الناس بتتمسك بماركة معينة").put("web", "https://www.safahat.org/books/80696186/").put("wf", "80696186"),
         b("المحاسبة لغير المحاسبين", "عبدالله بن عبدالملك الصبان", "محاسبة", "دورة تدريبية في أساسيات المحاسبة").put("ia", "training-00016").put("iaff", JSONArray().put("Training-00016.pdf")).put("iav", 1),
     )
-    fun addBiz(): List<JSONObject> {
+    /** 💼 دفعة تانية: السوق النهارده + الإدارة */
+    val biz2: List<JSONObject> = listOf(
+        b("متجر إلكتروني بالذكاء الاصطناعي", "هشام رمضان", "سوق", "البيع أونلاين والإعلانات خطوة بخطوة").put("ia", "matjar-iliktruni-hisham-ramadan"),
+        b("الإدارة بالقيم", "محمد بن فوزي الغامدي", "إدارة", "الإدارة بالقيم ومن منظور إسلامي — 59 صفحة").put("ia", "alukah").put("iaff", JSONArray().put("https://www.alukah.net/Books/Files/Book_12592/BookFile/aliidarat_bialqaym.pdf")).put("iav", 1),
+        b("الجمهور: التسويق في عالم رقمي", "جيفري كيه رورز", "سوق", "إزاي تكبّر جمهورك على النت").put("web", "https://www.safahat.org/books/95393170/").put("wf", "95393170"),
+        b("القيادة: مقدمة قصيرة جدًّا", "كيث جرينت", "إدارة", "يعني إيه قيادة وإزاي تتعلمها").put("web", "https://www.safahat.org/books/74757291/").put("wf", "74757291"),
+        b("العقل والقلب والشجاعة", "ديفيد دوتليتش وآخرون", "إدارة", "3 صفات للمدير الناجح").put("web", "https://www.safahat.org/books/74969797/").put("wf", "74969797"),
+    )
+    fun addBiz(l: List<JSONObject> = biz): List<JSONObject> {
         val have = Lib.books.map { it.optString("t").trim() }.toHashSet()
-        return biz.asReversed().filter { have.add(it.optString("t")) }.map { r ->
+        return l.asReversed().filter { have.add(it.optString("t")) }.map { r ->
             Lib.addLocal(r.optString("t"), r.optString("a")) { n -> for (k in listOf("ia", "iaff", "iav", "web", "wf")) if (r.has(k)) n.put(k, r.get(k)) }
         }
     }

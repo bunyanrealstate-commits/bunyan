@@ -29,6 +29,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -192,7 +193,8 @@ fun App(incoming: MutableState<Intent?>) {
         // 🗂 قسم «الإدارة» بيتعمل بعد إضافة الكتب تحت (مرة واحدة)
         // 💼 طلب أسامه: كتب التسويق والتجارة (مرة واحدة) — اللي له ملف مباشر بينزل لوحده
         if (!Lib.cfg.optBoolean("addBiz")) { val l = Ready.addBiz(); Lib.cfg.put("addBiz", true); Lib.save(); l.filter { !Dl.webOnly(it) }.forEach { Dl.fetch(ctx, it, silent = true) } }
-        if (!Lib.cfg.optBoolean("grpBiz")) { val ts = Ready.biz.map { it.optString("t") }; Lib.books.filter { it.optString("t") in ts && it.optString("grp").isEmpty() }.forEach { it.put("grp", "الإدارة") }; Lib.cfg.put("grpBiz", true); Lib.save() }
+        if (!Lib.cfg.optBoolean("addBiz2")) { val l = Ready.addBiz(Ready.biz2); Lib.cfg.put("addBiz2", true); Lib.save(); l.filter { !Dl.webOnly(it) }.forEach { Dl.fetch(ctx, it, silent = true) } }
+        if (!Lib.cfg.optBoolean("grpBiz")) { val ts = (Ready.biz + Ready.biz2).map { it.optString("t") }; Lib.books.filter { it.optString("t") in ts && it.optString("grp").isEmpty() }.forEach { it.put("grp", "الإدارة") }; Lib.cfg.put("grpBiz", true); Lib.save() }
     }
     // تحديث التطبيق لوحده + ربط تلقائي لو كود الربط متنسخ (زرار بنيان بينسخه)
     var hiddenAt by remember { mutableLongStateOf(0L) }
