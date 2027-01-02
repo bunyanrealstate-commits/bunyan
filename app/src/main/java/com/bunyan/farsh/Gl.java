@@ -1,5 +1,5 @@
 package com.bunyan.farsh;
-import android.graphics.*; import android.opengl.*; import java.nio.*; import java.util.*;
+import android.graphics.*; import android.opengl.*; import android.opengl.Matrix; import java.nio.*; import java.util.*;
 /** Small GL toolkit: faces, thick lines, pill labels, dots, camera picture. */
 final class Gl {
   int pFace,pLine,pLab,pDot,pCam,camTex=-1; int vw=1,vh=1; float dens=2; Typeface tf;
