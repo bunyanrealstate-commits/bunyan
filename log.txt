@@ -1,0 +1,120 @@
+01-02 20:07:55.419  2151  2461 D StrictMode: StrictMode policy violation: android.os.strictmode.DiskReadViolation
+01-02 20:07:55.419  2151  2461 D StrictMode: StrictMode policy violation: android.os.strictmode.DiskReadViolation
+01-02 20:07:55.419  2151  2461 D StrictMode: StrictMode policy violation: android.os.strictmode.DiskReadViolation
+01-02 20:07:58.233  2151  2461 D StrictMode: StrictMode policy violation: android.os.strictmode.DiskReadViolation
+01-02 20:08:02.281  1225  1225 I rcs     : [RcsBindingManager] Checking if we should rebind to previous service. Attempt 0
+01-02 20:08:05.605  2151  2620 I ModelDownloadController: Model download canceled - previously pending request found
+01-02 20:08:06.455  2151  2461 D StrictMode: StrictMode policy violation: android.os.strictmode.DiskReadViolation
+01-02 20:08:11.510  1454  3330 I anhw    : Cancel all previously scheduled polling [CONTEXT service_id=51 ]
+01-02 20:08:14.079  1098  1098 W nsconfig: com.android.phone: New config does not match the previously set config.
+01-02 20:08:22.794  1225  1225 I rcs     : [RcsBindingManager] Checking if we should rebind to previous service. Attempt 0
+01-02 20:08:26.080  2151  2461 D StrictMode: StrictMode policy violation: android.os.strictmode.DiskReadViolation
+01-02 20:08:29.517  2151  2151 W PhoneWindow: Previously focused view reported id 2131431831 during save, but can't be found during restore.
+01-02 20:08:33.262  2151  2151 W PhoneWindow: Previously focused view reported id 2131431831 during save, but can't be found during restore.
+01-02 20:08:33.307  6036  6036 I native  : I0000 00:00:1798920513.307960    6036 estimator_impl.cc:782] [EstimatorImpl] Estimator option: fault_detector_max_bad_vio_update_time: 1.5s
+01-02 20:08:33.308  6036  6036 I native  : I0000 00:00:1798920513.308148    6036 estimator_impl.cc:782] [EstimatorImpl] Estimator option: discard_online_calibration_after_vio_fault: 0
+01-02 20:08:33.308  6036  6036 I native  : I0000 00:00:1798920513.308424    6036 estimator_impl.cc:782] [EstimatorImpl] Estimator option: max_consecutive_delta_adf_position_vio: 0.2
+01-02 20:08:33.308  6036  6036 I native  : I0000 00:00:1798920513.308431    6036 estimator_impl.cc:782] [EstimatorImpl] Estimator option: max_consecutive_delta_adf_rotation_vio: 4
+01-02 20:08:33.308  6036  6036 I native  : I0000 00:00:1798920513.308437    6036 estimator_impl.cc:782] [EstimatorImpl] Estimator option: max_map_vs_vio_delta_adf_position_vio: 0.3
+01-02 20:08:33.308  6036  6036 I native  : I0000 00:00:1798920513.308444    6036 estimator_impl.cc:782] [EstimatorImpl] Estimator option: max_map_vs_vio_delta_adf_rotation_vio: 5
+01-02 20:08:33.308  6036  6036 I native  : I0000 00:00:1798920513.308533    6036 estimator_impl.cc:782] [EstimatorImpl] Estimator option: vio_thread_priority: 0
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332453    6036 fused_pose_provider.cc:144] FusedPoseProvider config.max_alignment_transforms: 4 config.reset_world_if_no_vio: true config.reset_world_for_recovery_from_inertial_fallbac
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332790    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio_estimator_options:
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332797    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-max_num_slam_landmarks: 15
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332804    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-max_num_keyframes: 5
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332810    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-pixel_noise_sigma_for_unmapped_landmarks: 0.8
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332816    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-max_unmapped_landmark_constraints: 51
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332822    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-max_total_visual_constraints: 102
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332828    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-sbr_mahalanobis_distance_threshold_factor: 1
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332833    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-mahalanobis_distance_upper_bound_approximation: 0
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332839    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-sbr_measurement_pixel_sigma_scale_factor: 1
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332845    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-camera_intrinsics_random_walk_variance: 0.001
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332850    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-bearing_variance: 1.11111e-05
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332856    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-map_p_camera_variance: 0.000625
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332862    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-inverse_depth_variance: 0.000625
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332868    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-map_q_camera_variance: 0.000109662
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332875    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-use_simplified_noise_integration: 0
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332881    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-use_block_monitor_for_online_calibration: 0
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332887    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-initial_velocity_variance: 0.01
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332892    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-initial_roll_variance: 0.000685389
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332898    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-initial_pitch_variance: 0.000685389
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332904    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-gyro_noise_sigma: -1
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332910    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-gyro_bias_sigma: -1
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332916    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-accel_noise_sigma: -1
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332921    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-accel_bias_sigma: -1
+01-02 20:08:33.332  6036  6036 I native  : I0000 00:00:1798920513.332928    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-output_vio_state_covariance: 1
+01-02 20:08:33.334  6036  6036 I native  : I0000 00:00:1798920513.334543    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-disable_expected_features_hints: 0
+01-02 20:08:33.334  6036  6036 I native  : I0000 00:00:1798920513.334573    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-max_consecutive_failed_inits_before_discarding_online_calibration: 7
+01-02 20:08:33.334  6036  6036 I native  : I0000 00:00:1798920513.334580    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-discard_online_calibration_after_vio_fault: 0
+01-02 20:08:33.334  6036  6036 I native  : I0000 00:00:1798920513.334587    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-max_dropout_duration_for_tracking_initialization: 400ms
+01-02 20:08:33.334  6036  6036 I native  : I0000 00:00:1798920513.334592    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-initialization_solver_type: 0
+01-02 20:08:33.334  6036  6036 I native  : I0000 00:00:1798920513.334597    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-use_inverse_depth_prioritizing_policy_for_slam_landmarks: 0
+01-02 20:08:33.334  6036  6036 I native  : I0000 00:00:1798920513.334603    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-max_accel_value_for_initialization: 17
+01-02 20:08:33.334  6036  6036 I native  : I0000 00:00:1798920513.334608    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-enable_init_quality_gate: 0
+01-02 20:08:33.334  6036  6036 I native  : I0000 00:00:1798920513.334614    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-stationary_accel_threshold: 0.5
+01-02 20:08:33.334  6036  6036 I native  : I0000 00:00:1798920513.334620    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-stationary_gyro_threshold_deg: 2
+01-02 20:08:33.334  6036  6036 I native  : I0000 00:00:1798920513.334625    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] vio-stationary_gyro_strict_threshold_deg: 0.96
+01-02 20:08:33.343  6036  6036 I native  : I0000 00:00:1798920513.343085    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] map-use_vio_imu_calibration_estimate: 1
+01-02 20:08:33.343  6036  6036 I native  : I0000 00:00:1798920513.343090    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] map-use_vio_camera_intrinsics_calibration_estimate: 1
+01-02 20:08:33.343  6036  6036 I native  : I0000 00:00:1798920513.343095    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] map-use_vio_camera_extrinsics_calibration_estimate: 1
+01-02 20:08:33.355  6036  6036 I native  : I0000 00:00:1798920513.355289    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] map_travel_mode-use_vio_imu_calibration_estimate: 1
+01-02 20:08:33.355  6036  6036 I native  : I0000 00:00:1798920513.355294    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] map_travel_mode-use_vio_camera_intrinsics_calibration_estimate: 1
+01-02 20:08:33.355  6036  6036 I native  : I0000 00:00:1798920513.355299    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] map_travel_mode-use_vio_camera_extrinsics_calibration_estimate: 1
+01-02 20:08:33.359  6036  6036 I native  : I0000 00:00:1798920513.359821    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] enable_limited_map_transform_vio_changes_for_arcore: 1
+01-02 20:08:33.362  6036  6036 I native  : I0000 00:00:1798920513.362477    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] reset_world_if_no_vio: 1
+01-02 20:08:33.365  6036  6036 I native  : I0000 00:00:1798920513.365265    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] enable_use_tof_plane_in_vio: 0
+01-02 20:08:33.365  6036  6036 I native  : I0000 00:00:1798920513.365509    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] sufficient_number_of_landmarks_for_vio_initialization: 200
+01-02 20:08:33.366  6036  6036 I native  : I0000 00:00:1798920513.366742    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] enable_high_precision_vio_bad_performance_detection: 1
+01-02 20:08:33.367  6036  6036 I native  : I0000 00:00:1798920513.367916    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] fault_detector_max_bad_vio_update_time: 1.5s
+01-02 20:08:33.367  6036  6036 I native  : I0000 00:00:1798920513.367922    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] max_consecutive_delta_adf_position_vio: 0.2
+01-02 20:08:33.367  6036  6036 I native  : I0000 00:00:1798920513.367927    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] max_consecutive_delta_adf_rotation_vio: 4
+01-02 20:08:33.367  6036  6036 I native  : I0000 00:00:1798920513.367932    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] max_map_vs_vio_delta_adf_position_vio: 0.3
+01-02 20:08:33.367  6036  6036 I native  : I0000 00:00:1798920513.367938    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] max_map_vs_vio_delta_adf_rotation_vio: 5
+01-02 20:08:33.374  6036  6036 I native  : I0000 00:00:1798920513.374454    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] mpd-reset_vio_on_moving_platform: 1
+01-02 20:08:33.375  6036  6036 I native  : I0000 00:00:1798920513.375656    6036 motion_tracking_context_config_helpers.cc:1777] [MTCC] pose_manager_map_to_vio_query_mode: 0
+01-02 20:08:33.496  6036  6036 I farsh   : lens wide=false fov=35.489342506624475/35.489342506624475
+01-02 20:08:35.311  6036  6106 I native  : I0000 00:00:1798920515.311984    6106 vio_estimator.cc:1464] [VioEstimator] [PauseResume] HandleInitializationStage with feature tracks at timestamp: 72748670183 ns.
+01-02 20:08:35.312  6036  6106 E native  : E0000 00:00:1798920515.312006    6106 critical_event_logging.cc:312]                    [CELog Instant] [VIO_OUTPUT_NOT_TRACKING] [1798920515_312002] VIO Tracking state is not tracking.
+01-02 20:08:35.313  6036  6101 I native  : I0000 00:00:1798920515.313204    6101 pose_manager.cc:526] [PoseManager] First VIO state received after device loading. TrackingSource: Inertial TrackingState: NotTracking
+01-02 20:08:35.462  6036  6106 I native  : I0000 00:00:1798920515.462113    6106 vio_estimator.cc:1464] [VioEstimator] [PauseResume] HandleInitializationStage with feature tracks at timestamp: 72882596622 ns.
+01-02 20:08:36.035  6036  6106 W native  : W0000 00:00:1798920516.035259    6106 vio_initializer.cc:645] [VioInitializer] Dropped initialization window due to skip in data. Frame gap:450ms > 400ms
+01-02 20:08:36.035  6036  6106 I native  : I0000 00:00:1798920516.035411    6106 vio_estimator.cc:1464] [VioEstimator] [PauseResume] HandleInitializationStage with feature tracks at timestamp: 73332630116 ns.
+01-02 20:08:36.544  6036  6106 W native  : W0000 00:00:1798920516.544342    6106 vio_initializer.cc:645] [VioInitializer] Dropped initialization window due to skip in data. Frame gap:646ms > 400ms
+01-02 20:08:36.544  6036  6106 I native  : I0000 00:00:1798920516.544392    6106 vio_estimator.cc:1464] [VioEstimator] [PauseResume] HandleInitializationStage with feature tracks at timestamp: 73978670183 ns.
+01-02 20:08:36.915  6036  6106 I native  : I0000 00:00:1798920516.914945    6106 vio_estimator.cc:1464] [VioEstimator] [PauseResume] HandleInitializationStage with feature tracks at timestamp: 74242663294 ns.
+01-02 20:08:37.047  6036  6106 I native  : I0000 00:00:1798920517.047166    6106 vio_estimator.cc:1464] [VioEstimator] [PauseResume] HandleInitializationStage with feature tracks at timestamp: 74338936857 ns.
+01-02 20:08:37.248  6036  6106 I native  : I0000 00:00:1798920517.248056    6106 vio_estimator.cc:1464] [VioEstimator] [PauseResume] HandleInitializationStage with feature tracks at timestamp: 74468936862 ns.
+01-02 20:08:38.678  6036  6063 I farsh   : f30 PAUSED NONE floor=false planes=0 t=76152
+01-02 20:08:40.831  6036  6063 I farsh   : f60 PAUSED NONE floor=false planes=0 t=78305
+01-02 20:08:42.777  6036  6063 I farsh   : f90 PAUSED NONE floor=false planes=0 t=80251
+01-02 20:08:44.810  6036  6063 I farsh   : f120 PAUSED NONE floor=false planes=0 t=82284
+01-02 20:08:46.684  6036  6063 I farsh   : f150 PAUSED NONE floor=false planes=0 t=84158
+01-02 20:08:48.078  6036  6063 I farsh   : f180 PAUSED NONE floor=false planes=0 t=85552
+01-02 20:08:49.585  6036  6063 I farsh   : f210 PAUSED NONE floor=false planes=0 t=87059
+01-02 20:08:51.427  6036  6063 I farsh   : f240 PAUSED NONE floor=false planes=0 t=88901
+01-02 20:08:53.289  6036  6063 I farsh   : f270 PAUSED NONE floor=false planes=0 t=90763
+01-02 20:08:55.037  6036  6063 I farsh   : f300 PAUSED NONE floor=false planes=0 t=92511
+01-02 20:08:56.976  6036  6063 I farsh   : f330 PAUSED NONE floor=false planes=0 t=94450
+01-02 20:08:58.678  6036  6063 I farsh   : f360 PAUSED NONE floor=false planes=0 t=96152
+01-02 20:09:00.421  6036  6063 I farsh   : f390 PAUSED NONE floor=false planes=0 t=97895
+01-02 20:09:02.077  6036  6063 I farsh   : f420 PAUSED NONE floor=false planes=0 t=99551
+01-02 20:09:03.712  6036  6063 I farsh   : f450 PAUSED NONE floor=false planes=0 t=101186
+01-02 20:09:05.331  6036  6063 I farsh   : f480 PAUSED NONE floor=false planes=0 t=102805
+01-02 20:09:07.093  6036  6063 I farsh   : f510 PAUSED NONE floor=false planes=0 t=104567
+01-02 20:09:08.841  6036  6063 I farsh   : f540 PAUSED NONE floor=false planes=0 t=106315
+01-02 20:09:10.679  6036  6063 I farsh   : f570 PAUSED NONE floor=false planes=0 t=108153
+01-02 20:09:12.383  6036  6063 I farsh   : f600 PAUSED NONE floor=false planes=0 t=109857
+01-02 20:09:13.884  6036  6063 I farsh   : f630 PAUSED NONE floor=false planes=0 t=111358
+01-02 20:09:15.260  6036  6063 I farsh   : f660 PAUSED NONE floor=false planes=0 t=112734
+01-02 20:09:17.020  6036  6063 I farsh   : f690 PAUSED NONE floor=false planes=0 t=114494
+01-02 20:09:18.882  6036  6063 I farsh   : f720 PAUSED NONE floor=false planes=0 t=116356
+01-02 20:09:20.693  6036  6063 I farsh   : f750 PAUSED NONE floor=false planes=0 t=118167
+01-02 20:09:22.460  6036  6063 I farsh   : f780 PAUSED NONE floor=false planes=0 t=119934
+01-02 20:09:24.725  6036  6063 I farsh   : f810 PAUSED NONE floor=false planes=0 t=122199
+01-02 20:09:25.745  2151  2461 D StrictMode: StrictMode policy violation: android.os.strictmode.DiskReadViolation
+01-02 20:09:26.918  6036  6063 I farsh   : f840 PAUSED NONE floor=false planes=0 t=124392
+01-02 20:09:28.868  6036  6063 I farsh   : f870 PAUSED NONE floor=false planes=0 t=126342
+01-02 20:09:31.115  6036  6063 I farsh   : f900 PAUSED NONE floor=false planes=0 t=128589
+01-02 20:09:32.979  6036  6063 I farsh   : f930 PAUSED NONE floor=false planes=0 t=130453
+01-02 20:09:34.570  6036  6063 I farsh   : f960 PAUSED NONE floor=false planes=0 t=132044
+01-02 20:09:36.265  6036  6063 I farsh   : f990 PAUSED NONE floor=false planes=0 t=133739

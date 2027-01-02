@@ -1,0 +1,28 @@
+Performing Streamed Install
+Success
+macroPreviews
+macros
+/usr/local/lib/android/sdk/emulator/resources/macroPreviews:
+Track_horizontal_plane.mp4
+Track_vertical_plane.mp4
+Walk_to_image_room.mp4
+/usr/local/lib/android/sdk/emulator/resources/macros:
+Track_horizontal_plane
+Track_vertical_plane
+Walk_to_image_room
+allows you to record and play back macros for device state automation
+
+available sub-commands:
+   automation record           start recording a macro.
+   automation stop-record      stop recording a macro.
+   automation play             playback macro.
+   automation stop-play        stop playing macro.
+
+OK
+allows you to record and playback physical model state changes
+
+available sub-commands:
+   physics record-gt        start recording ground truth of the physical model's 6dof poses
+   physics stop             stop recording ground truth
+
+OK
