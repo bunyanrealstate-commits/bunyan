@@ -14,10 +14,9 @@ U=$(gh api repos/google-ar/arcore-android-sdk/releases --jq '.[].assets[]|select
 curl -sL -o /tmp/ar.apk "$U"; adb install -r -g /tmp/ar.apk > out/auto.txt 2>&1
 ls -R $ANDROID_HOME/emulator/resources | grep -iE 'macro|walk|track|scene|pb$' | head -40 >> out/auto.txt; adb emu help automation >> out/auto.txt; adb emu help physics >> out/auto.txt
 adb shell wm size 540x1170; adb shell wm density 210; sleep 3
-adb shell am start -W -n $A; sleep 15
+adb shell am start -W -n $A --ez nodepth true; sleep 12
 M=$ANDROID_HOME/emulator/resources/macros
-adb emu automation play $M/Track_horizontal_plane; sleep 20; S 7
-adb emu automation stop-play; sleep 1; adb emu automation play $M/Track_horizontal_plane; sleep 12; adb shell input tap 450 1070; sleep 1; S 8; sleep 6; S 9
-adb shell dumpsys gfxinfo com.bunyan.farsh | head -5
-adb logcat -d | grep -E 'E farsh|FATAL|AndroidRuntime|ARCoreError' | tail -60 > out/log.txt
+for r in 1 2 3; do for m in Track_horizontal_plane Walk_to_image_room; do adb emu automation play $M/$m; sleep 13; adb emu automation stop-play; done; done
+adb emu automation play $M/Track_horizontal_plane; sleep 8; S 7; adb shell input tap 450 1070; sleep 2; S 8; sleep 5; S 9
+adb logcat -d | grep -E 'farsh *:|FATAL|ARCoreError|VIO|vio' | cut -c1-250 | tail -150 > out/log.txt
 true

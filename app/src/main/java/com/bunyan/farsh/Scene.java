@@ -12,7 +12,7 @@ final class Scene implements GLSurfaceView.Renderer {
   static final float[][] COL={{.72f,.68f,.93f},{.96f,.72f,.36f},{.50f,.74f,.93f},{.55f,.82f,.62f},{.95f,.95f,.95f},{.94f,.58f,.58f}};
   final Gl gl=new Gl(); final Ui ui; final Context cx; volatile Session ses; volatile boolean running,clean,demo; volatile int dims=2; volatile boolean tape;
   final List<Item> items=new ArrayList<>(); final List<Tape> tapes=new ArrayList<>(); Item sel; float[] tp; Anchor tpa; float[] hit; boolean haveFloor; float floorY; int rot; boolean geo=true;
-  final float[] view=new float[16],proj=new float[16],vp=new float[16],inv=new float[16],cam=new float[3]; boolean tracking; String lastHint="?"; int lastCount=-1; float demoT=0;
+  final float[] view=new float[16],proj=new float[16],vp=new float[16],inv=new float[16],cam=new float[3]; boolean tracking; String lastHint="?"; int lastCount=-1; float demoT=0; int nf;
   final float[] uvIn={-1,-1,1,-1,-1,1,1,1},uv=new float[8]; Frame frame;
   Scene(Context c,Ui u){cx=c;ui=u;}
   public void onSurfaceCreated(GL10 g,EGLConfig c){ gl.init(); for(Item i:items)i.dirty=true; }
@@ -24,6 +24,7 @@ final class Scene implements GLSurfaceView.Renderer {
       else { Session s=ses; if(s==null||!running) return; if(geo){ s.setDisplayGeometry(rot,gl.vw,gl.vh); geo=false; } s.setCameraTextureName(gl.camTex); frame=s.update(); if(frame.getTimestamp()==0) return;
         frame.transformCoordinates2d(Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES,uvIn,Coordinates2d.TEXTURE_NORMALIZED,uv); gl.camera(uv);
         Camera c=frame.getCamera(); tracking=c.getTrackingState()==TrackingState.TRACKING;
+        if(++nf%30==0)Log.i("farsh","f"+nf+" "+c.getTrackingState()+" "+c.getTrackingFailureReason()+" floor="+haveFloor+" planes="+s.getAllTrackables(Plane.class).size()+" t="+android.os.SystemClock.elapsedRealtime());
         if(!tracking){ TrackingFailureReason r=c.getTrackingFailureReason(); hint=r==TrackingFailureReason.INSUFFICIENT_LIGHT?"النور قليل، نوّر الأوضة":r==TrackingFailureReason.EXCESSIVE_MOTION?"حرّك الموبايل أبطأ":r==TrackingFailureReason.INSUFFICIENT_FEATURES?"وجّه الكاميرا على حاجة فيها تفاصيل، زي فواصل البلاط":"حرّك الموبايل ببطء على الأرض"; post(hint); return; }
         c.getViewMatrix(view,0); c.getProjectionMatrix(proj,0,.05f,40); c.getPose().getTranslation(cam,0);
         for(Item i:items) if(i.an!=null&&i.an.getTrackingState()==TrackingState.TRACKING) i.an.getPose().getTranslation(i.p,0);
@@ -94,6 +95,6 @@ final class Scene implements GLSurfaceView.Renderer {
   void dim(Item i,float[] m){ float[] c=new float[4],im=new float[16]; Matrix.invertM(im,0,m,0); Matrix.multiplyMV(c,0,im,0,new float[]{cam[0],cam[1],cam[2],1},0); float X=i.w/2,Z=i.d/2,g=.07f,y=.012f; float sz=c[2]>=0?1:-1,sx=c[0]>=0?1:-1; 
     float[][] s={{-X,y,sz*(Z+g),X,y,sz*(Z+g)},{sx*(X+g),y,-Z,sx*(X+g),y,Z},{-sx*(X+.05f),0,sz*Z,-sx*(X+.05f),i.h,sz*Z}}; float[] v={i.w,i.d,i.h}; List<float[]> l=new ArrayList<>(); float[] mv=new float[16]; Matrix.multiplyMM(mv,0,vp,0,m,0);
     for(int k=0;k<3;k++){ float[] e=s[k]; l.add(e); float L=v[k],a=Math.min(.045f,L*.2f),u=a*.55f; for(int q=0;q<2;q++){ float[] t=q==0?new float[]{e[0],e[1],e[2]}:new float[]{e[3],e[4],e[5]}; float dr=q==0?1:-1; for(int z=-1;z<2;z+=2){ float[] r=k==0?new float[]{t[0]+dr*a,t[1],t[2]+z*u}:k==1?new float[]{t[0]+z*u,t[1],t[2]+dr*a}:new float[]{t[0]+z*u,t[1]+dr*a,t[2]}; l.add(seg(t,r)); } } }
-    gl.lines(l,mv,new float[]{1,1,1,1},1.6f*gl.dens,.0008f);
+    GLES20.glDepthMask(false); gl.lines(l,mv,new float[]{1,1,1,1},1.6f*gl.dens,.0008f);
     GLES20.glDepthMask(false); for(int k=0;k<3;k++){ float[] a=new float[4],b=new float[4]; Matrix.multiplyMV(a,0,m,0,new float[]{s[k][0],s[k][1],s[k][2],1},0); Matrix.multiplyMV(b,0,m,0,new float[]{s[k][3],s[k][4],s[k][5],1},0); gl.label(cm(v[k]),i==sel&&!clean,a,b,vp); } GLES20.glDepthMask(true); }
 }
