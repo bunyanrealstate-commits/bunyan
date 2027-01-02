@@ -20,7 +20,7 @@ final class Scene implements GLSurfaceView.Renderer {
   public void onDrawFrame(GL10 g){ GLES20.glClearColor(.09f,.08f,.12f,1); GLES20.glDepthMask(true); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
     String hint=null;
     try{
-      if(demo){ GLES20.glClearColor(.62f,.60f,.57f,1); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT); Matrix.perspectiveM(proj,0,62,(float)gl.vw/gl.vh,.05f,40); Matrix.setLookAtM(view,0,.5f,1.65f,2.6f,0,.35f,-.6f,0,1,0); tracking=true; haveFloor=true; floorY=0; cam[0]=.5f;cam[1]=1.65f;cam[2]=2.6f; }
+      if(demo){ GLES20.glClearColor(.62f,.60f,.57f,1); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT); Matrix.perspectiveM(proj,0,62,(float)gl.vw/gl.vh,.05f,40); demoT+=.01f; float sw=tape?(float)Math.sin(demoT)*.9f:0; Matrix.setLookAtM(view,0,.5f,1.65f,2.6f,sw,.35f,-.6f,0,1,0); tracking=true; haveFloor=true; floorY=0; cam[0]=.5f;cam[1]=1.65f;cam[2]=2.6f; }
       else { Session s=ses; if(s==null||!running) return; if(geo){ s.setDisplayGeometry(rot,gl.vw,gl.vh); geo=false; } s.setCameraTextureName(gl.camTex); frame=s.update(); if(frame.getTimestamp()==0) return;
         frame.transformCoordinates2d(Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES,uvIn,Coordinates2d.TEXTURE_NORMALIZED,uv); gl.camera(uv);
         Camera c=frame.getCamera(); tracking=c.getTrackingState()==TrackingState.TRACKING;
