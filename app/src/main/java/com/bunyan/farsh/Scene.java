@@ -16,11 +16,17 @@ final class Scene implements GLSurfaceView.Renderer {
   final float[] uvIn={-1,-1,1,-1,-1,1,1,1},uv=new float[8]; Frame frame;
   Scene(Context c,Ui u){cx=c;ui=u;}
   public void onSurfaceCreated(GL10 g,EGLConfig c){ gl.init(); for(Item i:items)i.dirty=true; }
-  public void onSurfaceChanged(GL10 g,int w,int h){ gl.vw=w;gl.vh=h;geo=true; GLES20.glViewport(0,0,w,h); }
-  public void onDrawFrame(GL10 g){ GLES20.glClearColor(.09f,.08f,.12f,1); GLES20.glDepthMask(true); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
+  public void onSurfaceChanged(GL10 g,int w,int h){ fw=w;fh=h; layout(); }
+  int fw=1,fh=1; volatile int oy=0; volatile boolean wide=true; CameraConfig normalCfg,wideCfg;
+  /** wide: show the whole 9:16 camera picture instead of cropping its sides to fill a tall screen */
+  void layout(){ gl.vw=fw; gl.vh=wide?Math.min(fh,Math.round(fw*16f/9)):fh; oy=(fh-gl.vh)/2; geo=true; GLES20.glViewport(0,fh-gl.vh-oy,gl.vw,gl.vh); }
+  static double fov(Context c,CameraConfig k){ try{ android.hardware.camera2.CameraCharacteristics q=((android.hardware.camera2.CameraManager)c.getSystemService(Context.CAMERA_SERVICE)).getCameraCharacteristics(k.getCameraId()); float[] f=q.get(android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS); android.util.SizeF z=q.get(android.hardware.camera2.CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE); return Math.toDegrees(2*Math.atan(z.getWidth()/2/f[0])); }catch(Throwable t){ return 0; } }
+  void lenses(Session s){ normalCfg=s.getCameraConfig(); wideCfg=normalCfg; double b=fov(cx,normalCfg)+8; try{ for(CameraConfig k:s.getSupportedCameraConfigs(new CameraConfigFilter(s))){ double f=fov(cx,k); if(f>b){b=f;wideCfg=k;} } }catch(Throwable t){ Log.e("farsh","lens",t); } Log.i("farsh","lens wide="+(wideCfg!=normalCfg)+" fov="+fov(cx,normalCfg)+"/"+fov(cx,wideCfg)); if(wide&&wideCfg!=normalCfg)s.setCameraConfig(wideCfg); }
+  void setWide(boolean w){ wide=w; layout(); Session s=ses; if(s!=null&&running&&wideCfg!=normalCfg){ try{ s.pause(); s.setCameraConfig(w?wideCfg:normalCfg); s.resume(); }catch(Throwable t){ Log.e("farsh","wide",t); } } }
+  public void onDrawFrame(GL10 g){ GLES20.glClearColor(0,0,0,1); GLES20.glDepthMask(true); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
     String hint=null;
     try{
-      if(demo){ GLES20.glClearColor(.62f,.60f,.57f,1); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT); Matrix.perspectiveM(proj,0,62,(float)gl.vw/gl.vh,.05f,40); demoT+=.01f; float sw=tape?(float)Math.sin(demoT)*.9f:0; Matrix.setLookAtM(view,0,.5f,1.65f,2.6f,sw,.35f,-.6f,0,1,0); tracking=true; haveFloor=true; floorY=0; cam[0]=.5f;cam[1]=1.65f;cam[2]=2.6f; }
+      if(demo){ GLES20.glEnable(GLES20.GL_SCISSOR_TEST); GLES20.glScissor(0,oy,gl.vw,gl.vh); GLES20.glClearColor(.62f,.60f,.57f,1); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT); GLES20.glDisable(GLES20.GL_SCISSOR_TEST); Matrix.perspectiveM(proj,0,62,(float)gl.vw/gl.vh,.05f,40); demoT+=.01f; float sw=tape?(float)Math.sin(demoT)*.9f:0; Matrix.setLookAtM(view,0,.5f,1.65f,2.6f,sw,.35f,-.6f,0,1,0); tracking=true; haveFloor=true; floorY=0; cam[0]=.5f;cam[1]=1.65f;cam[2]=2.6f; }
       else { Session s=ses; if(s==null||!running) return; if(geo){ s.setDisplayGeometry(rot,gl.vw,gl.vh); geo=false; } s.setCameraTextureName(gl.camTex); frame=s.update(); if(frame.getTimestamp()==0) return;
         frame.transformCoordinates2d(Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES,uvIn,Coordinates2d.TEXTURE_NORMALIZED,uv); gl.camera(uv);
         Camera c=frame.getCamera(); tracking=c.getTrackingState()==TrackingState.TRACKING;
